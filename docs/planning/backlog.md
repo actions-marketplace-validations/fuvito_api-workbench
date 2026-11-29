@@ -193,6 +193,26 @@ The one living list of work that is not done yet. It is edited in place: tick an
 | ☐ | B-160 | **Quality Signals count and repeat operations in a confusing way.** `Never exercised` is the same list as the table's `Not covered` (two names on one page). Every `Happy-path only` operation is also in `Error responses never triggered` (the rule requires a declared error never seen), so the `N gaps` total counts it twice, and that total leaves out `Never exercised` although its section is under the same heading. Decide the names, the grouping and what the number counts; check the CLI `coverage quality`, the exports and the user guide too. | M | None | Found 2026-11-28 checking the UI/UX audit in the project notes, by reading the code; not tried in the running app. |
 | ☐ | B-161 | **Scenario reports other than text do not say that responses were not compared with the spec** (CS-NC-001, or the check turned off for a step). The text report has a line for it and the app lists each step; JSON, JUnit, HTML and Markdown appear to have nothing, because only `reporting.Text` uses it (confirm by running each format). In the app, the green `N of M responses match` line leaves unchecked steps out of M and does not say so in that line. | M | None | Found 2026-11-28 checking the UI/UX audit in the project notes, by reading the code; not tried in the running app. |
 
+## Near future (week of 2026-11-30)
+
+From the review of the project notes (2026-11-29). **Order agreed by the owner, 2026-11-29**, including what follows it: B-160 and B-161, then B-034 (getting users). The week will probably not hold all of it. B-numbers listed in the order but shown in earlier sections stay where they are.
+
+1. **Results that can be trusted (bugs first):** B-162, then B-157 with B-158, then B-163.
+2. **Small improvements:** B-164, B-165, and B-156 (already requested).
+3. **If there is time:** B-167. B-168 needs a design first.
+
+**On hold, not planned:** B-166 (owner, 2026-11-29).
+
+| Done | ID | Item | Size | Needs | Source / notes |
+|---|---|---|---|---|---|
+| ☐ | B-162 | **Bug: the MCP `run_scenario` tool can report PASSED without checking the spec.** It uses only its `specFile` argument: the scenario’s own `specFile:` is ignored, and an argument that cannot be read or parsed is silently dropped. Same scenario and broken server: `clrsig run` FAILED (CS-RESP-005), MCP PASSED, also with a wrong spec path. Use the same loading as `run` and return an error when a spec cannot be loaded. Also check, not yet tried: MCP does not appear to resolve `requestRef` steps, and has no `--spec`-relative path rules. Update What We Check and add tests. | S | None | Reproduced 2026-11-29 with the released v0.15.0 Windows CLI against the sandbox. Suggested priority: highest |
+| ☐ | B-163 | **Bug: the response viewer labels every request error `Network Error`**, including `not sent: no value for {{name}}` and other errors raised before anything is sent. Say `Not sent` for those, and keep `Network Error` for a request that failed on the network. | S | None | Found 2026-11-29 by reading `ResponseViewer.tsx` and `request_service.go`; not tried in the running app. First step of CS-IDEA-007 |
+| ☐ | B-164 | **Explain network failures in plain language** (name not found, connection refused, TLS or certificate, timeout): what happened, that no HTTP response arrived where that is so, and what to check next, with the raw error kept. Fixed rules in the Go core so the app and CLI say the same; no AI. A timeout must not claim the server did nothing. | M | B-163; Proposal if it grows beyond these cases | CS-IDEA-007, first slice |
+| ☐ | B-165 | **Every conformance report states its filters and counts** (tags, paths, read-only; checked and skipped), in all formats and the summary line. No new configuration format. The JSON field `scope` is already used by `--changed-against`. | S | B-157 | CS-ENH-001, smallest slice |
+| ☐ | B-166 | **ON HOLD. The owner is against sending without a workspace (2026-11-29): do not build unless a very good solution is found and agreed first; otherwise drop it.** Idea: **send a request without opening a workspace.** Today the app shows only the landing page until a workspace (or the demo) is open. Add a landing-page action that opens the existing request editor, with a clear way to save into a workspace. Same editor and engine; no new request model. Decide what history, environments and unsaved tabs do without a workspace. | M | Decision, then Proposal | CS-IDEA-006, Quick Request only. Gate seen in `App.tsx` |
+| ☐ | B-167 | **Limit MCP `run_scenario` like MCP `conform`.** It sends whatever the scenario says, writes included, even for a project with `readOnly: true` (documented since 0.13.5). Make writes need `--allow-writes` and honour `readOnly`. This changes behaviour for current MCP users. | S | Decision | CS-IDEA-008 security section |
+| ☐ | B-168 | **See and check a request body against the spec while writing it:** for a chosen operation, show the body’s required and optional fields, and check the body before sending, reusing `openapi.ValidateRequest` and the existing generation rules. Never send or overwrite a body by itself. No visual form builder. Must say that a body that fits the schema may still be refused. | M | Proposal | CS-IDEA-005, first slice |
+
 ## Done
 
 | Done | ID | Item | Notes |
