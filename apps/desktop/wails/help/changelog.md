@@ -3,6 +3,12 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.20.1 — 2026-11-30
+
+- Security fix, please upgrade if you use clrsig mcp: through it, a scenario step could attach any file the server's user could read, also with a GET and writes not allowed, and send it to any address. Affects 0.4.0 to 0.20.0
+- Read before upgrading (user guide, Troubleshooting, Upgrading to 0.20.1): through clrsig mcp some file uploads now need --config
+- Still true: a file inside the allowed folders can be sent to any address, and the tools do not yet limit the other files they read, where they send, or which process variables they use
+
 ## 0.20.0 — 2026-11-30
 
 - Read before upgrading (user guide, Troubleshooting, Upgrading to 0.20.0): through clrsig mcp, run_scenario now sends only GET and HEAD unless writes are allowed

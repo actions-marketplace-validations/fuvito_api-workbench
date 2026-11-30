@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.20.0
+**Version:** 0.20.1
 
 ---
 
@@ -976,7 +976,7 @@ Starts a Model Context Protocol server on stdin/stdout, exposing the tools `conf
 
 The `run_scenario` tool checks responses against its `specFile` argument, otherwise the scenario’s own `specFile:`. A spec that cannot be read or parsed is an error and nothing is sent. **Releases up to 0.15.0 could report such a run as passed without checking the spec.**
 
-The `conform` tool is **read-only**: only `GET` and `HEAD` are sent, and the other operations show as `SKIP`, not checked. To let it send writes, start the server with `clrsig mcp --allow-writes`; the agent must then also set `allowWrites: true` on the call, and a project file with `conform.readOnly: true` (the one of the folder the server runs in, or beside the spec) still forbids them. `run_scenario` follows the same rule, for a whole scenario: when an enabled step is not `GET` or `HEAD` (a sign-in `POST` too, also through `requestRef`) and writes are not allowed, **nothing is run**, and the reply names those steps. It also looks for the project file beside the scenario. A scenario that only reads runs; asking for writes where they are not allowed is refused. This does not limit `clrsig run` or the app, and it does not make an agent safe: a `GET` can change data, or carry a secret to any address, or a whole file: a multipart `file` field may name any path. Up to 0.19.0 `run_scenario` sent whatever the scenario said. Releases up to 0.13.4 sent every operation through `conform`, writes included.
+The `conform` tool is **read-only**: only `GET` and `HEAD` are sent, and the other operations show as `SKIP`, not checked. To let it send writes, start the server with `clrsig mcp --allow-writes`; the agent must then also set `allowWrites: true` on the call, and a project file with `conform.readOnly: true` (the one of the folder the server runs in, or beside the spec) still forbids them. `run_scenario` follows the same rule, for a whole scenario: when an enabled step is not `GET` or `HEAD` (a sign-in `POST` too, also through `requestRef`) and writes are not allowed, **nothing is run**, and the reply names those steps. It also looks for the project file beside the scenario. A scenario that only reads runs; asking for writes where they are not allowed is refused. This does not limit `clrsig run` or the app, and it does not make an agent safe: a `GET` can change data, or carry a secret to any address. Through `mcp`, a multipart `file` field attaches a file only from the folder the server started in or the folder of `--config`, never when that folder is as broad as your home folder (up to 0.20.0: any file); a file in those folders can still be sent anywhere. Up to 0.19.0 `run_scenario` sent whatever the scenario said. Releases up to 0.13.4 sent every operation through `conform`, writes included.
 
 ### `clrsig telemetry`
 
@@ -999,7 +999,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.20.0
+- uses: fuvito/api-workbench@v0.20.1
   with:
     command: conform
     spec: openapi.yaml
@@ -1237,6 +1237,16 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 ---
 
 ## 16. Troubleshooting
+
+### Upgrading to 0.20.1
+
+No file format version, report format or exit code changed. This affects only **`clrsig mcp`**; `clrsig run` and the app attach files as before.
+
+| If | Now | What to do |
+|---|---|---|
+| An agent runs a step that attaches a file from **outside** the folder the server started in (and outside the folder of `--config`) | The request is **not sent** and the step fails | Move the file into the project, or start the server with `--config /path/to/project/clrsig.yaml` |
+| Your agent app starts the server in your **home folder**, a folder that contains it or the top of a drive | **No file** is attached from it | Add `--config` with the project’s `clrsig.yaml` to the server’s `args` |
+| You ran an agent through an earlier release with access to files you cannot afford to lose | It could have sent them | Replace the secrets in files that account could read, if you did not trust what the agent was given |
 
 ### Upgrading to 0.20.0
 

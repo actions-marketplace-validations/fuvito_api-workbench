@@ -8,7 +8,7 @@
 
 > ## ⚠ What an agent can change
 > - **`conform` and `run_scenario` are read-only:** they send only `GET` and `HEAD`. Writes need **both** your `--allow-writes` and the agent's `allowWrites: true`, and are refused when a project file says `conform.readOnly: true`.
-> - **Read-only does not mean safe.** A `GET` can change data on a badly built API. An agent that can write files can write a scenario or an environment file that sends one of your secrets in a `GET` **to any address**. A `GET` can also send **a whole file**: a multipart `file` field may name any file the server’s user can read, also outside your project (CS-RUN-039). An agent with file or shell access can also edit a project file, use another tool, or change its own configuration. Give an agent only servers and credentials whose misuse you can afford.
+> - **Read-only does not mean safe.** A `GET` can change data on a badly built API. An agent that can write files can write a scenario or an environment file that sends one of your secrets in a `GET` **to any address**. Up to 0.20.0 a `GET` could also attach **any file** the server’s user could read; newer versions limit this (see **Attaching files**), but files in the allowed folders can still be sent. An agent with file or shell access can also edit a project file, use another tool, or change its own configuration. Give an agent only servers and credentials whose misuse you can afford.
 > - **Releases up to 0.19.0:** `run_scenario` was not limited: it sent whatever the scenario said, `DELETE` included, also in a read-only project.
 > - **Releases up to 0.15.0:** `run_scenario` could report **PASSED** without checking the spec: it ignored the scenario’s own `specFile:`, and silently dropped a `specFile` argument it could not load. Check such results again with `clrsig run`.
 > - **Releases up to 0.13.4:** `conform` sent **every** operation, writes included, ignored a read-only project, and could not be limited. Upgrade, or use them only against data you can lose.
@@ -54,6 +54,12 @@ It is **all or nothing**, decided before the first request. A step whose method 
 | yes | yes | no, or no project file | Runs. | Runs. |
 
 The refusal names each step that would write. The project files are those of the folder the server started in (or the one named by `--config`), **and** the ones found from the folder of the scenario and of the spec in use. Any of them can forbid writes; one that cannot be read refuses them too. `conform.readOnly` covers both tools through `mcp`, whatever its name suggests; it does not limit `clrsig run` or the desktop app.
+
+### Attaching files
+
+A multipart `file` field attaches a file only from **the folder the server started in**, or the folder of the file named by `--config`. The scenario’s own folder does not count, because the agent chooses where it writes a scenario. If that folder is your home folder, contains it or is the top of a drive, **no file** is attached: some agent apps start a server there. To allow uploads then, add `--config /path/to/project/clrsig.yaml` to the server’s `args`. A link or junction that leads outside is refused.
+
+This limits attached files only. A file **inside** those folders can still be sent to any address, and the tools still read scenario, environment and spec files from any path. Releases up to 0.20.0 attached any file the server’s user could read.
 
 ## Setting it up
 

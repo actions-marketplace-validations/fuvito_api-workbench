@@ -15,6 +15,7 @@ import (
 	"github.com/fuvito/api-workbench/packages/core/conformance"
 	"github.com/fuvito/api-workbench/packages/core/coverage"
 	"github.com/fuvito/api-workbench/packages/core/domain"
+	"github.com/fuvito/api-workbench/packages/core/executor"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
 	"github.com/fuvito/api-workbench/packages/core/projectconfig"
 	"github.com/fuvito/api-workbench/packages/core/reporting"
@@ -37,8 +38,9 @@ other operations; run_scenario runs nothing at all when a step uses another meth
 writes, start the server with --allow-writes; the agent must then also ask for it on the call
 (allowWrites: true). A project file with conform.readOnly: true (the one found from this folder
 or --config, or the one beside the scenario or the spec) still forbids writes; --no-config ignores
-project files. This does not make an agent safe: a GET can change data, or carry a secret to any
-address, or any file the server's user can read (a multipart file field).
+project files. A multipart file field may attach a file only from the folder the server started in
+or the folder of --config, and from no folder as broad as your home folder. This does not make an
+agent safe: a GET can change data, or carry a secret or a file from those folders to any address.
 
 Connect via stdio transport (newline-delimited JSON-RPC 2.0).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -112,6 +114,22 @@ func (p mcpWritePolicy) check(sources ...string) error {
 		}
 	}
 	return nil
+}
+
+// executor is the one MCP tools send with. An agent writes the requests, so a file may be attached only
+// from the folder the server started in, or the folder of --config: places only the person who
+// configures the server chooses. The scenario's own folder does not count, because the agent chooses
+// it.
+func (p mcpWritePolicy) executor() *executor.Executor {
+	start, _ := os.Getwd()
+	folders := []string{start}
+	if p.cmd != nil {
+		if named, _ := p.cmd.Flags().GetString("config"); named != "" {
+			folders = append(folders, filepath.Dir(named))
+		}
+	}
+	home, _ := os.UserHomeDir()
+	return executor.New(executor.Options{TLS: effectiveTLS(), ReadFile: executor.FilesWithin(home, folders...)})
 }
 
 const mcpReadOnlyNote = "READ-ONLY: only GET and HEAD operations were sent. Operations shown as SKIP were NOT checked.\n\n"
@@ -356,7 +374,7 @@ func mcpConform(raw json.RawMessage, writes mcpWritePolicy) (string, error) {
 	}
 
 	out := application.RunConformance(context.Background(), application.ConformInput{
-		Exec:    newExecutor(),
+		Exec:    writes.executor(),
 		Spec:    spec,
 		BaseURL: args.BaseURL,
 		Env:     env,
@@ -428,7 +446,7 @@ func mcpRunScenario(raw json.RawMessage, writes mcpWritePolicy) (string, error) 
 		return "", err
 	}
 
-	result := newScenarioRunner(spec).Run(context.Background(), sc, env)
+	result := scenarioRunnerOn(writes.executor(), spec).Run(context.Background(), sc, env)
 	return warnings.String() + reporting.Text(result), nil
 }
 

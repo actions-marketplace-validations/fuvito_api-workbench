@@ -1430,3 +1430,15 @@ Reorganised only; no behaviour change intended. One commit per file.
 - The sandbox pins v0.20.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed. It runs nothing through MCP.
 - The website moved to v0.20.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary. The course was updated.
 - Not done: no real AI agent was tried; the desktop apps of the release were not started.
+
+### 2026-11-30 — MCP attaches files only from its own folders (CS-RUN-039)
+
+- Through `clrsig mcp` (`run_scenario` and `conform`), a multipart file field reads only inside the start folder or the folder of `--config`; a start folder that is, or contains, the home folder, or is a drive’s top, allows none. Stricter than the proposal’s decision 6: the scenario’s project is not trusted, because the agent chooses it.
+- `executor.Options.ReadFile` (nil, as in `run` and the app: unchanged); `executor.FilesWithin` opens through `os.Root`, which also refuses a Windows junction leading out, and runs after variables are filled in.
+- **Guard:** `apps/cli/mcp_files_test.go`; its refusal cases failed with the limit switched off. It replaces the known-gap test.
+- **Behaviour change for upgrade notes:** an MCP upload from outside these folders now fails. Needs a release (the proposal suggests 0.20.1).
+- **Not done:** scenario, environment, spec and `requestRef` paths, destinations and process variables (B-167 phase 2). Not tried with a real AI agent.
+
+### 2026-11-30 — Prepared 0.20.1
+
+- A security patch for CS-RUN-039. The owner confirmed the stricter folder rule.
