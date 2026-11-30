@@ -1421,3 +1421,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 - Carries B-167 phase 1 (a behaviour change for MCP users, with upgrade notes), B-187 skip reasons and the vulnerability scan.
 - The CI run on 88db20f failed because no hosted macOS runner took one job; every job that ran passed.
 - Found while preparing the phase 2 proposal: the body of a `GET` is built too, so a multipart `file` field sends any readable file (CS-RUN-039, confirmed by `TestMCPRunScenarioGetCanSendAnyFile_KnownGap`). Older than 0.20.0; not fixed in it. Stated in the release notes, guide and help text.
+
+### 2026-11-30 — Released 0.20.0
+
+- Tag `v0.20.0` on `2dab2ae`, with CI, the vulnerability scan and the sandbox against `main` green on that commit.
+- All release and post-release smoke jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published checksums.
+- The released Windows CLI over MCP stdio: the three refused cases of the write rule sent nothing; the allowed case sent both requests. CS-RUN-039 confirmed on it too.
+- The sandbox pins v0.20.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed. It runs nothing through MCP.
+- The website moved to v0.20.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary. The course was updated.
+- Not done: no real AI agent was tried; the desktop apps of the release were not started.
