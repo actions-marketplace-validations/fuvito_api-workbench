@@ -224,7 +224,7 @@ The per-request timeout field (bottom-left of the editor) overrides the global d
 
 The right panel shows:
 
-- **Status code** — colour-coded: green (2xx), blue (3xx), amber (4xx), red (5xx). A request with no response shows why in one of three ways: **Network Error** in red (the connection or the answer failed), **Not Sent** (nothing went to the network, for example a `{{name}}` with no value or an address that cannot be used), or **Cancelled** (you stopped it). The message below says what happened. Releases up to 0.15.0 called all three Network Error.
+- **Status code** — colour-coded: green (2xx), blue (3xx), amber (4xx), red (5xx). A request with no response shows why in one of three ways: **Network Error** in red (the connection or the answer failed), **Not Sent** (nothing went to the network, for example a `{{name}}` with no value or an address that cannot be used), or **Cancelled** (you stopped it). The message below says what happened. Releases up to 0.15.0 called all three Network Error. For a server name that cannot be looked up, a refused connection, a TLS or certificate problem and a timeout, a short account above the message says what happened and what to check. After a timeout, the server may still have received the request and acted on it.
 - **Duration and size** — total round-trip time and response body size.
 - **Timing breakdown** — a stacked bar showing DNS lookup, TCP connect, TLS handshake, time-to-first-byte, and body transfer time. Hover each segment for the exact millisecond value.
 - **Body** — JSON responses are syntax-highlighted and pretty-printed. Click the toggle to switch between pretty and raw view. The search icon (Ctrl+F) opens an in-panel find bar. The copy icon copies the body to the clipboard.

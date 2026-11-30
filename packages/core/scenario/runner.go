@@ -28,6 +28,8 @@ type StepResult struct {
 	// policy is stop), so a skipped step is never unexplained.
 	SkipReason string
 	Error      string
+	// Explanation says in plain language why the request got no response, for the errors it knows.
+	Explanation *executor.Explanation
 	// Attempts is how many times the request was sent: 1 normally, more when the step's retry
 	// policy re-sent it after a transport error or a 5xx response.
 	Attempts int
@@ -284,6 +286,7 @@ func (r *Runner) runStep(ctx context.Context, step *domain.ScenarioStep, resolve
 	sr.Attempts = attempts
 	if err != nil {
 		sr.Error = err.Error()
+		sr.Explanation = executor.Explain(err)
 		return sr
 	}
 	sr.Response = resp

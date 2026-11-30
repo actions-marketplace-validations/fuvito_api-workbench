@@ -70,6 +70,21 @@ type TimingIO struct {
 	TransferMs int64 `json:"transferMs"`
 }
 
+// ExplanationIO says in plain language why a request got no response, and what to check.
+type ExplanationIO struct {
+	Kind  string   `json:"kind"`
+	What  string   `json:"what"`
+	Check []string `json:"check"`
+}
+
+func explanationIO(err error) *ExplanationIO {
+	e := executor.Explain(err)
+	if e == nil {
+		return nil
+	}
+	return &ExplanationIO{Kind: e.Kind, What: e.What, Check: e.Check}
+}
+
 type ResponseOutput struct {
 	StatusCode int        `json:"statusCode"`
 	Status     string     `json:"status"`
@@ -81,7 +96,8 @@ type ResponseOutput struct {
 	Error      string     `json:"error,omitempty"`
 	// ErrorKind says what sort of Error it is: not-sent (nothing went to the network), cancelled,
 	// or empty for a request that failed on the network.
-	ErrorKind string `json:"errorKind,omitempty"`
+	ErrorKind   string         `json:"errorKind,omitempty"`
+	Explanation *ExplanationIO `json:"explanation,omitempty"`
 	// The request as it was sent (variables and dynamic values filled in), with credentials
 	// masked by exchangeRequest. The UI shows it; it is never written to history or the cache.
 	RequestMethod  string     `json:"requestMethod,omitempty"`
@@ -243,7 +259,7 @@ func (s *RequestService) Execute(input RequestInput) ResponseOutput {
 
 	resp, err := s.exec.Execute(ctx, resolved)
 	if err != nil {
-		out := ResponseOutput{Error: err.Error(), ErrorKind: errorKind(err)}
+		out := ResponseOutput{Error: err.Error(), ErrorKind: errorKind(err), Explanation: explanationIO(err)}
 		// A request that was not sent is not part of the history.
 		if out.ErrorKind != errorNotSent {
 			s.recordHistory(input, out)

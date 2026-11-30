@@ -1228,3 +1228,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Behaviour change:** a request the executor refuses is no longer added to history (undefined values already were not).
 - **Guards:** `executor/notsent_test.go`, `wails/error_kind_test.go`, `ResponseViewer.test.tsx`.
 - **Not done:** scenario step results and the command line are unchanged. Other failures after sending (for example too many redirects) still say Network Error; plainer explanations are B-164. Not tried by hand in the app.
+
+### 2026-11-29 — B-164: network errors explained in plain language
+
+- `executor.Explain` covers four cases: name not found, connection refused, TLS or certificate, timeout. It reads Go’s error types; text matching only where the systems share no type (refused) or Go gives none.
+- Shown in the app’s response panel, `clrsig request` (text, and `explanation` in JSON) and the `run` text report. Raw errors are unchanged.
+- **Rule:** the text quotes nothing from the request, and a timeout after connecting never says the server did nothing.
+- **Guards:** `executor/explain_test.go` against real failing connections, `reporting/explanation_test.go`, a response panel test.
+- **Not done:** scenario results in the app, other `run` formats and `bundle run` formats show the error only; `conform` keeps its own advice, whose timeout text does not warn that the server may have acted. A proxy failure was not tried. Not tried by hand in the app.

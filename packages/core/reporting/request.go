@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/fuvito/api-workbench/packages/core/domain"
+	"github.com/fuvito/api-workbench/packages/core/executor"
 )
 
 // TextRequest formats a single HTTP request execution for terminal output.
@@ -18,6 +19,12 @@ func TextRequest(method, url string, resp *domain.Response, execErr error) strin
 
 	if execErr != nil {
 		fmt.Fprintf(&b, "ERROR: %s\n", execErr.Error())
+		if e := executor.Explain(execErr); e != nil {
+			fmt.Fprintf(&b, "\n%s\nWhat to check:\n", e.What)
+			for _, c := range e.Check {
+				fmt.Fprintf(&b, "  - %s\n", c)
+			}
+		}
 		return b.String()
 	}
 
@@ -50,6 +57,8 @@ type JSONRequestReport struct {
 	Headers    []domain.Header `json:"headers"`
 	Body       string          `json:"body"`
 	Error      string          `json:"error"`
+	// Explanation is set for a network error that has a plain-language explanation.
+	Explanation *executor.Explanation `json:"explanation,omitempty"`
 }
 
 // JSONRequest formats a single HTTP request execution as a JSON report.
@@ -61,6 +70,7 @@ func JSONRequest(method, url string, resp *domain.Response, execErr error) ([]by
 	}
 	if execErr != nil {
 		report.Error = execErr.Error()
+		report.Explanation = executor.Explain(execErr)
 	} else {
 		report.StatusCode = resp.StatusCode
 		report.Status = resp.Status

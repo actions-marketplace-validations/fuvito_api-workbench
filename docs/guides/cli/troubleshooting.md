@@ -22,6 +22,8 @@ clrsig conform examples/server/openapi.yaml --env examples/environments/demo-con
 
 ## The server could not be reached
 
+For the first four network errors below, `clrsig request` and the text report of `run` also say what happened and what to check, under the error. **A timeout does not mean nothing happened:** the server may have received the request and acted on it, so check before sending a change again.
+
 | Message | Why | What to do |
 |---|---|---|
 | `is the server running?` | No operation got an answer. | Read the `First error` line below it, then check the address and the port. |

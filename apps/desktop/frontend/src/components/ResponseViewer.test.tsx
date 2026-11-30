@@ -62,6 +62,14 @@ describe('ResponseViewer — states', () => {
     expect(screen.queryByText('Network Error')).not.toBeInTheDocument()
   })
 
+  it('explains a network error it knows and keeps the raw message', () => {
+    renderViewer({ response: resp({ error: 'dial tcp: connection refused', statusCode: 0, explanation: { kind: 'connection-refused', what: 'Nothing accepted the connection.', check: ['Check that the server is running.'] } }) })
+    const box = screen.getByRole('region', { name: 'What happened' })
+    expect(box).toHaveTextContent('Nothing accepted the connection.')
+    expect(box).toHaveTextContent('Check that the server is running.')
+    expect(screen.getByText('dial tcp: connection refused')).toBeInTheDocument()
+  })
+
   it('shows a network error and offers clear', () => {
     const onClear = vi.fn()
     renderViewer({ response: resp({ error: 'dial tcp: refused', statusCode: 0 }), onClear })

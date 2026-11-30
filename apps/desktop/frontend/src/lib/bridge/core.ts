@@ -116,6 +116,12 @@ export interface TimingData {
   transferMs: number
 }
 
+export interface Explanation {
+  kind: string
+  what: string
+  check: string[]
+}
+
 export interface ResponseData {
   statusCode: number
   status: string
@@ -127,6 +133,8 @@ export interface ResponseData {
   error?: string
   // not-sent, cancelled, or empty when the error is a network error
   errorKind?: string
+  // plain-language account of a network error the app knows
+  explanation?: Explanation
   // the request as it was sent, credentials masked by the Go core; not stored in the response cache
   requestMethod?: string
   requestUrl?: string

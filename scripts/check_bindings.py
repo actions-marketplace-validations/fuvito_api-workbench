@@ -39,7 +39,7 @@ UNCHECKED = {}
 # Optional fields a TypeScript type has that this Go type never sends, on purpose.
 TS_ONLY = {
     # A cached response is shown as a response, but the request as sent is not stored in the cache.
-    "ResponseCacheIO": {"error", "errorKind", "requestBody", "requestHeaders", "requestMethod", "requestUrl"},
+    "ResponseCacheIO": {"error", "errorKind", "explanation", "requestBody", "requestHeaders", "requestMethod", "requestUrl"},
 }
 
 

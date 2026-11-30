@@ -45,6 +45,7 @@ var docOnly = map[string]bool{
 	"CS-RUN-026":   true, // the MCP scenario tool checks the right spec
 	"CS-RUN-027":   true, // reports state what limited the run
 	"CS-RUN-028":   true, // the app tells apart not sent, cancelled and a network error
+	"CS-RUN-029":   true, // network errors are explained
 	"CS-PROBE-005": true, // probes follow the filters
 }
 

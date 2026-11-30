@@ -98,7 +98,8 @@ clrsig request docs/guides/cli/files/unreachable-request.yaml
 |---|---|
 | `not sent: no value for {{…}}` | Give `--env`, with every name the message lists. |
 | `401` or `403` | Check the token in the environment and the request's `auth`. |
-| `context deadline exceeded` | The server is slow or stuck; try a larger `--timeout`. |
+| `context deadline exceeded` | The server is slow or stuck; try a larger `--timeout`. It may still have acted on the request: check before sending a change again. |
+| A network error followed by `What to check:` | Follow the list. With `-f json` it is in `explanation` (`kind`, `what`, `check`). |
 | The answer is what you expect | Turn it into a [scenario](run.md) step with assertions. |
 
 ## Common mistakes and limits
