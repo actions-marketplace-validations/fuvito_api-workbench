@@ -35,6 +35,10 @@ type Response struct {
 	// first part; ContentLength is what the server announced (-1 when it did not say).
 	Truncated     bool
 	ContentLength int64
+	// AuthorizationSent says whether the request that got this response carried an Authorization
+	// header, and Redirected whether that request followed a redirect. The header's value is not kept.
+	AuthorizationSent bool
+	Redirected        bool
 }
 
 // HeaderValue returns the value of a response header (case-insensitive). A header the server sent

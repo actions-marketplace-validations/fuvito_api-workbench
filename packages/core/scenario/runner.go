@@ -28,13 +28,17 @@ type StepResult struct {
 	// policy is stop), so a skipped step is never unexplained.
 	SkipReason string
 	Error      string
-	// Explanation says in plain language why the request got no response, for the errors it knows.
+	// Explanation says in plain language why the step failed and what to check, for the cases that
+	// have one: no response, a missing value an earlier step should have supplied, a 401, or a
+	// Retry-After.
 	Explanation *executor.Explanation
 	// Attempts is how many times the request was sent: 1 normally, more when the step's retry
 	// policy re-sent it after a transport error or a 5xx response.
 	Attempts int
 	// Spec is the result of comparing the response with the scenario's spec.
 	Spec SpecCheck
+	// missing lists the values whose absence kept the step from being sent.
+	missing []string
 }
 
 // SpecState is the outcome of checking one step's response against the scenario's spec.
@@ -181,6 +185,13 @@ func (r *Runner) RunFrom(ctx context.Context, s *domain.Scenario, env *domain.En
 			continue
 		}
 		sr := r.runStep(ctx, step, resolver, prevFailed)
+		if len(sr.missing) > 0 {
+			sr.Explanation = explainMissing(sr.missing, s.Steps[:i], result.Steps)
+		} else if worthExplaining(&sr) {
+			sr.Explanation = executor.ExplainResponse(sr.Request, sr.Response)
+		}
+		// here, not only in the reports: the app shows the explanation as it is
+		hideSecrets(sr.Explanation, result.Secrets)
 		result.Steps = append(result.Steps, sr)
 
 		if !sr.Passed && !sr.Skipped {
@@ -276,6 +287,7 @@ func (r *Runner) runStep(ctx context.Context, step *domain.ScenarioStep, resolve
 		for i, n := range missing {
 			refs[i] = "{{" + n + "}}"
 		}
+		sr.missing = missing
 		sr.Error = "not sent: no value for " + strings.Join(refs, ", ") +
 			" (set it in the environment, with --var, in the scenario's variables, or extract it in an earlier step)"
 		return sr

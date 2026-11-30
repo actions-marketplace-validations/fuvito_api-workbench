@@ -147,10 +147,6 @@ func junitSuiteFor(result *scenario.Result) jUnitSuite {
 		case sr.Error != "":
 			suite.Errors++
 			tc.Error = &jUnitError{Message: x.text(sr.Error), Text: x.text(sr.Error)}
-			// the message stays the raw error, which tools group by
-			if e := sr.Explanation; e != nil {
-				tc.Error.Text += "\n" + e.Line()
-			}
 		case !sr.Passed:
 			var lines []string
 			for _, ar := range sr.Assertions {
@@ -161,6 +157,15 @@ func junitSuiteFor(result *scenario.Result) jUnitSuite {
 			tc.Failure = &jUnitFailure{
 				Message: fmt.Sprintf("%d assertion(s) failed", len(lines)),
 				Text:    strings.Join(lines, "\n"),
+			}
+		}
+		// added to the text only: the message, which tools group by, stays as it was
+		if e := sr.Explanation; e != nil {
+			switch {
+			case tc.Error != nil:
+				tc.Error.Text += "\n" + e.Line()
+			case tc.Failure != nil:
+				tc.Failure.Text += "\n" + e.Line()
 			}
 		}
 		if note := notComparedNote(sr); note != "" {

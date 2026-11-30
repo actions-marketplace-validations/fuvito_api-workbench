@@ -96,3 +96,32 @@ func TestEveryRunReportExplainsANetworkError(t *testing.T) {
 		}
 	}
 }
+
+// A step that got an answer is a JUnit failure, not an error, and the server's words reach every
+// report: a secret of the run must not come with them.
+func TestEveryRunReportExplainsAnAnswerAndHidesTheRunsSecrets(t *testing.T) {
+	const secret = "zebra crossing"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("WWW-Authenticate", `Bearer error_description="wrong phrase: zebra crossing"`)
+		w.WriteHeader(http.StatusUnauthorized)
+	}))
+	t.Cleanup(srv.Close)
+	result := scenario.New(executor.New(executor.Options{})).Run(context.Background(), &domain.Scenario{
+		Title:     "s",
+		Variables: []domain.EnvironmentVariable{{Name: "phrase", Value: secret, Secret: true}},
+		Steps: []domain.ScenarioStep{{Label: "a", Request: &domain.Request{Method: domain.MethodGET, URL: srv.URL},
+			Assertions: []domain.Assertion{{Type: domain.AssertionStatus, Operator: domain.OperatorEq, Expected: 200}}}},
+	}, nil)
+	e := result.Steps[0].Explanation
+	if e == nil || strings.Contains(e.What, secret) {
+		t.Fatalf("explanation, which the app shows as it is: %+v", e)
+	}
+	for format, text := range everyRunReport(t, result) {
+		if strings.Contains(text, secret) {
+			t.Errorf("%s repeats the secret:\n%s", format, text)
+		}
+		if format != "github" && !strings.Contains(text, "CS-HINT-003") {
+			t.Errorf("%s does not explain:\n%s", format, text)
+		}
+	}
+}

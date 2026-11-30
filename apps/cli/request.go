@@ -74,13 +74,13 @@ Exit codes:
 			method := string(resolved.Method)
 			switch strings.ToLower(format) {
 			case "json":
-				out, err := reporting.JSONRequest(method, resolved.URL, resp, execErr)
+				out, err := reporting.JSONRequest(method, resolved.URL, resolved, resp, execErr)
 				if err != nil {
 					return fmt.Errorf("generating JSON: %w", err)
 				}
 				fmt.Fprintln(cmd.OutOrStdout(), string(out))
 			default:
-				fmt.Fprint(cmd.OutOrStdout(), reporting.TextRequest(method, resolved.URL, resp, execErr))
+				fmt.Fprint(cmd.OutOrStdout(), reporting.TextRequest(method, resolved.URL, resolved, resp, execErr))
 			}
 
 			if execErr != nil {

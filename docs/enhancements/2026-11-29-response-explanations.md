@@ -1,6 +1,6 @@
 # Explaining failed responses
 
-**Status:** In progress (2026-11-29). Phases 1 and 2 accepted; phase 3 is decided after the new-user test. Not part of 0.17.0: built on the branch `feature/response-explanations`. Source: notes IDEA-007 (a strong candidate, not approved for implementation).
+**Status:** In progress (2026-11-29). Phases 1 and 2 accepted and built (`conform` keeps its own wording); phase 3 is decided after the new-user test. Source: notes IDEA-007 (a strong candidate, not approved for implementation).
 
 ## 1. Summary
 
@@ -99,4 +99,7 @@ User guide, `docs/guides/cli/run.md`, a row in the failure catalog for each rule
 |---|---|---|
 | 2026-11-29 | Proposal written | Claude Code |
 | 2026-11-29 | Phase 1 built, except `conform` wording, which waits for a decision | Claude Code |
+| 2026-11-29 | `conform` keeps its own wording. Phase 1 committed on the branch; phase 2 asked for | Owner |
+| 2026-11-29 | Phase 2 built | Claude Code |
+| 2026-11-30 | Merged to `main`, so phases 1 and 2 are part of 0.17.0. This replaces “not in 0.17.0” | Owner |
 | 2026-11-29 | Accepted as recommended: phases 1 and 2; each explanation gets a check ID; not in 0.17.0 | Owner |

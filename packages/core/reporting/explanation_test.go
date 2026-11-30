@@ -25,13 +25,13 @@ func TestRequestAndRunReportsExplainANetworkError(t *testing.T) {
 		t.Fatalf("no explanation for %v", err)
 	}
 
-	text := reporting.TextRequest("GET", closed.URL, nil, err)
+	text := reporting.TextRequest("GET", closed.URL, nil, nil, err)
 	for _, part := range append([]string{"ERROR: ", want.What, "What to check:"}, want.Check...) {
 		if !strings.Contains(text, part) {
 			t.Errorf("request text lacks %q:\n%s", part, text)
 		}
 	}
-	raw, _ := reporting.JSONRequest("GET", closed.URL, nil, err)
+	raw, _ := reporting.JSONRequest("GET", closed.URL, nil, nil, err)
 	var doc struct {
 		Error       string
 		Explanation *executor.Explanation

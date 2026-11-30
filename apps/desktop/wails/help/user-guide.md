@@ -244,6 +244,8 @@ Open the **Requests** panel and switch to its **History** view (next to the requ
 
 For a name that cannot be looked up, a refused connection, a TLS or certificate problem and a timeout, a plain explanation with what to check is shown above the unchanged error, on the request screen, in a scenario step, and in scenario reports. Its ID (`CS-NET-001` to `CS-NET-004`) is listed in **What We Check**.
 
+Three more explanations use what the run or the response shows: a value that was missing because an earlier step did not extract it (`CS-HINT-001`), a `429` or `503` that says how long to wait (`CS-HINT-002`), and what a `401` shows about sign-in (`CS-HINT-003`). In a scenario they appear only on a step that failed, and not about a status the step asserts and got. The last two also appear for a single request. They state what was seen and what to check, not the cause.
+
 Network errors (DNS failure, connection refused, TLS errors, timeout) are recorded in history with a **Network Error** status and 0ms duration, so failed requests appear alongside successful ones. A request that was not sent is not recorded.
 
 ---

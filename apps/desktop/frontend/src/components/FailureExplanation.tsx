@@ -1,11 +1,11 @@
-/** The plain explanation of a request that got no response, shown above the unchanged error. */
+/** The plain explanation of a failure, shown beside the unchanged error or response. */
 export interface Explanation {
   id?: string
   what: string
   check: string[]
 }
 
-export function NetworkExplanation({ explanation }: { explanation: Explanation }) {
+export function FailureExplanation({ explanation }: { explanation: Explanation }) {
   return (
     <section aria-label="What happened" className="rounded border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-xs">
       <p>{explanation.what}</p>

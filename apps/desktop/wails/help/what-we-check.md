@@ -165,6 +165,16 @@ These are not extra checks: the request already failed. Each ID names the plain 
 | CS-NET-003 | Secure connection failed | A certificate was not accepted, the two sides could not agree, or the other side did not speak TLS. | A certificate from a private authority. | caught | — | `TestEveryRunReportExplainsANetworkError`, `TestExplainRealNetworkErrors` |
 | CS-NET-004 | No complete response in time | The time limit passed. Unless no connection was made, it **never says the server did nothing**. | A slow `POST`. | caught | — | `TestEveryRunReportExplainsANetworkError`, `TestExplainRealNetworkErrors` |
 
+### 2.7 Explanations that use the run or the response
+
+Like section 2.6, these are not extra checks. In a scenario they are added only to a step that **failed**, and not about a status the step asserts with `eq` and got. The request screen and `clrsig request` show CS-HINT-002 and CS-HINT-003 whenever the response has the evidence. GitHub annotations and `conform` do not show them.
+
+| ID | Title | What it explains | Example | State | Severity today | Evidence |
+|---|---|---|---|---|---|---|
+| CS-HINT-001 | A missing value an earlier step was to extract | For a step not sent because a value is missing: the last earlier step that declares that extraction, and whether it was skipped, got no response, or got a response without the value. It does not say why the response lacked it. Silent when no earlier step declares it. | A login that answers without the token. | caught | — | `TestMissingValueNamesTheStepThatShouldHaveSetIt` |
+| CS-HINT-002 | The server asks to wait | A `429` or `503` with one `Retry-After` header in seconds or as an HTTP date: how long the server asks to wait. Nothing is sent again because of it, and retry settings do not read it. Silent when the header cannot be read. | `Retry-After: 60` | caught | — | `TestResponseExplanationsOnlyOnFailedStepsThatDidNotAskForTheStatus` |
+| CS-HINT-003 | Not authenticated | A `401`: whether the request that got it had an `Authorization` header (a missing one is not called the cause), whether it followed a redirect, and the scheme, `error`, `error_description` and `scope` of the first `WWW-Authenticate` header, with the request’s credentials and token-like text removed. | An expired token. | caught | — | `TestUnauthorizedSaysWhatWasSentAndRepeatsNoCredential` |
+
 ## 3. Known gaps: what we do not catch
 
 | ID | Title | What is missed | Why | Evidence |

@@ -56,6 +56,9 @@ var docOnly = map[string]bool{
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,
 	"CS-NET-004":   true,
+	"CS-HINT-001":  true, // explanations that use the run or the response
+	"CS-HINT-002":  true,
+	"CS-HINT-003":  true,
 	"CS-PROBE-005": true, // probes follow the filters
 }
 

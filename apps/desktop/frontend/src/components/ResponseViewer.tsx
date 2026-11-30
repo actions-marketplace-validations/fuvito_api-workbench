@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
-import { NetworkExplanation } from './NetworkExplanation'
+import { FailureExplanation } from './FailureExplanation'
 import { Search, X, Copy, Check, AlignLeft, Code2, ExternalLink, Trash2, GitCompare, ChevronRight, ListPlus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { statusColor, formatSize, prettyBody } from '@/lib/httpUtils'
@@ -361,10 +361,13 @@ export function ResponseViewer({ response, previousResponse, loading, cachedAt, 
         {!loading && !response && <p className="text-xs text-[var(--color-muted-foreground)]">Send a request to see the response.</p>}
         {!loading && response?.error && (
           <div className="flex flex-col gap-3">
-            {response.explanation && <NetworkExplanation explanation={response.explanation} />}
+            {response.explanation && <FailureExplanation explanation={response.explanation} />}
             <div className="text-xs text-red-400 font-mono whitespace-pre-wrap break-all">{response.error}</div>
             {hasRequest && <RequestSummary method={response.requestMethod} url={response.requestUrl} headers={response.requestHeaders} body={response.requestBody} />}
           </div>
+        )}
+        {!loading && response && !response.error && response.explanation && (
+          <div className="mb-3"><FailureExplanation explanation={response.explanation} /></div>
         )}
         {!loading && response && !response.error && shownTab === 'Body' && !showDiff && (
           <BodyContent body={response.body} headers={response.headers} search={debouncedSearch} activeMatch={activeMatch} raw={rawMode} />

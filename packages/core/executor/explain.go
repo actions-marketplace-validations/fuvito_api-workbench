@@ -18,9 +18,11 @@ const (
 	ExplainTimeout      = "timeout"
 )
 
-// Explanation says in plain language why a request got no complete response and what to look at.
-// The text is fixed: it quotes nothing from the request or the error, so it cannot carry a secret.
-// The raw error is always shown beside it.
+// Explanation says in plain language why a request failed and what to look at. The raw error or the
+// response is always shown beside it.
+//
+// The text for a request with no response is fixed: it quotes nothing from the request or the error,
+// so it cannot carry a secret. See ExplainResponse and the scenario package for the others.
 //
 // A redirect makes earlier requests of the same call reach a server before a later one fails, so no
 // explanation claims that nothing happened on the server.
@@ -32,12 +34,21 @@ type Explanation struct {
 	Check []string `json:"check"`
 }
 
+// ExplainMissingValue is a step that was not sent because an earlier step did not supply a value.
+// The scenario package builds it, because only it knows the steps.
+const (
+	ExplainMissingValue = "missing-value"
+	IDMissingValue      = "CS-HINT-001"
+)
+
 // explanationIDs gives each kind its catalog ID. An ID is never reused.
 var explanationIDs = map[string]string{
 	ExplainNameNotFound: "CS-NET-001",
 	ExplainRefused:      "CS-NET-002",
 	ExplainTLS:          "CS-NET-003",
 	ExplainTimeout:      "CS-NET-004",
+	ExplainRetryAfter:   "CS-HINT-002",
+	ExplainUnauthorized: "CS-HINT-003",
 }
 
 // Line is the explanation as one line, for reports that have no room for a list.

@@ -271,6 +271,8 @@ func (s *RequestService) Execute(input RequestInput) ResponseOutput {
 
 	out := domainToOutput(resp)
 	s.recordHistory(input, out)
+	// after the history entry, which keeps only what the server sent
+	out.Explanation = toExplanationIO(executor.ExplainResponse(resolved, resp))
 	return sent(out)
 }
 
