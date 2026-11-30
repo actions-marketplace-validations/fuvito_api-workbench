@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"strings"
 	"sync"
@@ -78,6 +79,9 @@ type ResponseOutput struct {
 	Size       int64      `json:"size"`
 	Timing     TimingIO   `json:"timing"`
 	Error      string     `json:"error,omitempty"`
+	// ErrorKind says what sort of Error it is: not-sent (nothing went to the network), cancelled,
+	// or empty for a request that failed on the network.
+	ErrorKind string `json:"errorKind,omitempty"`
 	// The request as it was sent (variables and dynamic values filled in), with credentials
 	// masked by exchangeRequest. The UI shows it; it is never written to history or the cache.
 	RequestMethod  string     `json:"requestMethod,omitempty"`
@@ -176,6 +180,22 @@ func (s *RequestService) close() {
 	}
 }
 
+const (
+	errorNotSent   = "not-sent"
+	errorCancelled = "cancelled"
+)
+
+func errorKind(err error) string {
+	var notSent *executor.NotSentError
+	switch {
+	case errors.As(err, &notSent):
+		return errorNotSent
+	case errors.Is(err, context.Canceled):
+		return errorCancelled
+	}
+	return ""
+}
+
 // howToGiveAValue ends the message about a request that was not sent.
 const howToGiveAValue = "add it to the environment chosen in the status bar, or choose one that has it"
 
@@ -185,7 +205,7 @@ const howToGiveAValue = "add it to the environment chosen in the status bar, or 
 func (s *RequestService) Execute(input RequestInput) ResponseOutput {
 	req, err := inputToDomain(input)
 	if err != nil {
-		return ResponseOutput{Error: err.Error()}
+		return ResponseOutput{Error: err.Error(), ErrorKind: errorNotSent}
 	}
 
 	var env *domain.Environment
@@ -200,7 +220,7 @@ func (s *RequestService) Execute(input RequestInput) ResponseOutput {
 	}
 
 	if err := variables.NotSendable(resolver, env, resolved, howToGiveAValue); err != nil {
-		return sent(ResponseOutput{Error: err.Error()})
+		return sent(ResponseOutput{Error: err.Error(), ErrorKind: errorNotSent})
 	}
 
 	// Per-request cancellable context so CancelRequest() can abort in-flight calls.
@@ -223,8 +243,11 @@ func (s *RequestService) Execute(input RequestInput) ResponseOutput {
 
 	resp, err := s.exec.Execute(ctx, resolved)
 	if err != nil {
-		out := ResponseOutput{Error: err.Error()}
-		s.recordHistory(input, out)
+		out := ResponseOutput{Error: err.Error(), ErrorKind: errorKind(err)}
+		// A request that was not sent is not part of the history.
+		if out.ErrorKind != errorNotSent {
+			s.recordHistory(input, out)
+		}
 		return sent(out)
 	}
 

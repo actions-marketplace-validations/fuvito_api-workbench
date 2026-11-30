@@ -125,6 +125,8 @@ export interface ResponseData {
   size: number
   timing: TimingData
   error?: string
+  // not-sent, cancelled, or empty when the error is a network error
+  errorKind?: string
   // the request as it was sent, credentials masked by the Go core; not stored in the response cache
   requestMethod?: string
   requestUrl?: string

@@ -1221,3 +1221,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Behaviour changes, for the upgrade notes:** `passed` is `false` when nothing was checked; JUnit then has an error case even where the exit code is 0 (read-only on a spec of writes, a spec with no operations), so a pipeline that fails on JUnit errors will fail; the app no longer records such a run in coverage. `passed` stays `true` for nothing-changed.
 - **Guards:** `reporting/outcome_matrix_test.go` (every format against every cause; add a new format to `renderAll`), a Check Conformance test. All six sandbox expectation files pass with a build of this code.
 - **Not done:** `run` and `bundle run` reports have no header and were not checked for the same fault; desktop exports have no `clrsigVersion` (the Go side does not know it). The app was not tried by hand.
+
+### 2026-11-29 — B-163: a request that was not sent is not a network error
+
+- The executor marks errors found before anything is sent (`executor.NotSentError`; error texts unchanged). The app returns `errorKind` and the response panel says **Not Sent**, **Cancelled** or **Network Error**.
+- **Behaviour change:** a request the executor refuses is no longer added to history (undefined values already were not).
+- **Guards:** `executor/notsent_test.go`, `wails/error_kind_test.go`, `ResponseViewer.test.tsx`.
+- **Not done:** scenario step results and the command line are unchanged. Other failures after sending (for example too many redirects) still say Network Error; plainer explanations are B-164. Not tried by hand in the app.

@@ -53,6 +53,15 @@ describe('ResponseViewer — states', () => {
     expect(screen.getByText('24 B')).toBeInTheDocument()
   })
 
+  it.each([
+    ['not-sent', 'Not Sent'],
+    ['cancelled', 'Cancelled'],
+  ])('does not call a %s request a network error', (errorKind, title) => {
+    renderViewer({ response: resp({ error: 'not sent: no value for {{id}}', errorKind, statusCode: 0 }) })
+    expect(screen.getByText(title)).toBeInTheDocument()
+    expect(screen.queryByText('Network Error')).not.toBeInTheDocument()
+  })
+
   it('shows a network error and offers clear', () => {
     const onClear = vi.fn()
     renderViewer({ response: resp({ error: 'dial tcp: refused', statusCode: 0 }), onClear })

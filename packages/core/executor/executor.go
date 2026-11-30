@@ -88,10 +88,10 @@ func New(opts Options) *Executor {
 // ctx can be used to cancel the request externally; req.Timeout further constrains it.
 func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Response, error) {
 	if e.initErr != nil {
-		return nil, e.initErr
+		return nil, &NotSentError{e.initErr}
 	}
 	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("invalid request: %w", err)
+		return nil, &NotSentError{fmt.Errorf("invalid request: %w", err)}
 	}
 
 	timeout := e.defaultTimeout
@@ -103,7 +103,7 @@ func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Re
 
 	httpReq, err := buildHTTPRequest(timeoutCtx, req)
 	if err != nil {
-		return nil, fmt.Errorf("building request: %w", err)
+		return nil, &NotSentError{fmt.Errorf("building request: %w", err)}
 	}
 
 	tc := &timingCollector{}
@@ -120,7 +120,11 @@ func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Re
 	}
 	httpResp, err := client.Do(httpReq)
 	if err != nil {
-		return nil, fmt.Errorf("executing request: %w", err)
+		wrapped := fmt.Errorf("executing request: %w", err)
+		if refusedByTransport(httpReq, err) {
+			return nil, &NotSentError{wrapped}
+		}
+		return nil, wrapped
 	}
 	defer httpResp.Body.Close()
 
