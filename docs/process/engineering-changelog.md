@@ -1336,3 +1336,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 
 - Version, release notes, upgrade notes, Action references and screenshots.
 - A review of the guides found them behind the code: `request`, `bundle`, troubleshooting, MCP and CI guides, and the README’s quality signals. Backlog entries still marked “not yet released” now name the release that first held them, taken from the tags.
+
+### 2026-11-30 — Released 0.17.0
+
+- Tagged `2cac942`, after CI passed on that commit and the sandbox CI passed against `main` at it.
+- All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. The downloaded Windows binary reports v0.17.0.
+- Not yet done: the sandbox still pins v0.16.1, and the website is unchanged.
