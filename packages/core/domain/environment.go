@@ -16,6 +16,17 @@ type EnvironmentVariable struct {
 	Value      string
 	Secret     bool // redacted in UI, logs, and reports; value should reference an env var in CI/CD
 	Extensions Extensions
+	// Expanded and Unset exist only during a run and are never saved. Expanded says that the ${NAME}
+	// references in Value have been dealt with, so that the value is not expanded a second time;
+	// Unset lists the references whose process variable was not set.
+	Expanded bool
+	Unset    []EnvRef
+}
+
+// EnvRef is a process environment variable that a value refers to but the process does not set.
+type EnvRef struct {
+	Name string // the process environment variable, for example API_TOKEN
+	Var  string // the variable that refers to it, for example token
 }
 
 func NewEnvironment(name string) *Environment {

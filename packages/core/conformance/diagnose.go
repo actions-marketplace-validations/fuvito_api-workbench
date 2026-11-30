@@ -623,6 +623,18 @@ func blockedFinding(op OperationResult) Finding {
 		refs[i] = "{{" + n + "}}"
 		overrides[i] = n + "=…"
 	}
+	if strings.Contains(op.Blocked, " is not set, and the request uses ") {
+		return Finding{
+			Kind:    FindingMissingValue,
+			Part:    "request",
+			Where:   strings.Join(op.Missing, ", "),
+			Summary: "No value for " + strings.Join(refs, ", "),
+			Got:     "not sent",
+			Why:     "A value the request uses refers to an environment variable that is not set, so it would have been sent as the text of the reference. It was not sent, so nothing was compared with the spec.",
+			Fix:     "Set the environment variable named above, or give " + strings.Join(op.Missing, ", ") + " as an override.",
+			Detail:  op.Blocked,
+		}
+	}
 	if len(op.Missing) == 0 {
 		return Finding{
 			Kind:    FindingDynamicValue,

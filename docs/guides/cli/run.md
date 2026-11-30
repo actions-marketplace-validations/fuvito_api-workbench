@@ -175,6 +175,8 @@ When a step gets no response because a name cannot be looked up, a connection is
 
 A **failed** step is also explained when an earlier step was to extract a value it lacks (`CS-HINT-001`), when a `429` or `503` has a `Retry-After` (`CS-HINT-002`), and when it got a `401` (`CS-HINT-003`). Nothing is said about a status the step asserts and got.
 
+A step that **uses** a value built on an unset `${NAME}` is **not sent** and fails, naming the variable. Set it, or give the value with `--var`. An unset value that no request uses only warns. Releases up to 0.17.0 sent the text of the reference.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | Every scenario passed. |

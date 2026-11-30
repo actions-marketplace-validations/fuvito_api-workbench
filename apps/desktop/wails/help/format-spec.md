@@ -243,7 +243,7 @@ steps:
 |---|---|
 | `stop` | (default) Skip all remaining steps when this step fails |
 | `continue` | Run the next step regardless of this step's outcome |
-| `skip` | Skip this step if the previous step failed |
+| `skip` | Skip this step if the previous step failed. Only that step counts: not an earlier one, and not one that `skip` itself skipped. Disabled steps are passed over |
 
 ### Step timeout and retry
 

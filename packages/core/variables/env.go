@@ -20,7 +20,14 @@ var envRef = regexp.MustCompile(`(\$?)\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 // Expansion happens when a run starts, never when an environment file is read or saved, so a
 // real secret is never written back to disk.
 func ExpandEnv(s string) string {
-	return envRef.ReplaceAllStringFunc(s, func(match string) string {
+	out, _ := expandEnv(s)
+	return out
+}
+
+// expandEnv is ExpandEnv, and also names the process variables that were not set. Only this can
+// tell them apart afterwards: an unset reference and an escaped $${NAME} leave the same text.
+func expandEnv(s string) (out string, unset []string) {
+	out = envRef.ReplaceAllStringFunc(s, func(match string) string {
 		sub := envRef.FindStringSubmatch(match)
 		if sub[1] == "$" {
 			return match[1:]
@@ -28,18 +35,17 @@ func ExpandEnv(s string) string {
 		if val, ok := os.LookupEnv(sub[2]); ok {
 			return val
 		}
+		unset = append(unset, sub[2])
 		return match
 	})
+	return out, unset
 }
 
 // EnvRef is an environment variable an environment file refers to but the process does not set.
-type EnvRef struct {
-	Name string // the process environment variable, for example API_TOKEN
-	Var  string // the environment-file variable that refers to it, for example token
-}
+type EnvRef = domain.EnvRef
 
-// Message is the sentence the CLI and the desktop show for an unset reference.
-func (r EnvRef) Message() string {
+// EnvRefMessage is the sentence the CLI and the desktop show for an unset reference.
+func EnvRefMessage(r EnvRef) string {
 	return fmt.Sprintf("environment variable %s is not set (the environment variable %q refers to it as ${%s})", r.Name, r.Var, r.Name)
 }
 
@@ -124,7 +130,7 @@ func ResolveEnvironment(env *domain.Environment, eng *Engine) (*domain.Environme
 			continue
 		}
 		val, _ := r.Get(v.Name)
-		out.Variables = append(out.Variables, domain.EnvironmentVariable{Name: v.Name, Value: val, Secret: v.Secret})
+		out.Variables = append(out.Variables, domain.EnvironmentVariable{Name: v.Name, Value: val, Secret: v.Secret, Expanded: true, Unset: r.unset[v.Name]})
 	}
 	return &out, r.TakeErrors()
 }
@@ -149,6 +155,7 @@ func WithOverrides(env *domain.Environment, vars []string) (*domain.Environment,
 		for i := range out.Variables {
 			if out.Variables[i].Name == name {
 				out.Variables[i].Value = value
+				out.Variables[i].Expanded, out.Variables[i].Unset = false, nil
 				replaced = true
 				break
 			}

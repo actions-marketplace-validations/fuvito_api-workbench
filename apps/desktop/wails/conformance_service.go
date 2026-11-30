@@ -568,7 +568,7 @@ func (s *ConformanceService) RunConformance(in ConformRunInput) ConformRunOutput
 		res.Warnings = append(res.Warnings, variables.PlaceholderMessage(name))
 	}
 	for _, ref := range variables.MissingEnv(env) {
-		res.Warnings = append(res.Warnings, ref.Message())
+		res.Warnings = append(res.Warnings, variables.EnvRefMessage(ref))
 	}
 	if out.NothingSelected != "" {
 		res.Warnings = append(res.Warnings, "Nothing was checked: "+out.NothingSelected)

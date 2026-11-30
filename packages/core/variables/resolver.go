@@ -18,6 +18,12 @@ type Resolver struct {
 	vars map[string]string
 	eng  *Engine
 	errs []error
+	// unset holds, for each variable whose value rests on an unset ${NAME}, those references.
+	// used collects the ones substituted since it was last cleared, and inRequest those that the
+	// last request filled in uses.
+	unset     map[string][]EnvRef
+	used      []EnvRef
+	inRequest []EnvRef
 }
 
 // NewResolver builds a resolver whose dynamic values ({{$guid}}, {{$randomInt 1 9}}, …) use a
@@ -33,16 +39,62 @@ func NewResolverWith(env *domain.Environment, eng *Engine) *Resolver {
 	if eng == nil {
 		eng = NewEngine(RandomSeed())
 	}
-	r := &Resolver{vars: make(map[string]string), eng: eng}
+	r := &Resolver{vars: make(map[string]string), eng: eng, unset: map[string][]EnvRef{}}
 	if env != nil {
 		for _, v := range env.Variables {
 			if v.IsPlaceholder() {
 				continue
 			}
-			r.vars[v.Name] = r.evaluate(ExpandEnv(v.Value))
+			r.define(v)
 		}
 	}
 	return r
+}
+
+// define gives a variable its value and remembers the unset references it rests on: its own, and
+// those of the variables its value is built from.
+func (r *Resolver) define(v domain.EnvironmentVariable) {
+	text, refs := v.Value, append([]EnvRef(nil), v.Unset...)
+	if !v.Expanded {
+		var names []string
+		text, names = expandEnv(v.Value)
+		for _, name := range names {
+			refs = append(refs, EnvRef{Name: name, Var: v.Name})
+		}
+	}
+	before := len(r.used)
+	r.vars[v.Name] = r.evaluate(text)
+	refs = append(refs, r.used[before:]...)
+	r.used = r.used[:before]
+	if len(refs) > 0 {
+		r.unset[v.Name] = refs
+	} else {
+		delete(r.unset, v.Name)
+	}
+}
+
+// lookup is Get for a value that is about to be used, so that what it rests on is noted.
+func (r *Resolver) lookup(name string) (string, bool) {
+	v, ok := r.vars[name]
+	if ok {
+		r.used = append(r.used, r.unset[name]...)
+	}
+	return v, ok
+}
+
+// TakeUnset returns the unset ${NAME} references that the last request filled in by
+// InterpolateRequest uses, each once, and clears them. Assertions filled in afterwards do not count.
+func (r *Resolver) TakeUnset() []EnvRef {
+	var out []EnvRef
+	seen := map[EnvRef]bool{}
+	for _, ref := range r.inRequest {
+		if !seen[ref] {
+			seen[ref] = true
+			out = append(out, ref)
+		}
+	}
+	r.inRequest = nil
+	return out
 }
 
 // Get returns the current value of a variable.
@@ -59,7 +111,7 @@ func (r *Resolver) Engine() *Engine { return r.eng }
 // environment variables and the scenario variables defined before it.
 func (r *Resolver) Define(vars []domain.EnvironmentVariable) {
 	for _, v := range vars {
-		r.vars[v.Name] = r.evaluate(ExpandEnv(v.Value))
+		r.define(v)
 	}
 }
 
@@ -81,6 +133,7 @@ func (r *Resolver) evaluate(s string) string {
 // Set adds or overrides a runtime variable (e.g. extracted from a scenario step).
 func (r *Resolver) Set(name, value string) {
 	r.vars[name] = value
+	delete(r.unset, name)
 }
 
 // Interpolate replaces all {{name}} references in s with their resolved values.
@@ -89,14 +142,14 @@ func (r *Resolver) Interpolate(s string) string {
 	return varPattern.ReplaceAllStringFunc(s, func(match string) string {
 		name := strings.TrimSpace(match[2 : len(match)-2])
 		if strings.HasPrefix(name, "$") {
-			out, err := r.eng.CallWith(name, r.Get)
+			out, err := r.eng.CallWith(name, r.lookup)
 			if err != nil {
 				r.errs = append(r.errs, err)
 				return match
 			}
 			return out
 		}
-		if val, ok := r.vars[name]; ok {
+		if val, ok := r.lookup(name); ok {
 			return val
 		}
 		return match
@@ -107,6 +160,11 @@ func (r *Resolver) Interpolate(s string) string {
 // The original request is not modified.
 func (r *Resolver) InterpolateRequest(req *domain.Request) *domain.Request {
 	resolved := *req
+	before := len(r.used)
+	defer func() {
+		r.inRequest = append([]EnvRef(nil), r.used[before:]...)
+		r.used = r.used[:before]
+	}()
 
 	resolved.URL = r.Interpolate(req.URL)
 

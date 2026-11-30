@@ -66,7 +66,7 @@ when --spec is given.`,
 					return fmt.Errorf("parsing environment: %w", err)
 				}
 				for _, ref := range variables.MissingEnv(lintEnv) {
-					fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", ref.Message())
+					fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", variables.EnvRefMessage(ref))
 					envProblems = true
 				}
 			}

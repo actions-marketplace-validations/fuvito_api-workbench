@@ -27,7 +27,7 @@ func finishEnvironment(cmd *cobra.Command, env *domain.Environment, vars []strin
 		fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s: put the real value in the environment file%s\n", variables.PlaceholderMessage(name), placeholderHelp(cmd, name))
 	}
 	for _, ref := range variables.MissingEnv(env) {
-		fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", ref.Message())
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", variables.EnvRefMessage(ref))
 	}
 	return env, nil
 }

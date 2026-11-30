@@ -32,6 +32,7 @@ For the first four network errors below, `clrsig request` and the reports of `ru
 | `x509` or `certificate` | The certificate is not trusted, has expired, or is for another name. | For a private authority, use `--ca-cert`. |
 | `context deadline exceeded` | The answer took longer than the time limit. | Find out why it is slow; then raise the limit (see the command's page). |
 | `unsupported protocol scheme ""` | The address has no `http://` or `https://`. Often a `${NAME}` that is not set. | Read the warnings above it. |
+| `environment variable … is not set, and the request uses …` | A value the request needs is a `${NAME}` that is not set, so it was not sent. | Set the variable (in CI, check the secret’s name), or give the value with `--var`. |
 
 <!-- run: exit=1 contains="is the server running?" -->
 ```bash

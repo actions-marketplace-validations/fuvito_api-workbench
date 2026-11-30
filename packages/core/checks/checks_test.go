@@ -52,6 +52,7 @@ var docOnly = map[string]bool{
 	"CS-RUN-033":   true, // run refuses a spec it cannot load
 	"CS-RUN-034":   true, // a run that sent nothing is not a pass
 	"CS-RUN-035":   true, // reports say what was not compared
+	"CS-RUN-036": true, // a request that uses an unset ${NAME} is not sent
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,

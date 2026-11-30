@@ -36,13 +36,27 @@ func NotSendable(r *Resolver, env *domain.Environment, req *domain.Request, howT
 		}
 		return fmt.Errorf("not sent: %s", strings.Join(msgs, "; "))
 	}
+	unset := r.TakeUnset()
 	if err := MissingSecret(env, req); err != nil {
 		return err
+	}
+	if len(unset) > 0 {
+		return fmt.Errorf("not sent: %s (%s)", UnsetMessage(unset), howToFix)
 	}
 	if missing := UnresolvedPlaceholders(req); len(missing) > 0 {
 		return fmt.Errorf("not sent: no value for {{%s}} (%s)", strings.Join(missing, "}}, {{"), howToFix)
 	}
 	return nil
+}
+
+// UnsetMessage says which process variables a request needs that are not set. It does not write
+// them as ${NAME}: a report would take that text for the value of a secret and hide it.
+func UnsetMessage(refs []EnvRef) string {
+	parts := make([]string, len(refs))
+	for i, ref := range refs {
+		parts[i] = fmt.Sprintf("environment variable %s is not set, and the request uses %q, which refers to it", ref.Name, ref.Var)
+	}
+	return strings.Join(parts, "; ")
 }
 
 // UnresolvedPlaceholders lists, in order and without repeats, the {{names}} still present in a

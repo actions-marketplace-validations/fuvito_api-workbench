@@ -192,7 +192,7 @@ Variables marked `secret: true` in an environment file are redacted in the respo
   secret: true
 ```
 
-The application substitutes `${VAR}` references from the process environment **when a run starts**, never when an environment file is read or saved, so the real value is never written back to disk. Write `$${VAR}` for the literal text `${VAR}`. If a referenced variable is not set on the machine, the text is left as written and `clrsig run`, `conform`, `request` and `bundle run` print one warning naming it (it is a warning, not an error, so an unused variable cannot fail a run).
+The application substitutes `${VAR}` references from the process environment **when a run starts**, never when an environment file is read or saved, so the real value is never written back to disk. Write `$${VAR}` for the literal text `${VAR}`. If a referenced variable is not set on the machine, the text is left as written and `clrsig run`, `conform`, `request` and `bundle run` print one warning naming it (it is a warning, not an error, so an unused variable cannot fail a run). **A request that uses such a value is not sent**, also through a variable built from it: the step or operation fails and names the process variable. This holds in the app, `run`, `bundle run`, `conform`, `request` and `mcp`; a negative probe that would carry it is skipped. A value given with `--var`, or extracted by a step, takes its place. `$${VAR}`, and `${VAR}` written directly in a request, are plain text and are sent. A variable that is set but empty counts as set. An assertion that uses such a value does not hold the request back. Up to 0.17.0 the request was sent with the text of the reference.
 
 Secret values are also kept out of **reports**: wherever one would appear (an assertion's actual value, an error message), it is replaced by `***`, in every format. See [Secrets in reports](#secrets-in-reports).
 
@@ -447,7 +447,7 @@ Keep the client secret out of the file: in the environment, give `clientSecret` 
 | `request` | Inline request definition. Alternatively, use `requestRef: path/to/file.yaml` to reference a saved request file. Use one or the other, never both. |
 | `extractions` | Pull values from the response into runtime variables for subsequent steps. |
 | `assertions` | Checks that must pass for the step to succeed. |
-| `failPolicy` | What to do if an assertion fails: `stop` (default — skips remaining steps), `continue` (keeps going), `skip` (skips this step if a previous one failed). |
+| `failPolicy` | What to do if an assertion fails: `stop` (default — skips remaining steps), `continue` (keeps going), `skip` (skips **this** step if the step before it failed). Only that step counts: after a failure and then a passing step, a `skip` step runs. It also runs when the step before it was itself skipped by `skip`. A disabled step does not count. |
 | `disabled` | `true` skips the step without counting it as a failure. |
 | `validateSpec` | With `specFile` set, validate this step's response against the spec (default `true`). `false` opts the step out. |
 | `timeoutMs` | Timeout for this step in milliseconds; overrides the request's own `timeout` and the global default. |

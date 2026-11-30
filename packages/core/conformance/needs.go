@@ -118,16 +118,32 @@ func (o Options) selects(or OperationResult, gr openapi.GeneratedRequest) (selec
 func prepare(resolver *variables.Resolver, gr openapi.GeneratedRequest) (resolved *domain.Request, missing []string, blocked string) {
 	resolved = resolver.InterpolateRequest(gr.Request)
 	missing, dynamicErrors := UnresolvedPlaceholders(resolved), resolver.TakeErrors()
+	unset := resolver.TakeUnset()
 	empty := emptyWhereNeeded(resolver, gr.Request)
 	for _, name := range empty {
 		if !slices.Contains(missing, name) {
 			missing = append(missing, name)
 		}
 	}
-	if len(missing) == 0 && len(dynamicErrors) == 0 {
+	if len(missing) == 0 && len(dynamicErrors) == 0 && len(unset) == 0 {
 		return resolved, nil, ""
 	}
-	blocked = blockedReason(missing, dynamicErrors)
+	if len(missing) > 0 || len(dynamicErrors) > 0 {
+		blocked = blockedReason(missing, dynamicErrors)
+	}
+	if len(unset) > 0 {
+		reason := "not sent: " + variables.UnsetMessage(unset)
+		if blocked != "" {
+			reason = blocked + "; " + variables.UnsetMessage(unset)
+		}
+		blocked = reason
+		// the names a person can give a value to, for example with --var
+		for _, ref := range unset {
+			if !slices.Contains(missing, ref.Var) {
+				missing = append(missing, ref.Var)
+			}
+		}
+	}
 	if len(empty) > 0 {
 		blocked += " (defined but empty: " + braced(empty) + "; a path value or a credential cannot be empty)"
 	}

@@ -1344,3 +1344,13 @@ Reorganised only; no behaviour change intended. One commit per file.
 - The sandbox pins v0.17.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed.
 - The website moved to v0.17.0 and was pushed (the owner deploys it). The 59 Learn cards were run with the released binary against the sandbox in Docker; five cards got new output.
 - Branches: `feature/response-explanations` and `test/coverage-and-bugfixes`, both fully in `main`, were deleted.
+
+### 2026-11-30 — B-181, B-182: a request that uses an unset `${NAME}` is not sent
+
+- The resolver remembers which values rest on an unset reference, follows them into values built from them, and `NotSendable`, the scenario runner and `conform` refuse a request that uses one. The finished text cannot be searched instead: an unset reference and an escaped `$${NAME}` look the same.
+- The command line resolves the environment once and builds resolvers from the result. A resolved value is now marked and not expanded again, which also stops an escaped `$${NAME}` from being expanded on that second pass.
+- **Behaviour change, for the release notes and upgrade notes:** runs that passed can now fail, when a request used a `${NAME}` that is not set. Set the variable, give `--var`, or write `$${NAME}` for the literal text in an environment value.
+- **Guards:** `variables/unset_test.go`, `apps/cli/unset_env_test.go` (counts what reaches a server, per command), the app test.
+- **Not covered:** a base URL or a certificate path with an unset reference is not part of this rule. Not tried by hand in the app.
+- User guide and format spec say that `failPolicy: skip` looks at the step before only (B-182).
+- **Before the next release:** the sandbox case `run-005-unset-environment-variable` (`expectations/conform-fail.yaml`) pins the old behaviour. It is right for the pinned v0.17.0 and fails against `main`, so the sandbox CI against `main`, which a release requires, fails until the expectation is changed. The other expectation files passed.

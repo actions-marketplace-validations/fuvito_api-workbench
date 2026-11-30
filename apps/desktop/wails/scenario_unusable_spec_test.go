@@ -3,9 +3,13 @@ package main
 import (
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
+
+	"github.com/fuvito/api-workbench/packages/core/domain"
 )
 
 func TestScenarioRunSendsNothingWhenItsSpecCannotBeUsed(t *testing.T) {
@@ -94,5 +98,29 @@ func TestSingleRequestExplainsA401(t *testing.T) {
 	out := rs.Execute(RequestInput{Method: "GET", URL: srv.URL})
 	if out.StatusCode != 401 || out.Error != "" || out.Explanation == nil || out.Explanation.ID != "CS-HINT-003" {
 		t.Errorf("%+v", out)
+	}
+}
+
+// B-181 in the app: the request screen and a scenario send nothing that uses an unset ${NAME}.
+func TestAppSendsNoUnsetEnvironmentReference(t *testing.T) {
+	os.Unsetenv("CLRSIG_TEST_UNSET")
+	var hits atomic.Int64
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits.Add(1) }))
+	defer srv.Close()
+	env := &domain.Environment{SchemaVersion: domain.CurrentSchemaVersion, Name: "e", Variables: []domain.EnvironmentVariable{{Name: "token", Value: "${CLRSIG_TEST_UNSET}"}}}
+
+	rs, rws := newRS(t)
+	rws.activeEnv = env
+	out := rs.Execute(RequestInput{Method: "POST", URL: srv.URL, Headers: []HeaderIO{{Name: "X-T", Value: "{{token}}"}}})
+	if hits.Load() != 0 || out.ErrorKind != errorNotSent || !strings.Contains(out.Error, "CLRSIG_TEST_UNSET is not set") {
+		t.Errorf("request screen: %d sent, %q %q", hits.Load(), out.ErrorKind, out.Error)
+	}
+
+	ss, ws := newSS(t)
+	ws.activeEnv = env
+	path := writeFile(t, filepath.Join(ws.workspacePath, "scenarios", "u.yaml"), pingScenario(srv.URL+"/{{token}}", ""))
+	r := ss.RunScenario(path, "", 0)
+	if hits.Load() != 0 || r.Passed || len(r.Steps) != 1 || !strings.Contains(r.Steps[0].Error, "CLRSIG_TEST_UNSET is not set") {
+		t.Errorf("scenario: %d sent, %+v", hits.Load(), r)
 	}
 }
