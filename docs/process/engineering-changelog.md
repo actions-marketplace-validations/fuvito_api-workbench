@@ -1341,4 +1341,6 @@ Reorganised only; no behaviour change intended. One commit per file.
 
 - Tagged `2cac942`, after CI passed on that commit and the sandbox CI passed against `main` at it.
 - All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. The downloaded Windows binary reports v0.17.0.
-- Not yet done: the sandbox still pins v0.16.1, and the website is unchanged.
+- The sandbox pins v0.17.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed.
+- The website moved to v0.17.0 and was pushed (the owner deploys it). The 59 Learn cards were run with the released binary against the sandbox in Docker; five cards got new output.
+- Branches: `feature/response-explanations` and `test/coverage-and-bugfixes`, both fully in `main`, were deleted.
