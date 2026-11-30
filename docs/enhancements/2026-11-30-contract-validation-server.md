@@ -1,6 +1,6 @@
 # Contract Validation Server
 
-**Status:** In progress. Asked for by the owner on 2026-11-30, who checks it before the 0.19.0 release.
+**Status:** Done, released in 0.19.0 (2026-11-30). Asked for by the owner.
 
 ## Summary
 

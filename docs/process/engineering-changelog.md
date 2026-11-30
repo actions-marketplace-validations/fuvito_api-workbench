@@ -1392,3 +1392,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 
 - Version, release and upgrade notes, Action references and screenshots. Not tagged until the owner has checked the app.
 - **Found by CI, before the tag:** a `.gitignore` of `*` inside the embedded workspace kept its environment files out of Git, and local tests passed with the files on disk. It is now written when the workspace is created. Guard: `TestEmbeddedSampleWorkspacesAreInGit`.
+
+### 2026-11-30 — Released 0.19.0
+
+- Tagged `910170e` after the owner said to release, with CI and the sandbox CI against `main` passed on that commit.
+- All release and post-release smoke jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. The downloaded Windows binary reports v0.19.0 and refuses a missing spec file in `validate`.
+- The sandbox pins v0.19.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed.
+- The website moved to v0.19.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary against the sandbox in Docker.
