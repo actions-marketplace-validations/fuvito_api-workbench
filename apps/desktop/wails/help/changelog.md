@@ -3,6 +3,18 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.16.0 — 2026-11-29
+
+- Read before upgrading (user guide, Troubleshooting, Upgrading to 0.16.0): results can differ in JUnit, JSON and through clrsig mcp
+- Fixes, please upgrade if you use clrsig mcp: run_scenario could report PASSED without checking the spec. It ignored the scenario's own specFile, silently dropped a specFile it could not load, and did not load requestRef requests. A spec it cannot use is now an error and nothing is sent
+- Fixes false passes: a conformance run that checked nothing was shown as passed in JSON, JUnit, HTML, Markdown and the app. HTML and Markdown also give the right verdict when a negative probe got no answer or a baseline accepted every violation
+- The conform JSON report starts with reportVersion, clrsigVersion, outcome, filters and counts, and every conform report names the filters that limited the run
+- The response panel says Not Sent or Cancelled instead of calling every failure a Network Error. A request that was not sent is not added to history
+- A server name that cannot be found, a refused connection, a TLS or certificate problem and a timeout are explained, with what to check, in the response panel, clrsig request and the text report of run
+- The conform timeout advice now says that the server may have received the request and acted on it
+- A spec split across files is still not read, and the error now says to combine it into one file first
+- The Demo Server's workspace has a request that times out, beside the slow one
+
 ## 0.15.0 — 2026-11-26
 
 - Read before upgrading (user guide, Troubleshooting, Upgrading to 0.15.0): some runs that passed can now fail

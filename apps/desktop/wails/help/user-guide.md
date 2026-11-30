@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.15.0
+**Version:** 0.16.0
 
 ---
 
@@ -976,7 +976,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.15.0
+- uses: fuvito/api-workbench@v0.16.0
   with:
     command: conform
     spec: openapi.yaml
@@ -1213,7 +1213,17 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 
 ## 16. Troubleshooting
 
-### Upgrading to 0.15.0
+### Upgrading to 0.16.0
+
+No file format version changed. These fix results that looked better than they were, so check them first:
+
+| If | Now | What to do |
+|---|---|---|
+| A CI step reads the **JUnit** report, and a `conform` run checks nothing (`--read-only` on a spec with only writes, or a spec with no operations) | The report has a case `nothing checked` with an **error**, although the command still exits `0`. A pipeline that fails on JUnit errors now fails | Fix the filters or the spec, or drop the step. A pull request that changed no operation (`--changed-against`) is not failed |
+| A script reads the `conform` **JSON** report | `passed` is `false` when nothing was checked. New fields come first: `reportVersion`, `clrsigVersion`, `outcome`, `filters`, `counts` | Read `outcome` (`passed`, `failed`, `nothing-checked`, `nothing-changed`). For `nothing-changed`, `passed` stays `true` |
+| You publish the **HTML or Markdown** report | A run that checked nothing says `NOTHING CHECKED`. An unanswered negative probe is a failure, and a run whose violations are all in the baseline says `PASSED with N known violations` | Nothing, unless something reads the verdict text |
+| An AI agent runs scenarios with **`clrsig mcp`** | `run_scenario` checks the scenario’s own `specFile:` and loads `requestRef` requests, so a run that passed can fail. A spec that cannot be read is an error | **Do not trust earlier passes from this tool:** run those scenarios again |
+
 
 No file format version changed. Some runs that passed can now fail, so check these first:
 

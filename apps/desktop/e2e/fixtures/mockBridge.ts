@@ -279,6 +279,8 @@ export function setupMockBridge() {
             ...empty, specTitle: 'Shop', writes: input.allowWrites, durationMs: 21, operations, total: 5, covered,
             notCovered: 5 - covered, passing: operations.filter(o => o.status === 'passed').length, failing: needsId ? 0 : 1, probes,
             missingValues: needsId ? ['id'] : [], blockedOperations: blockedCount,
+            // as the Go side sends them: the sidebar's pass or fail mark reads these
+            failed: operations.some(o => o.status === 'failed' || o.status === 'blocked'), outcome: operations.some(o => o.status === 'failed' || o.status === 'blocked') ? 'failed' : 'passed',
           })
         },
         CancelConformance: noop,
