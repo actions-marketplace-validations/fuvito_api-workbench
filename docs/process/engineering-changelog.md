@@ -1379,3 +1379,15 @@ Reorganised only; no behaviour change intended. One commit per file.
 - `clrsig request` never compares with a spec and its output is unchanged.
 - Wording follows the owner’s definitions: **Contract Validation** (spec optional) and **Spec Conformance**, for consumers and providers. No page, command or button was renamed; `action.yml` keeps its listing name. History (release notes, this file, proposals, reports) keeps the old words.
 - **Guards:** `apps/cli/no_spec_test.go`, `validate_strict_test.go`, `ScenarioSetupPane.test.tsx`. Not tried by hand in the app.
+
+### 2026-11-30 — Contract Validation Server
+
+- A third dev server with no spec: a shop API under `/before` and `/after`, and a workspace whose scenarios pass on one and fail on the other, with one harmless and one unnoticed change. Design: `docs/enhancements/2026-11-30-contract-validation-server.md`.
+- The three dev server workspaces refuse to open over one another; temporary-workspace cleanup and the recent list know the new prefix.
+- No Settings entry for its port (automatic, from 8140).
+- **Guards:** `contract_server_test.go` (both releases against the real workspace, the suggested currency assertion, one workspace at a time) and a browser test of the menu.
+- **Not done:** not tried by hand in the app; the owner checks it before the release.
+
+### 2026-11-30 — Prepared 0.19.0
+
+- Version, release and upgrade notes, Action references and screenshots. Not tagged until the owner has checked the app.

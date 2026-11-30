@@ -312,6 +312,10 @@ export function setupMockBridge() {
         GetPort: () => Promise.resolve(0),
         OpenSpecInBrowser: () => Promise.resolve(''),
       },
+      ContractServerService: {
+        OpenWorkspace: () => { bridge['workspacePath'] = '/tmp/clrsig-contract-mock'; return Promise.resolve({ port: 8140, workspacePath: '/tmp/clrsig-contract-mock' }) },
+        Stop: () => { bridge['workspacePath'] = ''; return Promise.resolve() },
+      },
       OpenAPIService: {
         ImportOpenAPISpec: () => Promise.resolve({ count: 0, error: '' }),
         ImportOpenAPISpecFromPath: () => Promise.resolve({ count: 0, error: '' }),

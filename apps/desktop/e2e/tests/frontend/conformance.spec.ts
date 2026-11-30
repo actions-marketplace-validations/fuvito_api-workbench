@@ -157,6 +157,23 @@ test.describe('Check Conformance page', () => {
     await expect(page.getByRole('menuitem', { name: 'Stop Conformance Server' })).toBeVisible()
   })
 
+  test('Help > Dev Servers > the Contract Validation Server starts, shows in the status bar and stops', async ({ page }) => {
+    await gotoApp(page)
+    const devServers = async () => {
+      await page.getByRole('menuitem', { name: 'Help' }).click()
+      await page.getByRole('menuitem', { name: 'Dev Servers' }).hover()
+    }
+    await devServers()
+    await page.getByRole('menuitem', { name: 'Start Contract Validation Server' }).click()
+    await expect(page.getByText('Contract :8140')).toBeVisible()
+
+    // only one dev server workspace at a time
+    await devServers()
+    await expect(page.getByRole('menuitem', { name: 'Start Conformance Server' })).toBeDisabled()
+    await page.getByRole('menuitem', { name: 'Stop Contract Validation Server' }).click()
+    await expect(page.getByText('Contract :8140')).toHaveCount(0)
+  })
+
   test('with writes ticked the command has no --read-only', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()

@@ -1,0 +1,39 @@
+schemaVersion: "1"
+title: Promises to our consumers
+description: >
+  You serve this API. These are things consumers were promised. Run them before you release a change,
+  here the environment "after", on a test environment.
+
+steps:
+  - label: Creating an order answers 201
+    notes: Consumers treat only 201 as created.
+    request:
+      method: POST
+      url: "{{baseUrl}}/orders"
+      body:
+        type: json
+        content: '{"customerId":42}'
+    assertions:
+      - type: status
+        operator: eq
+        expected: 201
+      - type: jsonpath
+        path: $.status
+        operator: eq
+        expected: "received"
+    failPolicy: continue
+
+  - label: A missing customer has an "error" field
+    notes: Consumers show this text to their users.
+    request:
+      method: GET
+      url: "{{baseUrl}}/customers/999"
+    assertions:
+      - type: status
+        operator: eq
+        expected: 404
+      - type: jsonpath
+        path: $.error
+        operator: eq
+        expected: "customer not found"
+    failPolicy: continue

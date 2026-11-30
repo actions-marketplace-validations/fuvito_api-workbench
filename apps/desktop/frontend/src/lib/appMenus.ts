@@ -12,6 +12,10 @@ export type AppMenuContext = {
   conformanceStarting: boolean
   handleStartConformanceServer: () => Promise<void>
   handleStopConformanceServer: () => Promise<void>
+  contractPort: number
+  contractStarting: boolean
+  handleStartContractServer: () => Promise<void>
+  handleStopContractServer: () => Promise<void>
   requestWorkspaceSwitch: (action: () => void) => void
   requestCloseWorkspace: () => void
   handleExportWorkspace: () => void
@@ -25,6 +29,7 @@ export type AppMenuContext = {
 export function buildAppMenus({
   tabs, workspace, settings, demo,
   conformancePort, conformanceStarting, handleStartConformanceServer, handleStopConformanceServer,
+  contractPort, contractStarting, handleStartContractServer, handleStopContractServer,
   requestWorkspaceSwitch, requestCloseWorkspace,
   handleExportWorkspace, handleImportWorkspace, handleExportBundle,
   showHelp, showAbout, showBundleImport,
@@ -54,9 +59,9 @@ export function buildAppMenus({
           {
             kind: 'action',
             label: conformanceStarting ? 'Starting…' : conformancePort > 0 ? 'Stop Conformance Server' : 'Start Conformance Server',
-            disabled: conformanceStarting || (conformancePort === 0 && demo.demoRunning),
-            title: conformancePort === 0 && demo.demoRunning
-              ? 'Stop the Demo Server first: its workspace is open'
+            disabled: conformanceStarting || (conformancePort === 0 && (demo.demoRunning || contractPort > 0)),
+            title: conformancePort === 0 && (demo.demoRunning || contractPort > 0)
+              ? 'Stop the other dev server first: its workspace is open'
               : 'A deliberately imperfect API (six operations break its spec). Starting it opens a workspace with its spec, a local environment and a sample scenario',
             onClick: conformancePort > 0 ? handleStopConformanceServer : () => requestWorkspaceSwitch(handleStartConformanceServer),
           },
@@ -66,6 +71,16 @@ export function buildAppMenus({
             disabled: conformancePort === 0,
             title: conformancePort > 0 ? 'Open the Swagger UI for the conformance server in your browser' : 'Start the conformance server first',
             onClick: () => openConformanceSpec(),
+          },
+          { kind: 'separator' },
+          {
+            kind: 'action',
+            label: contractStarting ? 'Starting…' : contractPort > 0 ? 'Stop Contract Validation Server' : 'Start Contract Validation Server',
+            disabled: contractStarting || (contractPort === 0 && (demo.demoRunning || conformancePort > 0)),
+            title: contractPort === 0 && (demo.demoRunning || conformancePort > 0)
+              ? 'Stop the other dev server first: its workspace is open'
+              : 'A shop API with no spec, before and after a change. Starting it opens a workspace with scenarios that say what is relied on',
+            onClick: contractPort > 0 ? handleStopContractServer : () => requestWorkspaceSwitch(handleStartContractServer),
           },
         ],
       },

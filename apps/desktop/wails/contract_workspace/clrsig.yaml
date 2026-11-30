@@ -1,0 +1,7 @@
+# The Contract Validation Server's project file: "clrsig run" needs no arguments in this folder.
+# There is no spec, on purpose. Add --env environments/after.yaml to run against the later release.
+schemaVersion: "1"
+environment: environments/before.yaml
+
+run:
+  scenarios: [scenarios]

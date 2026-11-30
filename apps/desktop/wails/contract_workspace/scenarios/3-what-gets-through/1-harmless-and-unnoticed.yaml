@@ -1,0 +1,26 @@
+schemaVersion: "1"
+title: A harmless change and an unnoticed one
+description: >
+  This passes in both. "after" adds a rating, which harms nobody. It also changes the currency from
+  EUR to USD, which would, but nothing here asserts the currency. Add an assertion that $[0].currency
+  equals EUR, run "after" again, and the change is caught. A check covers only what it asserts.
+
+steps:
+  - label: List products
+    notes: We show each name and price.
+    request:
+      method: GET
+      url: "{{baseUrl}}/products"
+    assertions:
+      - type: status
+        operator: eq
+        expected: 200
+      - type: jsonpath
+        path: $[0].name
+        operator: eq
+        expected: "Keyboard"
+      - type: jsonpath
+        path: $[0].price
+        operator: eq
+        expected: 49.9
+    failPolicy: continue

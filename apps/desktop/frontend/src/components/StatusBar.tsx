@@ -11,6 +11,8 @@ type StatusBarProps = {
   demoPort: number
   conformancePort?: number
   onStopConformance?: () => void
+  contractPort?: number
+  onStopContract?: () => void
   onEnvChange: (path: string) => void
   onEditEnv: () => void
   onStopDemo: () => void
@@ -18,7 +20,7 @@ type StatusBarProps = {
 
 export function StatusBar({
   environments, activeEnv, workspacePath, activeFilePath,
-  demoRunning, demoPort, conformancePort = 0, onStopConformance,
+  demoRunning, demoPort, conformancePort = 0, onStopConformance, contractPort = 0, onStopContract,
   onEnvChange, onEditEnv, onStopDemo,
 }: StatusBarProps) {
   const workspaceName = workspacePath
@@ -94,6 +96,28 @@ export function StatusBar({
               type="button"
               onClick={onStopConformance}
               title="Stop conformance server"
+              className="text-[var(--color-muted-foreground)] hover:text-red-400 transition-colors leading-none"
+            >
+              <X size={10} />
+            </button>
+          </>
+        )}
+
+        {contractPort > 0 && (
+          <>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <button
+              type="button"
+              onClick={() => navigator.clipboard.writeText(`http://localhost:${contractPort}`).catch(() => {})}
+              title={`Copy base URL · http://localhost:${contractPort}`}
+              className="text-emerald-400 font-mono hover:text-emerald-300 transition-colors"
+            >
+              Contract :{contractPort}
+            </button>
+            <button
+              type="button"
+              onClick={onStopContract}
+              title="Stop contract validation server"
               className="text-[var(--color-muted-foreground)] hover:text-red-400 transition-colors leading-none"
             >
               <X size={10} />

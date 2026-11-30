@@ -110,6 +110,9 @@ func (c *ConformanceServerService) OpenWorkspace() ConformanceServerResult {
 	if c.ws != nil && strings.HasPrefix(filepath.Base(c.ws.workspacePath), demoWorkspacePrefix) {
 		return ConformanceServerResult{Error: "stop the Demo Server first: its workspace is open"}
 	}
+	if c.ws != nil && strings.HasPrefix(filepath.Base(c.ws.workspacePath), contractWorkspacePrefix) {
+		return ConformanceServerResult{Error: "stop the Contract Validation Server first: its workspace is open"}
+	}
 	res := c.startLocked()
 	if res.Error != "" {
 		return res

@@ -82,6 +82,10 @@ func (d *DemoService) StartDemo() DemoResult {
 		return DemoResult{Error: "stop the Conformance Server first: its workspace is open"}
 	}
 
+	if strings.HasPrefix(filepath.Base(d.ws.workspacePath), contractWorkspacePrefix) {
+		return DemoResult{Error: "stop the Contract Validation Server first: its workspace is open"}
+	}
+
 	cleanupStaleDemoTempDirs("")
 
 	configured := 0

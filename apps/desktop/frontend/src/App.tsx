@@ -72,6 +72,7 @@ import {isTabDirty, isPageTab} from '@/lib/tabState'
 import {iconForTab, isRailIcon, recordTab, tabToRestore, type LastTabs} from '@/lib/railIcons'
 import {usePanelSizes} from '@/hooks/usePanelSizes'
 import {useConformanceServer} from '@/hooks/useConformanceServer'
+import {useContractServer} from '@/hooks/useContractServer'
 import {useBatchRuns} from '@/hooks/useBatchRuns'
 import {useFileClipboard} from '@/hooks/useFileClipboard'
 import {useAddToScenario} from '@/hooks/useAddToScenario'
@@ -122,6 +123,8 @@ export default function App() {
 
   const conformance = useConformanceServer({ tabs, workspace, switchToExplorer, onError: message => setAppError(message) })
   const { conformancePort, conformanceStarting, handleStartConformanceServer, handleStopConformanceServer } = conformance
+  const { contractPort, contractStarting, handleStartContractServer, handleStopContractServer } =
+    useContractServer({ tabs, workspace, switchToExplorer, onError: message => setAppError(message) })
 
   // Wire cross-dependency after both hooks are initialized
   // eslint-disable-next-line react/refs
@@ -423,6 +426,7 @@ export default function App() {
   const menus = buildAppMenus({
     tabs, workspace, settings, demo,
     conformancePort, conformanceStarting, handleStartConformanceServer, handleStopConformanceServer,
+    contractPort, contractStarting, handleStartContractServer, handleStopContractServer,
     requestWorkspaceSwitch, requestCloseWorkspace,
     handleExportWorkspace, handleImportWorkspace, handleExportBundle,
     showHelp: tab => { setHelpInitialTab(tab); setShowHelp(true) },
@@ -868,6 +872,7 @@ export default function App() {
                       runningServers={[
                         ...(demo.demoRunning && demo.demoPort > 0 ? [{ label: 'Demo Server', url: `http://localhost:${demo.demoPort}` }] : []),
                         ...(conformancePort > 0 ? [{ label: 'Conformance Server', url: `http://localhost:${conformancePort}` }] : []),
+                        ...(contractPort > 0 ? [{ label: 'Contract Validation Server', url: `http://localhost:${contractPort}/before` }] : []),
                       ]}
                     />
                   </div>
@@ -987,6 +992,8 @@ export default function App() {
             demoPort={demo.demoPort}
             conformancePort={conformancePort}
             onStopConformance={handleStopConformanceServer}
+            contractPort={contractPort}
+            onStopContract={handleStopContractServer}
             onEnvChange={workspace.handleEnvChange}
             onEditEnv={() => { setEditingEnvPath(workspace.activeEnv?.path ?? null); setShowEnvEditor(true) }}
             onStopDemo={demo.handleStopDemo}

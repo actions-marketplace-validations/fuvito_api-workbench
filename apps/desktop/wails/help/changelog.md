@@ -3,6 +3,13 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.19.0 — 2026-11-30
+
+- Read before upgrading (user guide, Troubleshooting, Upgrading to 0.19.0): clrsig validate now fails a scenario whose specFile does not exist
+- New: the Contract Validation Server (Help, Dev Servers), a sample API with no spec, before and after a change, with scenarios that show what is caught and what is not
+- A scenario run without a spec now says so, as information, in every report and the app; the JSON report has specUsed. The verdict and exit code do not change
+- The app and documents describe the two purposes: Contract Validation (no spec needed) and Spec Conformance, for APIs you use and APIs you serve
+
 ## 0.18.0 — 2026-11-30
 
 - Security fix, please upgrade if you use conform --setup or "Run a scenario first" in the app: a value that the setup scenario extracted from a server was read as a template. A server could answer with ${NAME} or {{name}} and be sent one of your process variables or environment values. Affects 0.9.1 to 0.17.0

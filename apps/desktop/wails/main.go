@@ -44,6 +44,7 @@ func main() {
 			app.settingsService,
 			app.demoService,
 			app.conformanceServer,
+			app.contractServer,
 			app.scenarioService,
 			app.helpService,
 			app.cliBuilder,

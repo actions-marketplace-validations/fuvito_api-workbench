@@ -16,6 +16,7 @@ type App struct {
 	settingsService   *SettingsService
 	demoService       *DemoService
 	conformanceServer *ConformanceServerService
+	contractServer    *ContractServerService
 	scenarioService   *ScenarioService
 	helpService       *HelpService
 	cliBuilder        *CliBuilderService
@@ -43,6 +44,7 @@ func NewApp() *App {
 		settingsService:   ss,
 		demoService:       demo,
 		conformanceServer: conf,
+		contractServer:    NewContractServerService(ws),
 		scenarioService:   scenarios,
 		dashboard:         NewDashboardService(ws, scenarios),
 		helpService:       NewHelpService(),
@@ -71,6 +73,7 @@ func (a *App) shutdown(_ context.Context) {
 	a.requestService.close()
 	a.demoService.StopDemo()
 	a.conformanceServer.Stop()
+	a.contractServer.Stop()
 }
 
 // SetHasDirtyTabs is called by the frontend whenever the overall dirty state changes.

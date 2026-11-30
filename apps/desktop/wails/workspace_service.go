@@ -52,7 +52,7 @@ func NewWorkspaceService() *WorkspaceService {
 
 func isTempWorkspace(path string) bool {
 	base := filepath.Base(path)
-	return strings.HasPrefix(base, demoWorkspacePrefix) || strings.HasPrefix(base, conformanceWorkspacePrefix)
+	return strings.HasPrefix(base, demoWorkspacePrefix) || strings.HasPrefix(base, conformanceWorkspacePrefix) || strings.HasPrefix(base, contractWorkspacePrefix)
 }
 
 // prunedRecentWorkspaces drops temporary demo/conformance workspaces and
@@ -74,7 +74,7 @@ func prunedRecentWorkspaces(in []string) []string {
 // cleanupStaleTempWorkspaces removes demo and conformance temp workspaces left behind by a session that
 // ended without stopping its server, but not one that another running copy of the app has open.
 func cleanupStaleTempWorkspaces() {
-	removeStaleTempWorkspaces(os.TempDir(), "", demoWorkspacePrefix, conformanceWorkspacePrefix)
+	removeStaleTempWorkspaces(os.TempDir(), "", demoWorkspacePrefix, conformanceWorkspacePrefix, contractWorkspacePrefix)
 }
 
 func (w *WorkspaceService) setContext(ctx context.Context) {

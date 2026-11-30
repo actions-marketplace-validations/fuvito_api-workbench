@@ -1,0 +1,41 @@
+schemaVersion: "1"
+title: What we rely on
+description: >
+  You use this API and have no spec for it. Each assertion is something your code depends on. Run it
+  with the environment "before", then switch to "after" and run it again.
+
+steps:
+  - label: Read a customer
+    notes: We send mail to the address in "email".
+    request:
+      method: GET
+      url: "{{baseUrl}}/customers/42"
+    assertions:
+      - type: status
+        operator: eq
+        expected: 200
+      - type: jsonpath
+        path: $.email
+        operator: eq
+        expected: "ada@example.com"
+    failPolicy: continue
+
+  - label: Read an order
+    notes: We add up totals as numbers and look for the status "shipped".
+    request:
+      method: GET
+      url: "{{baseUrl}}/orders/1001"
+    assertions:
+      - type: status
+        operator: eq
+        expected: 200
+      - type: schema
+        name: order shape we read
+        schema: |
+          {"type": "object", "required": ["id", "total", "status"],
+           "properties": {"id": {"type": "integer"}, "total": {"type": "number"}, "status": {"type": "string"}}}
+      - type: jsonpath
+        path: $.status
+        operator: eq
+        expected: "shipped"
+    failPolicy: continue

@@ -21,6 +21,10 @@ import {
   OpenWorkspace as WailsOpenConformanceWorkspace,
   OpenSpecInBrowser as WailsOpenConformanceSpec,
 } from '@wailsjs/go/main/ConformanceServerService'
+import {
+  Stop as WailsStopContractServer,
+  OpenWorkspace as WailsOpenContractWorkspace,
+} from '@wailsjs/go/main/ContractServerService'
 import type { CliFile } from './cli'
 import type { RunReport } from './scenarios'
 
@@ -302,4 +306,20 @@ export async function stopConformanceServer(): Promise<void> {
 export async function openConformanceSpec(): Promise<string> {
   const result = await WailsOpenConformanceSpec()
   return result as unknown as string
+}
+
+// ---- Contract Validation Server (no spec) ----
+
+export interface ContractServerResult {
+  port: number
+  workspacePath?: string
+  error?: string
+}
+
+export async function openContractWorkspace(): Promise<ContractServerResult> {
+  return await WailsOpenContractWorkspace() as unknown as ContractServerResult
+}
+
+export async function stopContractServer(): Promise<void> {
+  await WailsStopContractServer()
 }
