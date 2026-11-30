@@ -1407,3 +1407,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Not covered:** the Docker image’s Alpine packages, and development JavaScript dependencies.
 - Dependabot alerts are on for four repositories (alerts only; no automatic pull requests).
 - The app shows why a step was skipped instead of always “previous step failed”. Not tried by hand in the app.
+
+### 2026-11-30 — B-167 phase 1: MCP `run_scenario` writes only when allowed
+
+- A scenario with an enabled step that is not `GET` or `HEAD` now needs `--allow-writes`, `allowWrites: true` on the call, and no project file with `conform.readOnly: true` (the server’s, or beside the scenario or the spec in use). Decided before the first step; otherwise nothing is sent. `scenario.WritingSteps` is in the core, the policy in `apps/cli/mcp.go`.
+- **Behaviour change, for the release notes and upgrade notes (needs a minor release):** MCP users whose scenarios write, a sign-in `POST` included, must now allow writes; in a read-only project such a scenario cannot run through MCP. `--allow-writes` now covers `run_scenario` too, so a server already started with it lets an agent that asks run writing scenarios. `clrsig run` and the app are unchanged.
+- **Guards:** `apps/cli/mcp_run_writes_test.go` counts what reaches a server; its refusal cases failed before the change.
+- **Not protected:** a `GET` that changes data; a secret sent in a read to any address; an agent with file or shell access. Phases 2 and 3 (files and destinations; untrusted server text) are open.
+- Not tried with a real AI agent. The website and course were not changed: they describe released versions.

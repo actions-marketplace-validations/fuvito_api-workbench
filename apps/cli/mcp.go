@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -31,11 +32,13 @@ func mcpCmd() *cobra.Command {
 Desktop, Cursor, etc.) can call clrsig tools — conform, run_scenario, diff,
 and coverage — without leaving their workflow.
 
-The conform tool is read-only: it sends only GET and HEAD. To let it send POST, PUT, PATCH and
-DELETE, start the server with --allow-writes; the agent must then also ask for it on the call
+The conform and run_scenario tools are read-only: only GET and HEAD are sent. conform skips the
+other operations; run_scenario runs nothing at all when a step uses another method. To allow
+writes, start the server with --allow-writes; the agent must then also ask for it on the call
 (allowWrites: true). A project file with conform.readOnly: true (the one found from this folder
-or --config, or the one beside the spec) still forbids writes; --no-config ignores project files.
-The run_scenario tool is not limited by this: it sends whatever the scenario says.
+or --config, or the one beside the scenario or the spec) still forbids writes; --no-config ignores
+project files. This does not make an agent safe: a GET can change data, or carry a secret to any
+address.
 
 Connect via stdio transport (newline-delimited JSON-RPC 2.0).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -48,11 +51,11 @@ Connect via stdio transport (newline-delimited JSON-RPC 2.0).`,
 			return srv.serve()
 		},
 	}
-	cmd.Flags().BoolVar(&allowWrites, "allow-writes", false, "Let the conform tool send POST, PUT, PATCH and DELETE when a call asks for it")
+	cmd.Flags().BoolVar(&allowWrites, "allow-writes", false, "Let conform and run_scenario send POST, PUT, PATCH, DELETE and other writes when a call asks for it")
 	return cmd
 }
 
-// mcpWritePolicy says whether a conform call may send requests that change data. The zero value
+// mcpWritePolicy says whether a call may send requests that change data. The zero value
 // allows none. The call's own argument is not enough: the agent writes that, and only the person
 // who starts the server can write the flag.
 type mcpWritePolicy struct {
@@ -60,10 +63,14 @@ type mcpWritePolicy struct {
 	cmd     *cobra.Command // for --config and --no-config; nil in a server built without them
 }
 
-// check returns nil when a call for this spec may send writes, and otherwise says why not.
-func (p mcpWritePolicy) check(spec string) error {
+var errNoWriteFlag = errors.New("writes are not allowed: this server was started without --allow-writes, which only the person who configures it can add. Nothing was sent")
+
+// check returns nil when a call may send writes, and otherwise says why not. sources are the files
+// the call works on (a scenario, a spec): the project of each counts. An address has no folder, and
+// an empty one is left out.
+func (p mcpWritePolicy) check(sources ...string) error {
 	if !p.allowed {
-		return fmt.Errorf("writes are not allowed: this server was started without --allow-writes, which only the person who configures it can add. Nothing was sent. Call again without allowWrites to check the GET and HEAD operations")
+		return errNoWriteFlag
 	}
 	var found []*projectconfig.Config
 	if p.cmd != nil {
@@ -78,9 +85,12 @@ func (p mcpWritePolicy) check(spec string) error {
 			found = append(found, cfg)
 		}
 	}
-	// an agent app may start the server in any folder: the project of the spec counts too
-	if !strings.HasPrefix(spec, "http://") && !strings.HasPrefix(spec, "https://") {
-		abs, err := filepath.Abs(spec)
+	// an agent app may start the server in any folder: the projects of the files count too
+	for _, source := range sources {
+		if source == "" || strings.HasPrefix(source, "http://") || strings.HasPrefix(source, "https://") {
+			continue
+		}
+		abs, err := filepath.Abs(source)
 		if err != nil {
 			return fmt.Errorf("writes are not allowed: %w. Nothing was sent", err)
 		}
@@ -93,7 +103,7 @@ func (p mcpWritePolicy) check(spec string) error {
 			}
 		}
 		if err != nil {
-			return fmt.Errorf("writes are not allowed: the project file of the spec cannot be read, so it may forbid them (%w). Nothing was sent", err)
+			return fmt.Errorf("writes are not allowed: the project file beside %s cannot be read, so it may forbid them (%w). Nothing was sent", filepath.ToSlash(source), err)
 		}
 	}
 	for _, cfg := range found {
@@ -203,7 +213,7 @@ func (s *mcpServer) toolCall(req rpcRequest) rpcResponse {
 	case "conform":
 		text, toolErr = mcpConform(params.Arguments, s.writes)
 	case "run_scenario":
-		text, toolErr = mcpRunScenario(params.Arguments)
+		text, toolErr = mcpRunScenario(params.Arguments, s.writes)
 	case "diff":
 		text, toolErr = mcpDiff(params.Arguments)
 	case "coverage":
@@ -253,13 +263,14 @@ func mcpToolList() []map[string]interface{} {
 		},
 		{
 			"name":        "run_scenario",
-			"description": "Execute a multi-step scenario file and return assertion results, extracted variables, and step-by-step pass/fail status. It sends whatever the scenario says, including requests that change data.",
+			"description": "Execute a multi-step scenario file and return assertion results, extracted variables, and step-by-step pass/fail status. Read-only unless the call sets allowWrites and the server was started with --allow-writes: a scenario with a step that is not GET or HEAD is then not run at all, and nothing is sent. An allowed GET can still change data on a badly built API.",
 			"inputSchema": map[string]interface{}{
 				"type": "object",
 				"properties": map[string]interface{}{
-					"scenario": prop("Path to scenario YAML file"),
-					"envFile":  prop("Path to environment file for variable resolution (optional)"),
-					"specFile": prop("Path or URL to an OpenAPI spec to check responses against; it replaces the scenario's own specFile (optional)"),
+					"scenario":    prop("Path to scenario YAML file"),
+					"envFile":     prop("Path to environment file for variable resolution (optional)"),
+					"specFile":    prop("Path or URL to an OpenAPI spec to check responses against; it replaces the scenario's own specFile (optional)"),
+					"allowWrites": map[string]interface{}{"type": "boolean", "description": "Allow steps that use POST, PUT, PATCH, DELETE or another method that is not GET or HEAD, which change data on the server (default: false). Refused unless the person who configured the server started it with --allow-writes, and when a project file says conform.readOnly: true. Ask the user before using it."},
 				},
 				"required": []string{"scenario"},
 			},
@@ -323,6 +334,9 @@ func mcpConform(raw json.RawMessage, writes mcpWritePolicy) (string, error) {
 	}
 	if args.AllowWrites {
 		if err := writes.check(args.Spec); err != nil {
+			if errors.Is(err, errNoWriteFlag) {
+				err = fmt.Errorf("%w. Call again without allowWrites to check the GET and HEAD operations", err)
+			}
 			return "", err
 		}
 	}
@@ -359,11 +373,13 @@ func mcpConform(raw json.RawMessage, writes mcpWritePolicy) (string, error) {
 	return text, nil
 }
 
-func mcpRunScenario(raw json.RawMessage) (string, error) {
+func mcpRunScenario(raw json.RawMessage, writes mcpWritePolicy) (string, error) {
 	var args struct {
 		Scenario string `json:"scenario"`
 		EnvFile  string `json:"envFile"`
 		SpecFile string `json:"specFile"`
+
+		AllowWrites bool `json:"allowWrites"`
 	}
 	if err := json.Unmarshal(raw, &args); err != nil {
 		return "", fmt.Errorf("invalid arguments: %w", err)
@@ -407,8 +423,36 @@ func mcpRunScenario(raw json.RawMessage) (string, error) {
 		fmt.Fprintf(&warnings, "warning: requestRef %q could not be loaded\n", ref)
 	}
 
+	// decided before the first step, so that a scenario is never left half run
+	if err := mcpScenarioWrites(writes, args.AllowWrites, scenario.WritingSteps(sc), args.Scenario, specSrc); err != nil {
+		return "", err
+	}
+
 	result := newScenarioRunner(spec).Run(context.Background(), sc, env)
 	return warnings.String() + reporting.Text(result), nil
+}
+
+// mcpScenarioWrites applies the write rule to a whole scenario: nil means it may run. writing
+// names the steps that are not reads.
+func mcpScenarioWrites(policy mcpWritePolicy, asked bool, writing []string, sources ...string) error {
+	if !asked && len(writing) == 0 {
+		return nil
+	}
+	refused := policy.check(sources...)
+	if refused == nil && asked {
+		return nil
+	}
+	why := "the call did not set allowWrites: true. Ask the user before setting it. Nothing was sent"
+	if refused != nil {
+		why = refused.Error()
+		if !asked {
+			why += ". The call must also set allowWrites: true"
+		}
+	}
+	if len(writing) == 0 {
+		return fmt.Errorf("the scenario was not run: %s. It only reads, so call again without allowWrites", why)
+	}
+	return fmt.Errorf("the scenario was not run, because these steps can change data: %s. %s", strings.Join(writing, ", "), why)
 }
 
 func mcpDiff(raw json.RawMessage) (string, error) {

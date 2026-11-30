@@ -118,8 +118,8 @@ scenarios:
 	mu.Lock()
 	got = nil
 	mu.Unlock()
-	arguments, _ := json.Marshal(map[string]string{"scenario": uses, "envFile": env})
-	text, err := mcpRunScenario(arguments)
+	arguments, _ := json.Marshal(map[string]any{"scenario": uses, "envFile": env, "allowWrites": true})
+	text, err := mcpRunScenario(arguments, mcpWritePolicy{allowed: true})
 	mu.Lock()
 	defer mu.Unlock()
 	if len(got) != 0 || err != nil || !strings.Contains(text, "CLRSIG_TEST_UNSET is not set") {

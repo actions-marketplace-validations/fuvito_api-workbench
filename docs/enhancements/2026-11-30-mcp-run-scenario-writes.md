@@ -1,6 +1,6 @@
 # Limit writes by MCP `run_scenario` (B-167)
 
-**Status:** Accepted (phase 1). Not built yet.
+**Status:** Phase 1 done (2026-11-30), not yet released. Phases 2 and 3 are not designed.
 
 ## Summary
 
@@ -109,3 +109,4 @@ Go tests in `apps/cli`, with a local server that counts requests: each row of th
 |---|---|---|
 | 2026-11-30 | Proposal asked for | Owner |
 | 2026-11-30 | Accepted with all five recommendations under Open decisions. Building waits for the owner to ask | Owner |
+| 2026-11-30 | Phase 1 asked for and built | Owner |

@@ -178,7 +178,7 @@ func TestMCPToolListOffersAllowWrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"allowWrites"`, "Read-only unless", "--allow-writes", "including requests that change data"} {
+	for _, want := range []string{`"allowWrites"`, "Read-only unless", "--allow-writes", "is then not run at all", "can still change data"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("the tool list does not say %q", want)
 		}

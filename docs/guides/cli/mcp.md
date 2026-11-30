@@ -7,8 +7,9 @@
 `mcp` lets an **AI agent** (such as Claude Desktop or Cursor) use Clear Signal. It speaks the Model Context Protocol on standard input and output. It opens no network port. You do not run it by hand: the agent's configuration starts it.
 
 > ## ⚠ What an agent can change
-> - **`conform` is read-only:** it sends only `GET` and `HEAD`. Writes need **both** your `--allow-writes` and the agent's `allowWrites: true`, and are refused when a project file says `readOnly: true`.
-> - **`run_scenario` is not limited:** it sends whatever the scenario says, `DELETE` included, and an agent that can write files can write a scenario. Give an agent only servers and credentials whose misuse you can afford.
+> - **`conform` and `run_scenario` are read-only:** they send only `GET` and `HEAD`. Writes need **both** your `--allow-writes` and the agent's `allowWrites: true`, and are refused when a project file says `conform.readOnly: true`.
+> - **Read-only does not mean safe.** A `GET` can change data on a badly built API. An agent that can write files can write a scenario or an environment file that sends one of your secrets in a `GET` **to any address**. An agent with file or shell access can also edit a project file, use another tool, or change its own configuration. Give an agent only servers and credentials whose misuse you can afford.
+> - **Releases up to 0.19.0:** `run_scenario` was not limited: it sent whatever the scenario said, `DELETE` included, also in a read-only project.
 > - **Releases up to 0.15.0:** `run_scenario` could report **PASSED** without checking the spec: it ignored the scenario’s own `specFile:`, and silently dropped a `specFile` argument it could not load. Check such results again with `clrsig run`.
 > - **Releases up to 0.13.4:** `conform` sent **every** operation, writes included, ignored a read-only project, and could not be limited. Upgrade, or use them only against data you can lose.
 
@@ -22,7 +23,7 @@ clrsig mcp [flags]
 
 | Option | What it does | Default and limits |
 |---|---|---|
-| `--allow-writes` | Lets the `conform` tool send `POST`, `PUT`, `PATCH` and `DELETE` **when a call also asks for it**. | Off. A project file with `conform.readOnly: true` still forbids writes. |
+| `--allow-writes` | Lets `conform` and `run_scenario` send `POST`, `PUT`, `PATCH`, `DELETE` and other writes **when a call also asks for it**. | Off. A project file with `conform.readOnly: true` still forbids writes. |
 
 The [options every command has](conform.md#options) apply too: certificates for a private CA or mutual TLS, and `--config` / `--no-config`.
 
@@ -39,6 +40,20 @@ The [options every command has](conform.md#options) apply too: certificates for 
 The project files looked at are the one `clrsig` finds from the folder the server started in (or the one named by `--config`), **and** the one found from the folder of the spec. Either can forbid writes; one that cannot be read refuses them too. `--no-config` ignores both. A spec given as a URL has no folder.
 
 A read-only reply starts with `READ-ONLY`, and the operations it did not send are shown as `SKIP`: **they were not checked.**
+
+### When `run_scenario` sends writes
+
+It is **all or nothing**, decided before the first request. A step whose method is not `GET` or `HEAD` is a write, a sign-in `POST` included, also when it comes from a `requestRef`. A disabled step does not count; a step that `failPolicy: skip` might skip does.
+
+| Server started with `--allow-writes` | Call has `allowWrites: true` | Project says `readOnly: true` | Scenario that only reads | Scenario with a write |
+|---|---|---|---|---|
+| no | no | any | Runs. | **Refused**, nothing is sent. |
+| no | yes | any | **Refused**: call again without `allowWrites`. | **Refused**, nothing is sent. |
+| yes | no | any | Runs. | **Refused**, nothing is sent. |
+| yes | yes | yes | **Refused**: call again without `allowWrites`. | **Refused**, nothing is sent. |
+| yes | yes | no, or no project file | Runs. | Runs. |
+
+The refusal names each step that would write. The project files are those of the folder the server started in (or the one named by `--config`), **and** the ones found from the folder of the scenario and of the spec in use. Any of them can forbid writes; one that cannot be read refuses them too. `conform.readOnly` covers both tools through `mcp`, whatever its name suggests; it does not limit `clrsig run` or the desktop app.
 
 ## Setting it up
 
@@ -58,7 +73,7 @@ Where that file is depends on the agent: see its documentation. Use the full pat
 | Tool | What it does | Arguments (**required**) |
 |---|---|---|
 | `conform` | Checks a running API against a spec. Read-only unless writes are allowed twice (above). | **`spec`**, `baseUrl`, `envFile`, `allowWrites`, `failOn`, `maxResponseTime`, `maxResponseTimeFor` |
-| `run_scenario` | Runs one scenario, **writes included**, and checks responses against its spec. | **`scenario`**, `envFile`, `specFile` |
+| `run_scenario` | Runs one scenario and checks responses against its spec. Read-only unless writes are allowed twice (above). | **`scenario`**, `envFile`, `specFile`, `allowWrites` |
 | `diff` | Compares two specs. Sends nothing. | **`baseSpec`**, **`revisionSpec`**, `breakingOnly` |
 | `coverage` | Lists a workspace's coverage. Sends nothing. | **`workspace`** |
 
@@ -74,13 +89,13 @@ The tools return text, the same kind of report the command line prints, which th
 |---|---|
 | The agent does not list the tools | Check the configuration and the path to `clrsig`; restart the agent. |
 | A tool says a file does not exist | Give full paths. |
-| `writes are not allowed` | Decide whether the agent should change that server's data. If so, add `--allow-writes` to the server's `args`, and check no project file says `readOnly: true`. |
+| `writes are not allowed`, or `these steps can change data` | Decide whether the agent should change that server's data. If so, add `--allow-writes` to the server's `args`, and check no project file says `readOnly: true`. |
 | Operations show `SKIP` and the reply says `READ-ONLY` | They were not checked. Allow writes only against data you can lose. |
 
 ## Common mistakes and limits
 
 - The agent can read files you name to it, and its provider receives what the tools return. Reports quote little of a response, but not nothing (see the [`conform` warning](conform.md#purpose)).
-- A project file can **forbid** writes of `conform`; none of its other settings apply to `mcp`, and it does not limit `run_scenario`.
+- A project file can **forbid** writes of `conform` and `run_scenario`; none of its other settings apply to `mcp`.
 
 ## Related commands
 
