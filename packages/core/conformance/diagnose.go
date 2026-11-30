@@ -684,7 +684,7 @@ func networkAdvice(kind string) (why, fix string) {
 		return "Nothing answered at the address, so the operation could not be compared with the spec.",
 			"Check that the server is running and that the base URL (host and port) is right."
 	case NetTimeout:
-		return "The server took longer than the request timeout to answer, so there was nothing to compare with the spec.",
+		return "No complete answer arrived within the request timeout, so there was nothing to compare with the spec. The server may still have received the request and acted on it: after a request that changes data, check before running it again.",
 			"Find out why the server is slow or hangs on this operation; raise --request-timeout only if a slow answer is expected."
 	case NetRedirectLoop:
 		return "The server answered with redirects that never reach a final response, so there was nothing to compare with the spec.",

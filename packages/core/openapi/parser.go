@@ -23,6 +23,15 @@ type Spec struct {
 // (for example an email or uuid); then it says what is wrong. The spec still loads.
 func (s *Spec) IgnoredExampleProblem() string { return s.ignoredExample }
 
+// explainExternalRef adds what to do to the error for a $ref that leaves the document, which on its
+// own only says that it is disallowed.
+func explainExternalRef(err error) error {
+	if !strings.Contains(err.Error(), "disallowed external reference") {
+		return err
+	}
+	return fmt.Errorf("%w. A $ref to another file or web address is not read: only references inside the one document (#/...) are. Combine the spec into one file first, for example with Redocly CLI (redocly bundle openapi.yaml -o bundled.yaml), and use that file", err)
+}
+
 // ParseBytes parses an OpenAPI 3.0 or 3.1 spec from raw bytes.
 // format must be "yaml", "yml", or "json".
 func ParseBytes(data []byte, format string) (*Spec, error) {
@@ -41,7 +50,7 @@ func ParseBytes(data []byte, format string) (*Spec, error) {
 		return nil, fmt.Errorf("unsupported format %q", format)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("loading spec: %w", err)
+		return nil, fmt.Errorf("loading spec: %w", explainExternalRef(err))
 	}
 
 	restore := setAsideNonJSONExamples(doc)

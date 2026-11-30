@@ -1236,3 +1236,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Rule:** the text quotes nothing from the request, and a timeout after connecting never says the server did nothing.
 - **Guards:** `executor/explain_test.go` against real failing connections, `reporting/explanation_test.go`, a response panel test.
 - **Not done:** scenario results in the app, other `run` formats and `bundle run` formats show the error only; `conform` keeps its own advice, whose timeout text does not warn that the server may have acted. A proxy failure was not tried. Not tried by hand in the app.
+
+### 2026-11-29 — B-169 and B-175: split specs, and the `conform` timeout advice
+
+- **B-169:** the error for a `$ref` outside the document says what is not read and to combine the spec into one file first. Added in the one parser, so every command and the app get it. Reading such specs is B-170.
+- **B-175:** the `conform` timeout advice no longer says the server “took longer” and warns that it may have received the request and acted on it.
+- **At the next release:** website Learn cards AC-017 and AC-049 quote the old timeout text.
+- **Not done:** the Redocly command in the message was not run here.

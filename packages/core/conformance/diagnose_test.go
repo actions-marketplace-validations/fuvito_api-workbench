@@ -135,6 +135,9 @@ func TestNetworkErrorKind(t *testing.T) {
 			t.Errorf("%q: %s, want %s", msg, got, want)
 		}
 	}
+	if why, _ := networkAdvice(NetTimeout); !strings.Contains(why, "may still have received the request and acted on it") {
+		t.Errorf("a timeout must not suggest that the server did nothing: %q", why)
+	}
 	if why, fix := networkAdvice(NetTimeout); strings.Contains(fix, "server is running") || why == "" {
 		t.Errorf("a timeout must not tell the user to start the server: %q", fix)
 	}

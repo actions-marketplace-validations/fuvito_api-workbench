@@ -47,6 +47,12 @@ clrsig conform examples/server/openapi.yaml --base-url http://localhost:1 --env 
 | A violation with an ID such as `CS-RESP-005` | The answer differs from the spec. | Run with `--explain`. Decide whether the **server** or the **spec** is wrong. Look the ID up in [what we check](../../../apps/desktop/wails/help/what-we-check.md). |
 | A run that passed before fails after an upgrade | A newer release found something an older one missed. | Read the release notes before you change a baseline. |
 
+## A spec split across files
+
+| Message | Why | What to do |
+|---|---|---|
+| `encountered disallowed external reference` | The spec has a `$ref` to another file or web address. Only one document is read. | Combine it into one file, for example `redocly bundle openapi.yaml -o bundled.yaml` ([Redocly CLI](https://redocly.com/docs/cli/commands/bundle)), and use that file. Findings then point at lines of the combined file. |
+
 ## The command or a file was refused
 
 | Message | Why | What to do |

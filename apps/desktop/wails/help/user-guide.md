@@ -262,6 +262,8 @@ POST/PUT/PATCH operations get a JSON body template built from the request schema
 - Any other property becomes a `{{placeholder}}` named after it, **typed**: `"{{title}}"` for a string, and a bare `{{price}}` for a number, boolean, array or object, so that setting `price` to `9.99`, `inStock` to `true` or `tags` to `["a","b"]` in the environment produces valid JSON. Because a bare placeholder is not valid JSON until it is filled in, the **Format** button understands them.
 - `allOf` schemas are merged (properties and required lists); for `oneOf` and `anyOf` the first branch is used; an array body becomes an array of the item template; nested objects and arrays stay one placeholder holding a JSON value.
 
+**A spec must be one document.** A `$ref` to another file or web address is not read, in the app or in any command; the error says so. Combine a split spec into one file first, for example with Redocly CLI: `redocly bundle openapi.yaml -o bundled.yaml`.
+
 If a placeholder has no value when a request runs, it is not sent (see "Operations that cannot be sent" under `conform`).
 
 After import, the workspace panel refreshes and you can open any generated request by clicking it in the tree.

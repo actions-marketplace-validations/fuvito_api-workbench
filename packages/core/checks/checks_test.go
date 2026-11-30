@@ -46,6 +46,7 @@ var docOnly = map[string]bool{
 	"CS-RUN-027":   true, // reports state what limited the run
 	"CS-RUN-028":   true, // the app tells apart not sent, cancelled and a network error
 	"CS-RUN-029":   true, // network errors are explained
+	"CS-RUN-030":   true, // a split spec says what to do
 	"CS-PROBE-005": true, // probes follow the filters
 }
 
