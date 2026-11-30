@@ -87,7 +87,12 @@ func RunSetup(ctx context.Context, in SetupInput) SetupOutput {
 	}
 	for i := range merged.Variables {
 		v := &merged.Variables[i]
-		if _, added := values[v.Name]; added && reporting.IsSecretName(v.Name) {
+		if _, added := values[v.Name]; !added {
+			continue
+		}
+		// what the server answered is a value, never a reference
+		v.Literal = true
+		if reporting.IsSecretName(v.Name) {
 			v.Secret = true
 		}
 	}

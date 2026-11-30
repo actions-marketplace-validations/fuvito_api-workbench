@@ -21,6 +21,10 @@ type EnvironmentVariable struct {
 	// Unset lists the references whose process variable was not set.
 	Expanded bool
 	Unset    []EnvRef
+	// Literal says that Value came from a server (a --setup extraction). It is used as it is: neither
+	// ${NAME} nor {{name}} in it is read, or a server could ask for any value of the process or the
+	// environment and be sent it.
+	Literal bool
 }
 
 // EnvRef is a process environment variable that a value refers to but the process does not set.

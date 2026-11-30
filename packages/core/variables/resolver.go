@@ -54,6 +54,11 @@ func NewResolverWith(env *domain.Environment, eng *Engine) *Resolver {
 // define gives a variable its value and remembers the unset references it rests on: its own, and
 // those of the variables its value is built from.
 func (r *Resolver) define(v domain.EnvironmentVariable) {
+	if v.Literal {
+		r.vars[v.Name] = v.Value
+		delete(r.unset, v.Name)
+		return
+	}
 	text, refs := v.Value, append([]EnvRef(nil), v.Unset...)
 	if !v.Expanded {
 		var names []string

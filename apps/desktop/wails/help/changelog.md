@@ -3,6 +3,13 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.18.0 — 2026-11-30
+
+- Security fix, please upgrade if you use conform --setup or "Run a scenario first" in the app: a value that the setup scenario extracted from a server was read as a template. A server could answer with ${NAME} or {{name}} and be sent one of your process variables or environment values. Affects 0.9.1 to 0.17.0
+- Read before upgrading (user guide, Troubleshooting, Upgrading to 0.18.0): runs that passed can now fail
+- Fixes a false pass: a request that uses a ${NAME} that is not set is no longer sent. The step, operation or request fails and names the variable
+- The user guide and the format spec say that failPolicy skip looks at the step before only
+
 ## 0.17.0 — 2026-11-30
 
 - Read before upgrading (user guide, Troubleshooting, Upgrading to 0.17.0): JSON and JUnit results of a scenario run can differ

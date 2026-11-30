@@ -36,7 +36,7 @@ The spec can be left out when a `clrsig.yaml` project file names it.
 | `--tags` | Only operations with one of these OpenAPI tags (comma separated). | A filter that matches nothing is an error. |
 | `--paths` | Only operations whose path starts with one of these prefixes (comma separated), written as in the spec, `/users/{id}`. | `{{id}}` is accepted too. A filter that matches nothing is an error. |
 | `--changed-against` | Only operations that are new or changed compared with the spec at a git ref, such as `origin/main`. | Needs git and a local spec file. |
-| `--setup` | A scenario to run first, usually a login. What it extracts fills `{{name}}` in the requests. | If it fails, the check does not start (exit 2). |
+| `--setup` | A scenario to run first, usually a login. What it extracts fills `{{name}}` in the requests, exactly as the server sent it: `${NAME}` and `{{name}}` in an answer are not read (up to 0.17.0 they were). | If it fails, the check does not start (exit 2). |
 | `--negative` | Also sends **probes**: requests that are deliberately wrong, which the server should refuse. | Do not use against production. |
 | `--explain` | Under each failure in the text output, says what was expected, what came back, why it fails and how to fix it. | JSON, JUnit, HTML and Markdown always include it. |
 | `--coverage` | Adds a list of the operations that were and were not reached. | |

@@ -1354,3 +1354,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Not covered:** a base URL or a certificate path with an unset reference is not part of this rule. Not tried by hand in the app.
 - User guide and format spec say that `failPolicy: skip` looks at the step before only (B-182).
 - **Before the next release:** the sandbox case `run-005-unset-environment-variable` (`expectations/conform-fail.yaml`) pins the old behaviour. It is right for the pinned v0.17.0 and fails against `main`, so the sandbox CI against `main`, which a release requires, fails until the expectation is changed. The other expectation files passed.
+
+### 2026-11-30 — B-183 (security): a setup extraction is never a reference; prepared 0.18.0
+
+- `conform --setup` and the app’s setup scenario added extracted values to the environment, and the resolver then read `${NAME}` and `{{name}}` in them. A malicious or compromised server could so be sent any process variable or environment value. Reproduced with dummy values on the source, not on a released binary; the code and tags put it in 0.9.1 to 0.17.0.
+- `EnvironmentVariable.Literal` marks a value that came from a server. The resolver, `MissingEnv` and `SecretValues` take it as it is. Step extractions inside a scenario were not affected: they are substituted once.
+- Held back locally until the release could follow at once, because the repository is public.
+- **Guard:** `apps/cli/setup_literal_test.go`; it fails without the fix.
+- Version, release and upgrade notes (B-181 changes behaviour, hence a minor version), Action references. The “Upgrading to 0.16.0” heading, lost while 0.16.1 was prepared, is back.

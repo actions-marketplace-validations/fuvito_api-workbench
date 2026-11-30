@@ -57,6 +57,9 @@ func MissingEnv(env *domain.Environment) []EnvRef {
 	var out []EnvRef
 	seen := map[string]bool{}
 	for _, v := range env.Variables {
+		if v.Literal {
+			continue
+		}
 		for _, m := range envRef.FindAllStringSubmatch(v.Value, -1) {
 			if m[1] == "$" {
 				continue
@@ -107,7 +110,11 @@ func SecretValues(env *domain.Environment) []string {
 		if !v.Secret || v.IsPlaceholder() {
 			continue
 		}
-		if val := strings.TrimSpace(ExpandEnv(v.Value)); val != "" {
+		val := v.Value
+		if !v.Literal {
+			val = ExpandEnv(val)
+		}
+		if val = strings.TrimSpace(val); val != "" {
 			out = append(out, val)
 		}
 	}
@@ -130,7 +137,7 @@ func ResolveEnvironment(env *domain.Environment, eng *Engine) (*domain.Environme
 			continue
 		}
 		val, _ := r.Get(v.Name)
-		out.Variables = append(out.Variables, domain.EnvironmentVariable{Name: v.Name, Value: val, Secret: v.Secret, Expanded: true, Unset: r.unset[v.Name]})
+		out.Variables = append(out.Variables, domain.EnvironmentVariable{Name: v.Name, Value: val, Secret: v.Secret, Expanded: true, Unset: r.unset[v.Name], Literal: v.Literal})
 	}
 	return &out, r.TakeErrors()
 }
@@ -155,7 +162,7 @@ func WithOverrides(env *domain.Environment, vars []string) (*domain.Environment,
 		for i := range out.Variables {
 			if out.Variables[i].Name == name {
 				out.Variables[i].Value = value
-				out.Variables[i].Expanded, out.Variables[i].Unset = false, nil
+				out.Variables[i].Expanded, out.Variables[i].Unset, out.Variables[i].Literal = false, nil, false
 				replaced = true
 				break
 			}

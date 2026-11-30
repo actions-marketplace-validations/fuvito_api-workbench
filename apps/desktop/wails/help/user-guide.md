@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.17.0
+**Version:** 0.18.0
 
 ---
 
@@ -844,7 +844,7 @@ clrsig conform openapi.yaml --base-url http://localhost:8080 --negative --format
 | `--explain` | Under each failing operation, say in plain language what the spec expected, what the server sent, why that fails and what to change. Off by default, so existing logs do not change; the JSON (`findings`), HTML, Markdown and JUnit reports always include it. |
 | `--list` | **Send nothing to the API.** List every operation with the values its request needs and the ones nothing provides. See "What will a run need?" below. |
 | `--read-only` | Send only GET and HEAD requests. POST, PUT, PATCH and DELETE operations (and their negative probes) are skipped and never sent, so the check cannot create, change or delete data. Off by default: without it `conform` sends every operation. |
-| `--setup <scenario>` | Run a scenario before the check, usually a login. What its steps extract (a token, an id) is available to the generated requests as `{{name}}`, so secured operations are sent instead of being reported as not sent. It runs against the same environment (a `--base-url` fills `{{baseUrl}}` for it when the environment has none), a `--var` of the same name wins over an extracted value, and if the scenario fails the check does not start (exit code `2`, with the setup's own report). Extracted values are never printed; one named like a credential (`token`, `password`, `apiKey`...) is masked in every report. In the desktop, **Run a scenario first** in Check Conformance → Options. |
+| `--setup <scenario>` | Run a scenario before the check, usually a login. What its steps extract (a token, an id) is available to the generated requests as `{{name}}`, so secured operations are sent instead of being reported as not sent. It runs against the same environment (a `--base-url` fills `{{baseUrl}}` for it when the environment has none), a `--var` of the same name wins over an extracted value, and if the scenario fails the check does not start (exit code `2`, with the setup's own report). Extracted values are never printed; one named like a credential (`token`, `password`, `apiKey`...) is masked in every report. In the desktop, **Run a scenario first** in Check Conformance → Options. Extracted values are used exactly as the server sent them: `${NAME}` and `{{name}}` in them are not read. |
 | `--changed-against <git-ref>` | Check only the operations that are **new or changed** compared with the spec at that git ref, for pull requests (`origin/main`). It needs git and a local spec file, and in CI a checkout with full history. The comparison is the one `clrsig diff` makes, so a change to a schema several operations share counts for each of them. A pull request that does not touch the API passes with `NOTHING CHECKED`. It follows the spec only: a server fault with no spec change is not seen, so keep a full run on your main branch. With `--baseline`, entries of operations that were not checked are neither known nor fixed, and `--write-baseline` is refused on a run limited by this flag, `--tags` or `--paths`. |
 | `--fail-on <level>` | `failure` (the default) or `warning`. Every finding has a severity: a **failure** fails the run (exit code 1), a **warning** is shown (`WARN`, `PASSED with 2 warnings`, a `severity` field in JSON) but does not fail it, a **note** is information. With `--fail-on warning` warnings fail the run too. Today every check is a failure; warning-level checks arrive in later releases. In the desktop, the Check Conformance page has **Fail on warnings** in Options. |
 | `--coverage` | Append a coverage summary. |
@@ -986,7 +986,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.17.0
+- uses: fuvito/api-workbench@v0.18.0
   with:
     command: conform
     spec: openapi.yaml
@@ -1224,6 +1224,15 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 
 ## 16. Troubleshooting
 
+### Upgrading to 0.18.0
+
+No file format version and no report format changed. Runs that passed can now fail.
+
+| If | Now | What to do |
+|---|---|---|
+| A request uses a value built on a `${NAME}` that is **not set** | It is **not sent**. The step, operation or request fails and names the variable, and the exit code is `1` | Set the variable (in CI, check the secret’s name) or give the value with `--var`. If you want the text itself, write `$${NAME}` in the environment value |
+| You used **`conform --setup`**, or **Run a scenario first** in the app | What the setup scenario extracts is used exactly as the server sent it: `${NAME}` and `{{name}}` in it are not read | **Security:** in 0.9.1 to 0.17.0 a server you checked this way could be sent your process variables and environment values. If you ran it against a server you do not fully trust, replace the secrets that were in that process environment and in the selected environment |
+
 ### Upgrading to 0.17.0
 
 No file format version changed, and no exit code changed.
@@ -1249,6 +1258,8 @@ These fix false passes, so runs that passed can now fail.
 | has `command: conform` and `max-response-time-for:` | The limits are applied, so a slow operation can fail | Adjust the limits |
 | has `command: run` and `max-response-time-for:` | The step no longer fails with `unknown flag`. The input does nothing with `run` | Use a `duration` assertion in the scenario |
 
+
+### Upgrading to 0.16.0
 
 No file format version changed. These fix results that looked better than they were, so check them first:
 
