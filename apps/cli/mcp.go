@@ -38,7 +38,7 @@ writes, start the server with --allow-writes; the agent must then also ask for i
 (allowWrites: true). A project file with conform.readOnly: true (the one found from this folder
 or --config, or the one beside the scenario or the spec) still forbids writes; --no-config ignores
 project files. This does not make an agent safe: a GET can change data, or carry a secret to any
-address.
+address, or any file the server's user can read (a multipart file field).
 
 Connect via stdio transport (newline-delimited JSON-RPC 2.0).`,
 		RunE: func(cmd *cobra.Command, args []string) error {

@@ -3,6 +3,13 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.20.0 — 2026-11-30
+
+- Read before upgrading (user guide, Troubleshooting, Upgrading to 0.20.0): through clrsig mcp, run_scenario now sends only GET and HEAD unless writes are allowed
+- run_scenario runs nothing when a step uses another method (a sign-in POST too), unless the server has --allow-writes, the call sets allowWrites and no project file says conform.readOnly. Up to 0.19.0 it sent whatever the scenario said
+- Warning, also true of earlier releases: this does not make an AI agent safe. The tools do not yet limit files or destinations, so a GET can send a secret, or any file the server's user can read, to any address
+- The app says why a scenario step was skipped; it said "previous step failed" for every skipped step
+
 ## 0.19.0 — 2026-11-30
 
 - Read before upgrading (user guide, Troubleshooting, Upgrading to 0.19.0): clrsig validate now fails a scenario whose specFile does not exist

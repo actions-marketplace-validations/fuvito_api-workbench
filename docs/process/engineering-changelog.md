@@ -1415,3 +1415,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Guards:** `apps/cli/mcp_run_writes_test.go` counts what reaches a server; its refusal cases failed before the change.
 - **Not protected:** a `GET` that changes data; a secret sent in a read to any address; an agent with file or shell access. Phases 2 and 3 (files and destinations; untrusted server text) are open.
 - Not tried with a real AI agent. The website and course were not changed: they describe released versions.
+
+### 2026-11-30 — Prepared 0.20.0
+
+- Carries B-167 phase 1 (a behaviour change for MCP users, with upgrade notes), B-187 skip reasons and the vulnerability scan.
+- The CI run on 88db20f failed because no hosted macOS runner took one job; every job that ran passed.
+- Found while preparing the phase 2 proposal: the body of a `GET` is built too, so a multipart `file` field sends any readable file (CS-RUN-039, confirmed by `TestMCPRunScenarioGetCanSendAnyFile_KnownGap`). Older than 0.20.0; not fixed in it. Stated in the release notes, guide and help text.

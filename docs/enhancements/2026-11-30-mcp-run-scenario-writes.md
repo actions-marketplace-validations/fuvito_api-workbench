@@ -1,6 +1,6 @@
 # Limit writes by MCP `run_scenario` (B-167)
 
-**Status:** Phase 1 done (2026-11-30), not yet released. Phases 2 and 3 are not designed.
+**Status:** Phase 1 done, released in 0.20.0 (2026-11-30). Phase 2 has its own proposal: [files, destinations and process variables](2026-11-30-mcp-limits.md). Phase 3 is not designed.
 
 ## Summary
 

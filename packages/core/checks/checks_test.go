@@ -55,6 +55,7 @@ var docOnly = map[string]bool{
 	"CS-RUN-036":   true, // a request that uses an unset ${NAME} is not sent
 	"CS-RUN-037":   true, // a setup extraction is never read as a reference
 	"CS-RUN-038":   true, // MCP run_scenario sends writes only when allowed twice
+	"CS-RUN-039":   true, // known gap: an MCP read can send any file
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,

@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.19.0
+**Version:** 0.20.0
 
 ---
 
@@ -976,7 +976,7 @@ Starts a Model Context Protocol server on stdin/stdout, exposing the tools `conf
 
 The `run_scenario` tool checks responses against its `specFile` argument, otherwise the scenario’s own `specFile:`. A spec that cannot be read or parsed is an error and nothing is sent. **Releases up to 0.15.0 could report such a run as passed without checking the spec.**
 
-The `conform` tool is **read-only**: only `GET` and `HEAD` are sent, and the other operations show as `SKIP`, not checked. To let it send writes, start the server with `clrsig mcp --allow-writes`; the agent must then also set `allowWrites: true` on the call, and a project file with `conform.readOnly: true` (the one of the folder the server runs in, or beside the spec) still forbids them. `run_scenario` follows the same rule, for a whole scenario: when an enabled step is not `GET` or `HEAD` (a sign-in `POST` too, also through `requestRef`) and writes are not allowed, **nothing is run**, and the reply names those steps. It also looks for the project file beside the scenario. A scenario that only reads runs; asking for writes where they are not allowed is refused. This does not limit `clrsig run` or the app, and it does not make an agent safe: a `GET` can change data, or carry a secret to any address. Up to 0.19.0 `run_scenario` sent whatever the scenario said. Releases up to 0.13.4 sent every operation through `conform`, writes included.
+The `conform` tool is **read-only**: only `GET` and `HEAD` are sent, and the other operations show as `SKIP`, not checked. To let it send writes, start the server with `clrsig mcp --allow-writes`; the agent must then also set `allowWrites: true` on the call, and a project file with `conform.readOnly: true` (the one of the folder the server runs in, or beside the spec) still forbids them. `run_scenario` follows the same rule, for a whole scenario: when an enabled step is not `GET` or `HEAD` (a sign-in `POST` too, also through `requestRef`) and writes are not allowed, **nothing is run**, and the reply names those steps. It also looks for the project file beside the scenario. A scenario that only reads runs; asking for writes where they are not allowed is refused. This does not limit `clrsig run` or the app, and it does not make an agent safe: a `GET` can change data, or carry a secret to any address, or a whole file: a multipart `file` field may name any path. Up to 0.19.0 `run_scenario` sent whatever the scenario said. Releases up to 0.13.4 sent every operation through `conform`, writes included.
 
 ### `clrsig telemetry`
 
@@ -999,7 +999,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.19.0
+- uses: fuvito/api-workbench@v0.20.0
   with:
     command: conform
     spec: openapi.yaml
@@ -1237,6 +1237,16 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 ---
 
 ## 16. Troubleshooting
+
+### Upgrading to 0.20.0
+
+No file format version, report format or exit code changed. This affects only AI agents that use **`clrsig mcp`**; `clrsig run`, `bundle run` and the app run scenarios as before.
+
+| If | Now | What to do |
+|---|---|---|
+| An agent runs a scenario with a step that is **not `GET` or `HEAD`**, a sign-in `POST` included | **Nothing is sent**, and the reply names those steps | If the agent may change that server’s data, add `--allow-writes` to the server’s `args`. The agent must also set `allowWrites: true` |
+| Such a scenario belongs to a project with **`conform.readOnly: true`** | It cannot run through MCP | Run it with `clrsig run`, or remove the setting if writes are acceptable |
+| Your server **already starts with `--allow-writes`** | The flag now covers `run_scenario` too: an agent that asks can run scenarios that write | Remove the flag if you meant it for neither |
 
 ### Upgrading to 0.19.0
 
