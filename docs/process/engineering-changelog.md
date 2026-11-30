@@ -1243,3 +1243,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **B-175:** the `conform` timeout advice no longer says the server “took longer” and warns that it may have received the request and acted on it.
 - **At the next release:** website Learn cards AC-017 and AC-049 quote the old timeout text.
 - **Not done:** the Redocly command in the message was not run here.
+
+### 2026-11-29 — B-156: a demo request that times out
+
+- The demo workspace gains **6-misc → Timeout Request** (`/slow?delay=5000`, `timeout: 3s`). The 2 second **Slow Request** already existed. No server or spec change.
+- **Effect:** running the whole `6-misc` folder now has one failure, on purpose. The project file’s scenarios are unaffected.
+- **Guards:** `wails/demo_timeout_request_test.go`. Not tried by hand in the app.

@@ -1,0 +1,10 @@
+# Fails on purpose: the server waits 5 seconds and this request gives up after 3, so you can see
+# what the app shows for a timeout. To see it succeed, set the timeout to 0 or the delay below 3000.
+schemaVersion: "1"
+title: Timeout Request
+method: GET
+url: "{{baseUrl}}/slow"
+queryParams:
+  - name: delay
+    value: "5000"
+timeout: 3s
