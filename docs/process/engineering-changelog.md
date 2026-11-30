@@ -1362,3 +1362,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 - Held back locally until the release could follow at once, because the repository is public.
 - **Guard:** `apps/cli/setup_literal_test.go`; it fails without the fix.
 - Version, release and upgrade notes (B-181 changes behaviour, hence a minor version), Action references. The “Upgrading to 0.16.0” heading, lost while 0.16.1 was prepared, is back.
+
+### 2026-11-30 — Released 0.18.0
+
+- Tagged `815d8bb`, after CI passed on that commit and the sandbox CI (its `clrsig-0.18.0` branch) passed against `main`.
+- All release jobs passed. The Homebrew smoke job never got a macOS runner; the smoke workflow was run again and all five jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes.
+- The setup flaw (B-183) was reproduced with dummy values on the released 0.17.0 Windows binary, and not on the 0.18.0 one. Versions before 0.17.0 were not run.
+- The sandbox pins v0.18.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed. The branch is merged and deleted.
+- The website moved to v0.18.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary against the sandbox in Docker.
+- **Not done:** the app was not tried by hand.
