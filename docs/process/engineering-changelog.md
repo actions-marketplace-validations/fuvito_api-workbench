@@ -1302,3 +1302,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Behaviour changes, for the release notes:** a run that sends nothing has `passed: false` in JSON and an error case in JUnit although the exit code is 0; summaries count it apart; it is not recorded in coverage or the app’s run log; the `coverage quality` total is a number of operations and its closing line is reworded.
 - **Guards:** `reporting/scenario_outcome_matrix_test.go` (add a new format to `everyRunReport`), `coverage/gap_count_test.go`, app and component tests.
 - **Not done:** desktop exports have no `clrsigVersion`. Nothing was tried by hand in the app.
+
+### 2026-11-29 — B-159: one definition of the HTTP method colours
+
+- `packages/core/httpmethod/colors.json` holds a dark and a light colour per method, and one for other methods. **Change a colour there only.** Go embeds it (`httpmethod.ColorOf`); the frontend imports it, and `lib/methodColors.ts` writes the CSS classes at startup (`methodClass`).
+- Replaced six tables that disagreed (the file tree also for PATCH, HEAD and OPTIONS) and removed the unused `CoverageDashboard.tsx`.
+- **Visible changes:** the Contracts screens and the exported Contracts HTML now use GET green and POST blue; Contracts gains light-theme colours; shades may differ very slightly.
+- **Guards:** `httpmethod` and report tests; `methodColors.test.ts` (also fails on a new method-to-colour table in the frontend, in the usual `METHOD: 'colour'` form only); `e2e/tests/frontend/method-colors.spec.ts` checks the shown colour in both themes.
+- **Not done:** only method colours; status and result colours are still set where used. Not looked at in the desktop app.

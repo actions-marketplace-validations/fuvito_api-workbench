@@ -1,18 +1,8 @@
+import { methodClass } from '@/lib/methodColors'
 import { useState } from 'react'
 import { ChevronDown, ChevronRight, Lock, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { QualityReport, QualityGap } from '@/lib/bridge'
-
-const METHOD_COLOR: Record<string, string> = {
-  GET: 'text-sky-400', POST: 'text-emerald-400', PUT: 'text-amber-400',
-  PATCH: 'text-orange-400', DELETE: 'text-red-400', HEAD: 'text-purple-400',
-  OPTIONS: 'text-pink-400',
-}
-const METHOD_BG: Record<string, string> = {
-  GET: 'bg-sky-400/10', POST: 'bg-emerald-400/10', PUT: 'bg-amber-400/10',
-  PATCH: 'bg-orange-400/10', DELETE: 'bg-red-400/10', HEAD: 'bg-purple-400/10',
-  OPTIONS: 'bg-pink-400/10',
-}
 
 function parseOp(op: string): { method: string; path: string } {
   const idx = op.indexOf(' ')
@@ -26,8 +16,8 @@ function OpPill({ op }: { op: string }) {
     <span className="inline-flex items-center gap-1.5 font-mono text-[11px]">
       <span className={cn(
         'px-1.5 py-0.5 rounded font-bold text-[10px]',
-        METHOD_COLOR[method] ?? 'text-[var(--color-foreground)]',
-        METHOD_BG[method] ?? '',
+        methodClass(method),
+        'method-tint',
       )}>
         {method}
       </span>
@@ -42,8 +32,8 @@ function ErrorGapRow({ gap, onlyHappy }: { gap: QualityGap; onlyHappy: boolean }
     <div className="flex items-start gap-3 px-4 py-2 border-b border-[var(--color-border)] last:border-0 text-xs">
       <span className={cn(
         'font-mono font-bold w-16 shrink-0 px-1.5 py-0.5 rounded text-center text-[10px] mt-0.5',
-        METHOD_COLOR[method] ?? 'text-[var(--color-foreground)]',
-        METHOD_BG[method] ?? '',
+        methodClass(method),
+        'method-tint',
       )}>
         {method}
       </span>

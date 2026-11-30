@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import { inputCls, selectCls } from '@/lib/styles'
-import { METHOD_COLOR, HTTP_METHODS, HTTP_REQUEST_HEADERS } from '@/lib/httpUtils'
+import { HTTP_METHODS, HTTP_REQUEST_HEADERS } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import type { HttpMethod } from '@/lib/httpUtils'
 import type { KVPair, BodyState, AuthState } from '@/types'
 import { KeyValueEditor } from '@/components/KeyValueEditor'
@@ -73,7 +74,7 @@ export function RequestEditor({
         <select
           value={method}
           onChange={e => onMethodChange(e.target.value as HttpMethod)}
-          className={cn(selectCls, 'font-mono font-semibold px-2 py-1', METHOD_COLOR[method])}
+          className={cn(selectCls, 'font-mono font-semibold px-2 py-1', methodClass(method))}
         >
           {HTTP_METHODS.map(m => (
             <option key={m} value={m}>{m}</option>

@@ -79,18 +79,6 @@ export const BODY_TYPES: { value: BodyType; label: string }[] = [
 
 export type HttpMethod = typeof HTTP_METHODS[number]
 
-export const METHOD_COLOR: Record<HttpMethod, string> = {
-  GET:     'text-emerald-400',
-  POST:    'text-blue-400',
-  PUT:     'text-amber-400',
-  PATCH:   'text-orange-400',
-  DELETE:  'text-red-400',
-  HEAD:    'text-purple-400',
-  OPTIONS: 'text-cyan-400',
-}
-
-export const METHOD_BADGE: Record<string, string> = { ...METHOD_COLOR as Record<string, string> }
-
 export function statusColor(code: number): string {
   if (code >= 200 && code < 300) return 'text-emerald-400'
   if (code >= 300 && code < 400) return 'text-blue-400'

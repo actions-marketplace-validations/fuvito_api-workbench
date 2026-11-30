@@ -1,6 +1,6 @@
 import { Loader2, CheckCircle2, XCircle, MinusCircle, ChevronDown, ChevronUp, Eye, EyeOff, Copy, Trash2, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_BADGE } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import type { StepDetail, StepResult } from '@/lib/bridge'
 
 export function StepListRow({ step, index, result, selected, onSelect, editMode = false, isFirst = false, isLast = false, onMoveUp, onMoveDown, onRemove, onDuplicate, onToggleDisabled, onRunFrom, running = false, resultStale = false }: {
@@ -21,7 +21,7 @@ export function StepListRow({ step, index, result, selected, onSelect, editMode 
   running?: boolean
   resultStale?: boolean
 }) {
-  const badge = step.method ? METHOD_BADGE[step.method] ?? '' : ''
+  const badge = step.method ? methodClass(step.method) : ''
   const isDisabled = step.disabled ?? false
   const isPending = running && !result
   return (

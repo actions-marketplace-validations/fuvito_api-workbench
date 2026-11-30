@@ -1,3 +1,4 @@
+import { methodClass } from '@/lib/methodColors'
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { X, Plus, BarChart2, Play, Terminal, ShieldCheck, LayoutDashboard } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -10,16 +11,6 @@ export type TabInfo = {
   isDirty: boolean
   kind?: 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'workspace'
   filePath?: string | null
-}
-
-const TAB_METHOD_COLOR: Record<string, string> = {
-  GET:     'text-emerald-400',
-  POST:    'text-blue-400',
-  PUT:     'text-amber-400',
-  PATCH:   'text-orange-400',
-  DELETE:  'text-red-400',
-  HEAD:    'text-purple-400',
-  OPTIONS: 'text-cyan-400',
 }
 
 const TAB_METHOD_ABBR: Record<string, string> = {
@@ -144,7 +135,7 @@ export function TabBar({ tabs, activeTabId, onSelect, onClose, onNew, onSave, on
                 // The same icons as the rail, so a tab and the icon it lights look alike.
                 <TabKindIcon kind={tab.kind} />
               ) : (
-                <span className={cn('shrink-0 font-mono font-bold text-label', TAB_METHOD_COLOR[tab.method] ?? '')}>
+                <span className={cn('shrink-0 font-mono font-bold text-label', methodClass(tab.method))}>
                   {TAB_METHOD_ABBR[tab.method] ?? tab.method.slice(0, 3)}
                 </span>
               )}

@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Clock, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_BADGE, statusColor } from '@/lib/httpUtils'
+import { statusColor } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import { WorkspacePanel } from '@/components/WorkspacePanel'
 import { ScenariosPanel } from '@/components/ScenariosPanel'
 import { CoverageSidebarPanel } from '@/components/CoverageSidebarPanel'
@@ -252,7 +253,7 @@ export function Sidebar({
                         )}
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className={cn('text-[10px] font-mono font-bold shrink-0', METHOD_BADGE[entry.method] ?? 'text-[var(--color-foreground)]')}>
+                          <span className={cn('text-[10px] font-mono font-bold shrink-0', methodClass(entry.method))}>
                             {entry.method}
                           </span>
                           <span className={cn('text-[10px] font-mono', statusColor(entry.statusCode))}>

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { AssertionRow, ExtractionRow, KVRow, StepEditorCard } from './ScenarioStepEditor'
-import { METHOD_COLOR } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import { buildStepVarInfo } from '@/lib/stepVars'
 import type { StepDetail, AssertionDetail, ExtractionDetail } from '@/lib/bridge'
 
@@ -187,7 +187,7 @@ describe('StepEditorCard', () => {
 
   it('colours the method selector like the request screen and the step list', () => {
     setup(step({ method: 'DELETE' }))
-    expect(screen.getByDisplayValue('DELETE').className).toContain(METHOD_COLOR.DELETE)
+    expect(screen.getByDisplayValue('DELETE').className).toContain(methodClass('DELETE'))
   })
 
   it('labels the body types the way the request screen does and leaves out multipart', () => {

@@ -1,3 +1,4 @@
+import { methodClass } from '@/lib/methodColors'
 import { useState, useRef, useEffect } from 'react'
 import {
   ChevronRight, ChevronDown, Folder, FolderOpen,
@@ -9,20 +10,9 @@ import type { FileClipboard } from '@/types'
 
 // ---- Method badge ----
 
-const METHOD_COLORS: Record<string, string> = {
-  GET:     'text-emerald-400',
-  POST:    'text-blue-400',
-  PUT:     'text-amber-400',
-  PATCH:   'text-violet-400',
-  DELETE:  'text-red-400',
-  HEAD:    'text-cyan-400',
-  OPTIONS: 'text-slate-400',
-}
-
 export function MethodBadge({ method }: { method: string }) {
-  const color = METHOD_COLORS[method] ?? 'text-[var(--color-muted-foreground)]'
   return (
-    <span className={cn('shrink-0 font-mono text-[9px] font-semibold leading-none', color)}>
+    <span className={cn('shrink-0 font-mono text-[9px] font-semibold leading-none', methodClass(method))}>
       {method}
     </span>
   )
@@ -253,7 +243,7 @@ export function TreeNode({
     >
       <span className="w-9 shrink-0 flex items-center">
         {node.method
-          ? <span className={cn('font-mono text-[9px] font-bold', METHOD_COLORS[node.method] ?? 'text-[var(--color-muted-foreground)]')}>{node.method.slice(0, 4)}</span>
+          ? <span className={cn('font-mono text-[9px] font-bold', methodClass(node.method))}>{node.method.slice(0, 4)}</span>
           : <span className="text-[var(--color-muted-foreground)] text-[9px] font-mono">—</span>
         }
       </span>

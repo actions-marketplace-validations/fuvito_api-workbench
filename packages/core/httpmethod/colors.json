@@ -1,0 +1,10 @@
+{
+  "GET":     { "dark": "#34d399", "light": "#047857" },
+  "POST":    { "dark": "#60a5fa", "light": "#1d4ed8" },
+  "PUT":     { "dark": "#fbbf24", "light": "#b45309" },
+  "PATCH":   { "dark": "#fb923c", "light": "#c2410c" },
+  "DELETE":  { "dark": "#f87171", "light": "#b91c1c" },
+  "HEAD":    { "dark": "#c084fc", "light": "#7e22ce" },
+  "OPTIONS": { "dark": "#22d3ee", "light": "#0e7490" },
+  "other":   { "dark": "#94a3b8", "light": "#475569" }
+}

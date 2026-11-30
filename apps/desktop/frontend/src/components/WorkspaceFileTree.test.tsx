@@ -33,12 +33,12 @@ function renderTree(over: Partial<React.ComponentProps<typeof TreeNode>> = {}, n
 describe('MethodBadge', () => {
   it('renders the method with its colour class', () => {
     render(<MethodBadge method="GET" />)
-    expect(screen.getByText('GET').className).toContain('text-emerald-400')
+    expect(screen.getByText('GET').className).toContain('method-get')
   })
 
-  it('falls back to the muted colour for unknown methods', () => {
+  it('gives an unknown method the shared fallback colour', () => {
     render(<MethodBadge method="TRACE" />)
-    expect(screen.getByText('TRACE').className).toContain('text-[var(--color-muted-foreground)]')
+    expect(screen.getByText('TRACE').className).toContain('method-other')
   })
 })
 

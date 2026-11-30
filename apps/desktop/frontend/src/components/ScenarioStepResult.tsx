@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Play, CheckCircle2, XCircle, ChevronDown, ChevronRight, Copy, EyeOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_BADGE } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import type { StepDetail, StepResult } from '@/lib/bridge'
 
 const OPERATOR_LABEL: Record<string, string> = {
@@ -58,7 +58,7 @@ function CollapsibleSection({ title, badge, defaultOpen = true, children }: {
 }
 
 export function StepDetailPanel({ step, result, onRunFrom }: { step: StepDetail; result: StepResult | null; onRunFrom?: () => void }) {
-  const badge = step.method ? METHOD_BADGE[step.method] ?? '' : ''
+  const badge = step.method ? methodClass(step.method) : ''
   const bodyPreview = step.bodyContent ? tryPrettyJSON(step.bodyContent) : null
   const responseBodyFormatted = result?.responseBody ? tryPrettyJSON(result.responseBody) : null
   const contentType = result?.responseHeaders?.find(h => h.name.toLowerCase() === 'content-type')?.value?.split(';')[0]

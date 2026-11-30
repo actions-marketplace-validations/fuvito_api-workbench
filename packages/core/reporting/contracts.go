@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fuvito/api-workbench/packages/core/coverage"
+	"github.com/fuvito/api-workbench/packages/core/httpmethod"
 )
 
 // ContractsFormats are the formats a Contracts (accumulated coverage) report can take.
@@ -295,11 +296,6 @@ func ContractsMarkdown(spec string, r coverage.Report, q *coverage.QualityReport
 	return []byte(strings.Join(l, "\n") + "\n")
 }
 
-var methodColor = map[string]string{
-	"GET": "#0ea5e9", "POST": "#10b981", "PUT": "#f59e0b", "PATCH": "#f97316",
-	"DELETE": "#ef4444", "HEAD": "#a855f7", "OPTIONS": "#ec4899",
-}
-
 type contractsHTMLOp struct {
 	Method, Path string
 	Color, Bg    template.CSS
@@ -419,10 +415,8 @@ func ContractsHTML(spec string, r coverage.Report, q *coverage.QualityReport, no
 		v.LastRun = r.LastRunAt.Format("2006-01-02 15:04")
 	}
 	for _, op := range contractsOps(r) {
-		color := methodColor[op.Method]
-		if color == "" {
-			color = "#6b7280"
-		}
+		// the report is a light page
+		color := httpmethod.ColorOf(op.Method).Light
 		v.Ops = append(v.Ops, contractsHTMLOp{
 			Method: op.Method, Path: op.Path, Covered: op.Covered, Result: op.Result,
 			Color: template.CSS(color), Bg: template.CSS(color + "18"), When: relTime(op.LastRunAt, now),

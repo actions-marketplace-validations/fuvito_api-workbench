@@ -1,8 +1,8 @@
 import { useId, useState } from 'react'
 import { Trash2, Plus, ChevronDown, ChevronRight, ChevronUp, Eye, EyeOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_COLOR, HTTP_METHODS, HTTP_REQUEST_HEADERS, BODY_TYPES } from '@/lib/httpUtils'
-import type { HttpMethod } from '@/lib/httpUtils'
+import { HTTP_METHODS, HTTP_REQUEST_HEADERS, BODY_TYPES } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import { varsIn } from '@/lib/stepVars'
 import { formatJsonWithPlaceholders } from '@/lib/jsonFormat'
 import type { StepVarInfo } from '@/lib/stepVars'
@@ -334,7 +334,7 @@ export function StepEditorCard({ step, index, isFirst, isLast, onChange, onRemov
           <select
             value={step.method ?? 'GET'}
             onChange={e => onChange({ method: e.target.value })}
-            className={cn(selectCls, 'font-mono font-semibold', METHOD_COLOR[(step.method ?? 'GET') as HttpMethod])}
+            className={cn(selectCls, 'font-mono font-semibold', methodClass(step.method ?? 'GET'))}
           >
             {HTTP_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
           </select>

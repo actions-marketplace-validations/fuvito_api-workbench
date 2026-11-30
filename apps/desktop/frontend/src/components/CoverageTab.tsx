@@ -1,3 +1,4 @@
+import { methodClass } from '@/lib/methodColors'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { RotateCcw, RefreshCw, BarChart2, AlertCircle, ChevronDown, ChevronRight, Download, ChevronDown as ChevronDownSm } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -10,18 +11,6 @@ type Props = {
   workspacePath: string
   specFile?: string | null
   refreshTrigger?: number
-}
-
-const METHOD_COLOR: Record<string, string> = {
-  GET: 'text-sky-400', POST: 'text-emerald-400', PUT: 'text-amber-400',
-  PATCH: 'text-orange-400', DELETE: 'text-red-400', HEAD: 'text-purple-400',
-  OPTIONS: 'text-pink-400',
-}
-
-const METHOD_BG: Record<string, string> = {
-  GET: 'bg-sky-400/10', POST: 'bg-emerald-400/10', PUT: 'bg-amber-400/10',
-  PATCH: 'bg-orange-400/10', DELETE: 'bg-red-400/10', HEAD: 'bg-purple-400/10',
-  OPTIONS: 'bg-pink-400/10',
 }
 
 
@@ -83,8 +72,8 @@ function OpRow({ op, covered, lastResult }: {
     )}>
       <span className={cn(
         'font-mono font-bold w-16 shrink-0 px-1.5 py-0.5 rounded text-center text-[11px]',
-        METHOD_COLOR[method] ?? 'text-[var(--color-foreground)]',
-        METHOD_BG[method] ?? '',
+        methodClass(method),
+        'method-tint',
       )}>
         {method}
       </span>

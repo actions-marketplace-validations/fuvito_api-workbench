@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fuvito/api-workbench/packages/core/coverage"
+	"github.com/fuvito/api-workbench/packages/core/httpmethod"
 	"github.com/fuvito/api-workbench/packages/core/reporting"
 )
 
@@ -204,5 +205,19 @@ func TestContractsExports_ShowResponseTimes(t *testing.T) {
 	}
 	if !strings.Contains(string(html), "<th>Slowest ms</th>") || !strings.Contains(string(html), ">340<") {
 		t.Errorf("html has no response times")
+	}
+}
+
+func TestContractsHTMLUsesTheSharedMethodColours(t *testing.T) {
+	r := coverage.Report{SpecFile: "api.yaml", Missed: []string{"GET /a", "POST /a", "TRACE /a"}}
+	page, err := reporting.ContractsHTML(r.SpecFile, r, nil, contractsNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range []string{"GET", "POST", "TRACE"} {
+		c := httpmethod.ColorOf(method).Light
+		if want := `style="color:` + c + `;background:` + c + `18">` + method + `<`; !strings.Contains(string(page), want) {
+			t.Errorf("%s: missing %s", method, want)
+		}
 	}
 }
