@@ -7,16 +7,20 @@ This file is Claude Code's operating contract for this repository. Read it fully
 ## 1. Project Identity
 
 **Name:** Clear Signal (working title: api-workbench)
-**Primary type:** Open-source, local-first **API Contract Validation platform**
+**Primary type:** Open-source, local-first platform for **Contract Validation** and **Spec Conformance**
 **Secondary:** Full API development and testing workbench (interactive client, collections, environments, scenarios)
 **Status:** Pre-implementation — engineering foundation phase (Phase 0)
 
-The two canonical terms for this product's core purpose — use both consistently throughout the codebase, docs, and UI:
+The two purposes of the product, as the owner defines them. Use both terms consistently throughout the codebase, docs and UI:
 
-- **API Contract Validation** — the act of verifying that an API's actual behavior matches its declared contract (OpenAPI spec, schema assertions).
-- **Spec Conformance Testing** — the broader practice of running tests that confirm an API conforms to its specification, including breaking change detection and CI/CD enforcement.
+- **Contract Validation**: making sure a working agreement is not broken, in both directions. **Using** endpoints (also third-party ones): can I still use them as before? **Serving** endpoints: will a change break a consumer? **A spec is not required.** It helps, but tests run against a non-production environment catch problems early without one.
+- **Spec Conformance**: does the implementation behave as the spec says, with no drift? **Serving** endpoints: I have a spec and my implementation must match it. **Using** endpoints: does the API I rely on match its published spec, so I catch problems early?
 
-Do not use "contract testing" alone — it carries Pact-style consumer-driven connotations that do not apply here. Use "API Contract Validation" or "Spec Conformance Testing" instead.
+The official names are **Contract Validation** and **Spec Conformance** (owner, 2026-11-30). "API" in front is implied and not needed. Do not write "Spec Conformance Testing" or "Conformance Check" as the name of the purpose; names of pages, commands and buttons are unchanged until the owner decides otherwise.
+
+A missing spec: in Contract Validation (scenarios and requests outside a Spec Conformance check) it is **information**, never a warning or failure. Where a spec is needed or named (a Spec Conformance check, or a spec that was asked for) and it does not exist, it is a **problem**.
+
+Both purposes are equal. Documentation, UI text, the website, courses and proposals must not shrink the product to spec conformance, and must not present a spec as a requirement for Contract Validation. Say honestly how far a check reaches: without a spec, only what the tests assert is checked, and only the consumer needs those tests cover are protected. Do not use "contract testing" alone (it suggests Pact-style consumer-driven testing); use the two terms above.
 
 The workbench features (request editor, collections, scenario runner) exist to support and complement these primary purposes.
 
