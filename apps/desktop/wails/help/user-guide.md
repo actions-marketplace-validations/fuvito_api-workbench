@@ -242,6 +242,8 @@ Open the **Requests** panel and switch to its **History** view (next to the requ
 - **Re-run button (↺):** hover over any entry to reveal a re-run button on the right edge. Clicking it restores the request *and* immediately sends it, so you can replay a previous call in one click.
 - **Clear history** shows a confirmation prompt before removing all entries.
 
+For a name that cannot be looked up, a refused connection, a TLS or certificate problem and a timeout, a plain explanation with what to check is shown above the unchanged error, on the request screen, in a scenario step, and in scenario reports. Its ID (`CS-NET-001` to `CS-NET-004`) is listed in **What We Check**.
+
 Network errors (DNS failure, connection refused, TLS errors, timeout) are recorded in history with a **Network Error** status and 0ms duration, so failed requests appear alongside successful ones. A request that was not sent is not recorded.
 
 ---

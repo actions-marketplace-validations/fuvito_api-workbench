@@ -97,6 +97,7 @@ type AssertionResultIO struct {
 }
 
 type StepResultIO struct {
+	Explanation     *ExplanationIO      `json:"explanation,omitempty"`
 	Label           string              `json:"label"`
 	Passed          bool                `json:"passed"`
 	Skipped         bool                `json:"skipped"`

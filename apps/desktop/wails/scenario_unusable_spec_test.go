@@ -74,3 +74,14 @@ func TestScenarioRunThatSendsNothingIsNotAPass(t *testing.T) {
 		}
 	}
 }
+
+func TestScenarioStepWithNoResponseIsExplained(t *testing.T) {
+	ss, ws := newSS(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	srv.Close()
+	path := writeFile(t, filepath.Join(ws.workspacePath, "scenarios", "d.yaml"), pingScenario(srv.URL, ""))
+	r := ss.RunScenario(path, "", 0)
+	if len(r.Steps) != 1 || r.Steps[0].Explanation == nil || r.Steps[0].Explanation.ID != "CS-NET-002" || r.Steps[0].Error == "" {
+		t.Errorf("%+v", r.Steps)
+	}
+}

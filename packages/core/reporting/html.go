@@ -172,6 +172,9 @@ func scenarioSection(result *scenario.Result) htmlSection {
 		if sr.Error != "" {
 			row.Lines = append(row.Lines, htmlLine{Mark: "!", Text: "error: " + x.text(sr.Error)})
 		}
+		if e := sr.Explanation; e != nil {
+			row.Lines = append(row.Lines, htmlLine{Mark: "→", Text: e.Line()})
+		}
 		if note := notComparedNote(sr); note != "" {
 			row.Lines = append(row.Lines, htmlLine{Mark: "!", Text: note})
 		}

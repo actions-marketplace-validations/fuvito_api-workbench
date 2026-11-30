@@ -64,7 +64,7 @@ func textScenario(result *scenario.Result, showSeed bool) string {
 			fmt.Fprintf(&b, "         error: %s\n", x.text(sr.Error))
 		}
 		if e := sr.Explanation; e != nil {
-			fmt.Fprintf(&b, "         → %s Check: %s\n", e.What, strings.Join(e.Check, " "))
+			fmt.Fprintf(&b, "         → %s\n", e.Line())
 		}
 
 		for _, ar := range sr.Assertions {

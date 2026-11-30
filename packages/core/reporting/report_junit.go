@@ -147,6 +147,10 @@ func junitSuiteFor(result *scenario.Result) jUnitSuite {
 		case sr.Error != "":
 			suite.Errors++
 			tc.Error = &jUnitError{Message: x.text(sr.Error), Text: x.text(sr.Error)}
+			// the message stays the raw error, which tools group by
+			if e := sr.Explanation; e != nil {
+				tc.Error.Text += "\n" + e.Line()
+			}
 		case !sr.Passed:
 			var lines []string
 			for _, ar := range sr.Assertions {

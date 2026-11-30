@@ -72,17 +72,19 @@ type TimingIO struct {
 
 // ExplanationIO says in plain language why a request got no response, and what to check.
 type ExplanationIO struct {
+	ID    string   `json:"id"`
 	Kind  string   `json:"kind"`
 	What  string   `json:"what"`
 	Check []string `json:"check"`
 }
 
-func explanationIO(err error) *ExplanationIO {
-	e := executor.Explain(err)
+func explanationIO(err error) *ExplanationIO { return toExplanationIO(executor.Explain(err)) }
+
+func toExplanationIO(e *executor.Explanation) *ExplanationIO {
 	if e == nil {
 		return nil
 	}
-	return &ExplanationIO{Kind: e.Kind, What: e.What, Check: e.Check}
+	return &ExplanationIO{ID: e.ID, Kind: e.Kind, What: e.What, Check: e.Check}
 }
 
 type ResponseOutput struct {

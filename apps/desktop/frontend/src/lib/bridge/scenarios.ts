@@ -1,3 +1,4 @@
+import type { Explanation } from './core'
 // Scenarios: files, runs, reports and templates.
 // Part of lib/bridge.ts, which is what the rest of the app imports.
 import type { DynamicFunction } from '@/lib/dynamicFunctions'
@@ -118,6 +119,8 @@ export interface AssertionResult {
 }
 
 export interface StepResult {
+  // set when the request got no response, for the failures that have a plain explanation
+  explanation?: Explanation
   label: string
   passed: boolean
   skipped: boolean

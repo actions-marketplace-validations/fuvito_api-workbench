@@ -6,6 +6,7 @@ import (
 
 	"github.com/fuvito/api-workbench/packages/core/conformance"
 	"github.com/fuvito/api-workbench/packages/core/domain"
+	"github.com/fuvito/api-workbench/packages/core/executor"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
 	"github.com/fuvito/api-workbench/packages/core/scenario"
 )
@@ -67,15 +68,17 @@ type JSONVariable struct {
 }
 
 type JSONStep struct {
-	Name       string            `json:"name"`
-	Passed     bool              `json:"passed"`
-	Skipped    bool              `json:"skipped,omitempty"`
-	Error      string            `json:"error,omitempty"`
-	StatusCode int               `json:"statusCode,omitempty"`
-	DurationMs int64             `json:"durationMs,omitempty"`
-	Attempts   int               `json:"attempts,omitempty"` // only when the step was re-sent
-	Extracted  map[string]string `json:"extracted,omitempty"`
-	Assertions []JSONAssertion   `json:"assertions,omitempty"`
+	Name    string `json:"name"`
+	Passed  bool   `json:"passed"`
+	Skipped bool   `json:"skipped,omitempty"`
+	Error   string `json:"error,omitempty"`
+	// Explanation is set for a network error that has a plain-language explanation.
+	Explanation *executor.Explanation `json:"explanation,omitempty"`
+	StatusCode  int                   `json:"statusCode,omitempty"`
+	DurationMs  int64                 `json:"durationMs,omitempty"`
+	Attempts    int                   `json:"attempts,omitempty"` // only when the step was re-sent
+	Extracted   map[string]string     `json:"extracted,omitempty"`
+	Assertions  []JSONAssertion       `json:"assertions,omitempty"`
 	// Spec is left out for a run without a spec and for a skipped step.
 	Spec *JSONSpecCheck `json:"spec,omitempty"`
 }
@@ -162,6 +165,7 @@ func JSON(result *scenario.Result) ([]byte, error) {
 			Error:     x.text(sr.Error),
 			Extracted: x.extracted(sr.Extracted),
 		}
+		step.Explanation = sr.Explanation
 		if sr.Spec.State != "" && !sr.Skipped {
 			step.Spec = &JSONSpecCheck{State: string(sr.Spec.State), Reason: sr.Spec.Reason}
 		}
