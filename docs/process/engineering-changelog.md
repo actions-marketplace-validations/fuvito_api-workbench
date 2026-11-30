@@ -1277,3 +1277,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Behaviour change:** pipelines with a broken spec path, which passed with a warning, now fail. A test that required the warning was removed.
 - **Guards:** `apps/cli/unusable_spec_test.go`.
 - **Not done:** the desktop app still runs such a scenario (B-180).
+
+### 2026-11-29 — Released 0.16.1
+
+- Tagged `48291a2` after CI passed on it and the sandbox, built from that commit in GitHub Actions, passed.
+- All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. The downloaded Windows binary reports v0.16.1 and refuses a missing spec with exit 2; `action.yml` at the tag passes both inputs. The release page starts with the upgrade notes.
+- The new refusal found a sandbox bundle that named a spec that did not exist, so its responses had never been compared.
+- The sandbox pins v0.16.1 (`8fbf6a8`): all expectation files passed with the released binary; its CI and Action smoke test passed.
+- **Not done:** no workflow test runs the released Action with `command: run` and a `spec` input; the app changes since 0.15.0 were not confirmed by hand.
