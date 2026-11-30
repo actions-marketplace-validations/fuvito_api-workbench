@@ -171,6 +171,10 @@ Not covered:
 
 A run in which **no step was sent** (no steps, or all disabled or skipped) is `NOTHING CHECKED`, not `PASSED`, in every format. The exit code stays `0`, but a JUnit report holds a case `nothing checked` with an error. The JSON reports start with `reportVersion`, `clrsigVersion`, `outcome` (`passed`, `failed`, `nothing-checked`) and `counts`; **gate a script on `outcome`**. `passed` is `false` when nothing was checked. Releases up to 0.16.1 reported such a run as passed.
 
+When a step gets no response because a name cannot be looked up, a connection is refused, TLS fails or time runs out, the text, JSON (`explanation`), HTML, Markdown and JUnit reports also say what happened and what to check, with an ID from `CS-NET-001` to `CS-NET-004`. The error itself is unchanged.
+
+A **failed** step is also explained when an earlier step was to extract a value it lacks (`CS-HINT-001`), when a `429` or `503` has a `Retry-After` (`CS-HINT-002`), and when it got a `401` (`CS-HINT-003`). Nothing is said about a status the step asserts and got.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | Every scenario passed. |

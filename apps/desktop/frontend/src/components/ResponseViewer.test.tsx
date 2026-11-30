@@ -62,6 +62,13 @@ describe('ResponseViewer — states', () => {
     expect(screen.queryByText('Network Error')).not.toBeInTheDocument()
   })
 
+  it('shows an explanation of an answer above its body', () => {
+    renderViewer({ response: resp({ statusCode: 401, body: 'denied by server', explanation: { id: 'CS-HINT-003', kind: 'unauthorized', what: 'The server answered 401.', check: ['Check the credentials.'] } }) })
+    expect(screen.getByText('The server answered 401.')).toBeInTheDocument()
+    expect(screen.getByText('CS-HINT-003')).toBeInTheDocument()
+    expect(screen.getByText(/denied by server/)).toBeInTheDocument()
+  })
+
   it('explains a network error it knows and keeps the raw message', () => {
     renderViewer({ response: resp({ error: 'dial tcp: connection refused', statusCode: 0, explanation: { kind: 'connection-refused', what: 'Nothing accepted the connection.', check: ['Check that the server is running.'] } }) })
     const box = screen.getByRole('region', { name: 'What happened' })

@@ -232,12 +232,13 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 	}
 	for _, sr := range result.Steps {
 		step := StepResultIO{
-			Label:      sr.Label,
-			Passed:     sr.Passed,
-			Skipped:    sr.Skipped,
-			Error:      redact.Credentials(sr.Error),
-			Extracted:  sr.Extracted,
-			Assertions: []AssertionResultIO{},
+			Label:       sr.Label,
+			Passed:      sr.Passed,
+			Skipped:     sr.Skipped,
+			Error:       redact.Credentials(sr.Error),
+			Explanation: toExplanationIO(sr.Explanation),
+			Extracted:   sr.Extracted,
+			Assertions:  []AssertionResultIO{},
 		}
 		if sr.Attempts > 1 {
 			step.Attempts = sr.Attempts

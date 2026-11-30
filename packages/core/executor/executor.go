@@ -133,6 +133,12 @@ func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Re
 	if err != nil {
 		return nil, err
 	}
+	// the request that got the answer: auth settings, an address with a password and redirects all
+	// change what it carries
+	if sent := httpResp.Request; sent != nil {
+		resp.AuthorizationSent = sent.Header.Get("Authorization") != ""
+		resp.Redirected = sent.Response != nil
+	}
 	timing := tc.build(start)
 	timing.TransferMs = ms(time.Since(transferStart))
 	resp.Timing = timing

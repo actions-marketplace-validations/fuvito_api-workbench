@@ -117,6 +117,7 @@ export interface TimingData {
 }
 
 export interface Explanation {
+  id?: string
   kind: string
   what: string
   check: string[]

@@ -1310,3 +1310,18 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Visible changes:** the Contracts screens and the exported Contracts HTML now use GET green and POST blue; Contracts gains light-theme colours; shades may differ very slightly.
 - **Guards:** `httpmethod` and report tests; `methodColors.test.ts` (also fails on a new method-to-colour table in the frontend, in the usual `METHOD: 'colour'` form only); `e2e/tests/frontend/method-colors.spec.ts` checks the shown colour in both themes.
 - **Not done:** only method colours; status and result colours are still set where used. Not looked at in the desktop app.
+
+### 2026-11-29 — Explaining failed responses, phase 1
+
+- The B-164 network explanations now have catalog IDs (`CS-NET-001` to `CS-NET-004`) and also appear in app scenario steps and in the JSON, HTML, Markdown and JUnit reports of `run` and `bundle run`. Proposal: `docs/enhancements/2026-11-29-response-explanations.md`.
+- JSON gains `explanation` per step (a new field, so `RunReportVersion` is unchanged) and `id` in the `clrsig request` explanation. In JUnit it is added to the error text; the message stays the raw error.
+- **Guards:** `reporting/explanation_matrix_test.go` makes the four real failures and checks every format, the catalog row, and that `conform` reads the same cause.
+- **Not done:** `conform` keeps its own wording. GitHub annotations, the Run All list and the scenario run log show the error only. Not tried in the running app.
+
+### 2026-11-29 — Explaining failed responses, phase 2
+
+- Three rules without a spec: `CS-HINT-001` (`scenario/missing.go`), `CS-HINT-002` and `CS-HINT-003` (`executor/hint.go`). In scenarios only for a failed step that did not assert the status it got; on the request screen and in `clrsig request` whenever the evidence is there. JUnit adds the line to a failure’s text as well as an error’s.
+- `domain.Response` records whether the request that got the answer had an `Authorization` header and followed a redirect, not the value. Request history does not store explanations.
+- **Security:** `CS-HINT-003` repeats only the scheme, `error`, `error_description` and `scope` of `WWW-Authenticate`, limited in length, without the request’s credentials, token-like text or the run’s secrets. A server could still repeat a value that none of these recognises.
+- **Guards:** `scenario/explain_test.go` (speaking and silent cases, echoed credentials), `reporting/explanation_matrix_test.go`.
+- **Not done:** `conform`, GitHub annotations. Not tried in the running app.

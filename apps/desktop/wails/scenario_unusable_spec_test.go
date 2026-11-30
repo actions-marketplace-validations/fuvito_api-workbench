@@ -74,3 +74,25 @@ func TestScenarioRunThatSendsNothingIsNotAPass(t *testing.T) {
 		}
 	}
 }
+
+func TestScenarioStepWithNoResponseIsExplained(t *testing.T) {
+	ss, ws := newSS(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	srv.Close()
+	path := writeFile(t, filepath.Join(ws.workspacePath, "scenarios", "d.yaml"), pingScenario(srv.URL, ""))
+	r := ss.RunScenario(path, "", 0)
+	if len(r.Steps) != 1 || r.Steps[0].Explanation == nil || r.Steps[0].Explanation.ID != "CS-NET-002" || r.Steps[0].Error == "" {
+		t.Errorf("%+v", r.Steps)
+	}
+}
+
+// The explanation goes to the screen, not into the history, which keeps what the server sent.
+func TestSingleRequestExplainsA401(t *testing.T) {
+	rs, _ := newRS(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusUnauthorized) }))
+	defer srv.Close()
+	out := rs.Execute(RequestInput{Method: "GET", URL: srv.URL})
+	if out.StatusCode != 401 || out.Error != "" || out.Explanation == nil || out.Explanation.ID != "CS-HINT-003" {
+		t.Errorf("%+v", out)
+	}
+}

@@ -52,6 +52,13 @@ var docOnly = map[string]bool{
 	"CS-RUN-033":   true, // run refuses a spec it cannot load
 	"CS-RUN-034":   true, // a run that sent nothing is not a pass
 	"CS-RUN-035":   true, // reports say what was not compared
+	"CS-NET-001":   true, // explanations of network failures
+	"CS-NET-002":   true,
+	"CS-NET-003":   true,
+	"CS-NET-004":   true,
+	"CS-HINT-001":  true, // explanations that use the run or the response
+	"CS-HINT-002":  true,
+	"CS-HINT-003":  true,
 	"CS-PROBE-005": true, // probes follow the filters
 }
 

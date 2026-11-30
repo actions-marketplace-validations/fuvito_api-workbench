@@ -24,7 +24,7 @@ func makeResp(status int, statusText string, ms int64, body string, ct string) *
 
 func TestTextRequest_Success(t *testing.T) {
 	resp := makeResp(200, "200 OK", 42, `{"id":1}`, "application/json")
-	out := reporting.TextRequest("GET", "https://api.example.com/users/1", resp, nil)
+	out := reporting.TextRequest("GET", "https://api.example.com/users/1", nil, resp, nil)
 
 	if !strings.Contains(out, "GET https://api.example.com/users/1") {
 		t.Error("missing method + URL line")
@@ -41,7 +41,7 @@ func TestTextRequest_Success(t *testing.T) {
 }
 
 func TestTextRequest_Error(t *testing.T) {
-	out := reporting.TextRequest("GET", "https://api.example.com/down", nil, errors.New("connection refused"))
+	out := reporting.TextRequest("GET", "https://api.example.com/down", nil, nil, errors.New("connection refused"))
 
 	if !strings.Contains(out, "GET https://api.example.com/down") {
 		t.Error("missing method + URL line")
@@ -56,7 +56,7 @@ func TestTextRequest_Error(t *testing.T) {
 
 func TestTextRequest_NonJSONBody(t *testing.T) {
 	resp := makeResp(200, "200 OK", 10, "plain text response", "text/plain")
-	out := reporting.TextRequest("GET", "https://api.example.com/health", resp, nil)
+	out := reporting.TextRequest("GET", "https://api.example.com/health", nil, resp, nil)
 
 	if !strings.Contains(out, "plain text response") {
 		t.Error("missing plain text body")
@@ -65,7 +65,7 @@ func TestTextRequest_NonJSONBody(t *testing.T) {
 
 func TestJSONRequest_Success(t *testing.T) {
 	resp := makeResp(201, "201 Created", 55, `{"created":true}`, "application/json")
-	raw, err := reporting.JSONRequest("POST", "https://api.example.com/items", resp, nil)
+	raw, err := reporting.JSONRequest("POST", "https://api.example.com/items", nil, resp, nil)
 	if err != nil {
 		t.Fatalf("JSONRequest error: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestJSONRequest_Success(t *testing.T) {
 }
 
 func TestJSONRequest_Error(t *testing.T) {
-	raw, err := reporting.JSONRequest("GET", "https://api.example.com/down", nil, errors.New("timeout"))
+	raw, err := reporting.JSONRequest("GET", "https://api.example.com/down", nil, nil, errors.New("timeout"))
 	if err != nil {
 		t.Fatalf("JSONRequest error: %v", err)
 	}

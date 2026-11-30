@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react'
+import { FailureExplanation } from './FailureExplanation'
 import { Search, X, Copy, Check, AlignLeft, Code2, ExternalLink, Trash2, GitCompare, ChevronRight, ListPlus } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { statusColor, formatSize, prettyBody } from '@/lib/httpUtils'
@@ -360,18 +361,13 @@ export function ResponseViewer({ response, previousResponse, loading, cachedAt, 
         {!loading && !response && <p className="text-xs text-[var(--color-muted-foreground)]">Send a request to see the response.</p>}
         {!loading && response?.error && (
           <div className="flex flex-col gap-3">
-            {response.explanation && (
-              <section aria-label="What happened" className="rounded border border-[var(--color-border)] bg-[var(--color-card)] px-3 py-2 text-xs">
-                <p>{response.explanation.what}</p>
-                <p className="mt-2 font-semibold">What to check</p>
-                <ul className="mt-1 list-disc pl-5">
-                  {response.explanation.check.map(c => <li key={c}>{c}</li>)}
-                </ul>
-              </section>
-            )}
+            {response.explanation && <FailureExplanation explanation={response.explanation} />}
             <div className="text-xs text-red-400 font-mono whitespace-pre-wrap break-all">{response.error}</div>
             {hasRequest && <RequestSummary method={response.requestMethod} url={response.requestUrl} headers={response.requestHeaders} body={response.requestBody} />}
           </div>
+        )}
+        {!loading && response && !response.error && response.explanation && (
+          <div className="mb-3"><FailureExplanation explanation={response.explanation} /></div>
         )}
         {!loading && response && !response.error && shownTab === 'Body' && !showDiff && (
           <BodyContent body={response.body} headers={response.headers} search={debouncedSearch} activeMatch={activeMatch} raw={rawMode} />

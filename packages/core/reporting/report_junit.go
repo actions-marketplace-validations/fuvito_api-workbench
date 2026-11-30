@@ -159,6 +159,15 @@ func junitSuiteFor(result *scenario.Result) jUnitSuite {
 				Text:    strings.Join(lines, "\n"),
 			}
 		}
+		// added to the text only: the message, which tools group by, stays as it was
+		if e := sr.Explanation; e != nil {
+			switch {
+			case tc.Error != nil:
+				tc.Error.Text += "\n" + e.Line()
+			case tc.Failure != nil:
+				tc.Failure.Text += "\n" + e.Line()
+			}
+		}
 		if note := notComparedNote(sr); note != "" {
 			tc.SystemOut = note
 		}
