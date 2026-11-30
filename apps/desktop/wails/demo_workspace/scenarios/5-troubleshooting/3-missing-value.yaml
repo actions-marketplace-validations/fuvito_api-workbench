@@ -1,0 +1,81 @@
+schemaVersion: "1"
+title: Explanations - a missing value
+description: >
+  Steps here are meant to FAIL. Click each step named "Use ..." to see which earlier step should have supplied the value, and what became of it (CS-HINT-001).
+
+steps:
+  - label: Log in, extracting from the wrong path
+    request:
+      method: POST
+      url: "{{baseUrl}}/auth/login"
+      body:
+        type: json
+        content: '{"username":"admin","password":"secret"}'
+    extractions:
+      - name: sessionToken
+        source: jsonpath
+        path: "$.data.token"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: Use the token - the extraction found nothing
+    request:
+      method: GET
+      url: "{{baseUrl}}/echo?value={{sessionToken}}"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: A disabled lookup
+    disabled: true
+    request:
+      method: GET
+      url: "{{baseUrl}}/users/1"
+    extractions:
+      - name: ownerName
+        source: jsonpath
+        path: "$.name"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: Use the name - its step was skipped
+    request:
+      method: GET
+      url: "{{baseUrl}}/echo?value={{ownerName}}"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: A lookup on a server that is not running
+    request:
+      method: GET
+      url: "http://localhost:1/users/1"
+    extractions:
+      - name: ownerEmail
+        source: jsonpath
+        path: "$.email"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: Use the email - its step got no response
+    request:
+      method: GET
+      url: "{{baseUrl}}/echo?value={{ownerEmail}}"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue

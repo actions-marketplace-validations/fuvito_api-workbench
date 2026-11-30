@@ -24,7 +24,7 @@ Four things come up on every page:
 - **Without a package manager:** download the binary for your system from the [releases page](https://github.com/fuvito/api-workbench/releases/latest). The binaries are not signed: on macOS run `xattr -d com.apple.quarantine ./clrsig` once; on Windows, SmartScreen may ask you to confirm.
 - **Docker:** `docker run --rm -v "$PWD:/work" -w /work ghcr.io/fuvito/api-workbench:latest --version`.
 
-Check that it works. Use version 0.16.1 or later; this guide describes it. In 0.15.0 and earlier, a run that checked nothing could be reported as passed, and so could a scenario run through `clrsig mcp` without its spec check. Releases before 0.14.1 can write secrets from your API into reports, pass a `schema` or coverage check that checked nothing, send a placeholder as a secret, or let an AI agent change data through `clrsig mcp`.
+Check that it works. Use version 0.17.0 or later; this guide describes it. In 0.16.1 and earlier, a scenario run that sent nothing was reported as passed. In 0.15.0 and earlier, a run that checked nothing could be reported as passed, and so could a scenario run through `clrsig mcp` without its spec check. Releases before 0.14.1 can write secrets from your API into reports, pass a `schema` or coverage check that checked nothing, send a placeholder as a secret, or let an AI agent change data through `clrsig mcp`.
 
 <!-- run: exit=0 contains="clrsig version" -->
 ```bash

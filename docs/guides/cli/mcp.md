@@ -66,7 +66,7 @@ Where that file is depends on the agent: see its documentation. Use the full pat
 
 ## Reading the result
 
-The tools return text, the same kind of report the command line prints, which the agent reads. What the agent says about it is its own summary: for a decision, look at the report itself.
+The tools return text, the same kind of report the command line prints, which the agent reads. A scenario that sent nothing says `NOTHING CHECKED`, and failed steps carry the same explanations as [`run`](run.md#reading-the-result). What the agent says about it is its own summary: for a decision, look at the report itself.
 
 ## What to do next
 

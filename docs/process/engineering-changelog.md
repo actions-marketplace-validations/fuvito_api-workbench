@@ -1325,3 +1325,14 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Security:** `CS-HINT-003` repeats only the scheme, `error`, `error_description` and `scope` of `WWW-Authenticate`, limited in length, without the request’s credentials, token-like text or the run’s secrets. A server could still repeat a value that none of these recognises.
 - **Guards:** `scenario/explain_test.go` (speaking and silent cases, echoed credentials), `reporting/explanation_matrix_test.go`.
 - **Not done:** `conform`, GitHub annotations. Not tried in the running app.
+
+### 2026-11-30 — Demo workspace: troubleshooting examples
+
+- `scenarios/5-troubleshooting/` and `requests/9-troubleshooting/` show every `CS-NET` and `CS-HINT` explanation, and a scenario where expected errors stay quiet.
+- The Demo Server’s `/status/{code}` takes `retryAfter`, and its profile 401 sends `WWW-Authenticate`. No new route, so the demo spec is unchanged.
+- **Guard:** `demo_troubleshooting_test.go`. It relies on nothing listening on local port 1.
+
+### 2026-11-30 — Prepared 0.17.0
+
+- Version, release notes, upgrade notes, Action references and screenshots.
+- A review of the guides found them behind the code: `request`, `bundle`, troubleshooting, MCP and CI guides, and the README’s quality signals. Backlog entries still marked “not yet released” now name the release that first held them, taken from the tags.

@@ -1,0 +1,4 @@
+schemaVersion: "1"
+title: Not authenticated (401)
+method: GET
+url: "{{baseUrl}}/auth/profile"

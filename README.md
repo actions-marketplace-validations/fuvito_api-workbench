@@ -58,6 +58,8 @@ One command. No test files to write. The spec is the source of truth.
 
 **Coverage reporting** — see which operations have never been exercised, which have only been tested on the happy path, which error codes have never been triggered, and which secured routes have never been called with credentials. Export as CSV, Markdown, or HTML.
 
+**Failures that say what to check** — for an unreachable server, a rejected sign-in, a request to wait, or a value an earlier step did not supply, you get what was observed and what to check next, with a stable ID and the raw error kept. Fixed rules, no AI.
+
 **CI/CD enforcement** — JUnit output, non-zero exit codes, and a GitHub Action mean the same checks that run on your laptop block the pipeline on main. Add `--format html` for a self-contained report anyone can open from the build artifacts.
 
 ---
@@ -78,16 +80,16 @@ Every time a scenario runs against an OpenAPI spec, Clear Signal maps each reque
 
 ### Quality signals: what have you *not* proven?
 
-A 100% coverage number can still hide a lot. Below the operation table, four collapsible signals point at the gaps that coverage alone misses:
+A 100% coverage number can still hide a lot. Below the operation table, quality signals point at the gaps that coverage alone misses (`clrsig coverage quality` prints the same four):
 
 | Signal | What it tells you |
 |---|---|
-| **Happy-path only** | Only 2xx responses have ever been observed. Nobody has tested what happens when it goes wrong. |
+| **Happy-path only** | Only 2xx responses have ever been observed. Nobody has tested what happens when it goes wrong. The app tags these rows **only 2xx seen**. |
 | **Error responses never triggered** | The spec declares `400`, `404`, `409`… for this operation, but no run has ever produced them. Each missing code is listed. |
 | **Secured — never tested with auth** | The spec says the operation needs credentials, yet every call so far was made without any. |
-| **Never exercised** | No recorded run has reached this operation at all. |
+| **Never exercised** | No recorded run has reached this operation at all. In the app these are the **Not covered** rows of the table. |
 
-![Quality signals — happy-path only, untriggered error codes, and untested auth](docs/images/11-contracts-quality-signals.png)
+![Quality signals — untriggered error codes, rows where only 2xx was seen, and untested auth](docs/images/11-contracts-quality-signals.png)
 
 Each row names the operation and, for error gaps, the exact status codes to go and trigger. It works as a to-do list for your next scenario.
 
@@ -230,7 +232,7 @@ docker run --rm -v "$PWD:/workspace" ghcr.io/fuvito/api-workbench:latest \
 ### GitHub Actions
 
 ```yaml
-- uses: fuvito/api-workbench@v0.16.1
+- uses: fuvito/api-workbench@v0.17.0
   with:
     command: conform
     spec: openapi.yaml

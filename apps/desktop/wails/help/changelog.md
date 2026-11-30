@@ -3,6 +3,18 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.17.0 — 2026-11-30
+
+- Read before upgrading (user guide, Troubleshooting, Upgrading to 0.17.0): JSON and JUnit results of a scenario run can differ
+- Fixes a false pass: a scenario run that sent nothing (no steps, or all disabled or skipped) is now NOTHING CHECKED in every report, bundle run and the app. The exit code stays 0
+- Fixes a false pass in the app: a scenario whose spec cannot be loaded is no longer run
+- Every scenario report says which responses were not compared with the spec. The JSON reports start with reportVersion, clrsigVersion, outcome and counts
+- Failed requests are explained, with what to check and a check ID: network failures now also in scenario steps and in the JSON, HTML, Markdown and JUnit reports; a value an earlier step did not extract; a Retry-After on a 429 or 503; and what a 401 shows about sign-in
+- Fixes the Markdown and HTML Contracts exports saying that all quality signals are clear while operations were not covered
+- Quality gaps count each operation once. The app shows one list of untriggered errors, marked where only 2xx was seen
+- HTTP methods have the same colour on every screen and in the Contracts HTML report: GET is green and POST is blue
+- The Demo Server's workspace has troubleshooting examples that show each explanation
+
 ## 0.16.1 — 2026-11-29
 
 - Fixes a false pass: clrsig run and bundle run now send nothing and exit 2 when a spec they are told to use cannot be loaded. Until now they warned, ran without the spec check and could pass

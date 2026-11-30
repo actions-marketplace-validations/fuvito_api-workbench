@@ -1,0 +1,4 @@
+schemaVersion: "1"
+title: Service unavailable (503)
+method: GET
+url: "{{baseUrl}}/status/503?retryAfter=120"

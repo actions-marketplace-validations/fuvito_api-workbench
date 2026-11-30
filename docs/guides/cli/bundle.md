@@ -77,7 +77,9 @@ clrsig bundle run docs/guides/cli/files/demo-bundle.yaml
 Bundle PASSED  1/1 scenarios passed  (1 steps, 1/1 assertions passed)  1ms
 ```
 
-Exit code **0**: every scenario passed; **1**: at least one failed; **2**: the bundle is invalid or unreadable, `--scenario` matched nothing, or a spec the run names cannot be loaded (nothing is sent; releases up to 0.16.0 warned and could pass). Results read as in [`run`](run.md#reading-the-result), with the same warning about `schema` assertions and status.
+A scenario that **sends nothing** (no steps, or all disabled or skipped) is `NOTHING CHECKED`, not passed: it is counted apart, and a bundle in which no scenario checked anything is `NOTHING CHECKED`. The exit code stays `0`, so **gate a script on `outcome`** in the JSON report. Failed steps are explained as in [`run`](run.md#reading-the-result). Releases up to 0.16.1 reported such a scenario as passed.
+
+Exit code **0**: no scenario failed; **1**: at least one failed; **2**: the bundle is invalid or unreadable, `--scenario` matched nothing, or a spec the run names cannot be loaded (nothing is sent; releases up to 0.16.0 warned and could pass). Results read as in [`run`](run.md#reading-the-result), with the same warning about `schema` assertions and status.
 
 ## `clrsig bundle import`
 

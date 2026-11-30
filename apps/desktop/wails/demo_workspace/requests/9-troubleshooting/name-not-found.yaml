@@ -1,0 +1,4 @@
+schemaVersion: "1"
+title: Server name not found
+method: GET
+url: "http://no-such-host.invalid/health"

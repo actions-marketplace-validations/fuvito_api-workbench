@@ -1,6 +1,6 @@
 # Explaining failed responses
 
-**Status:** In progress (2026-11-29). Phases 1 and 2 accepted and built (`conform` keeps its own wording); phase 3 is decided after the new-user test. Source: notes IDEA-007 (a strong candidate, not approved for implementation).
+**Status:** Done for phases 1 and 2, released in 0.17.0 (2026-11-30). Phases 1 and 2 accepted and built (`conform` keeps its own wording); phase 3 is decided after the new-user test. Source: notes IDEA-007 (a strong candidate, not approved for implementation).
 
 ## 1. Summary
 

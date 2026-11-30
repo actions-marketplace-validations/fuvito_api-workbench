@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.16.1
+**Version:** 0.17.0
 
 ---
 
@@ -986,7 +986,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.16.1
+- uses: fuvito/api-workbench@v0.17.0
   with:
     command: conform
     spec: openapi.yaml
@@ -1167,6 +1167,7 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 | **User Guide** | This guide. |
 | **Format Spec** | The complete file format specification, including the bundle format. **Copy Format Spec** and **Download** put it on your clipboard or save it as a Markdown file. |
 | **Check Conformance** (Activity Rail, shield icon) | Spec Conformance Testing without a terminal: choose a spec, a base URL (it starts as the spec's first server) and an environment, then **Run conformance check**. Every operation is called once and its response is checked against the spec. The Summary panel on the right holds **Export report** and the four totals (Covered, Not covered, Passing, Failing). An operation whose request still has a `{{placeholder}}` with no value is not sent: it shows as **NOT SENT**, is counted under Not covered, never as Passing, the headline says "N could not be checked", and a **Missing values** box lists every name once with a button that adds them to *Variable overrides*. The report lists the operations that break the spec first, each with what the spec expected, what the server sent, why that fails and a suggested fix (the validator's own message is under *Technical detail*), then the passing operations, then those that were not run. By default only read requests (GET, HEAD) are sent; tick **Also send write requests** to include POST, PUT, PATCH and DELETE, and the page tells you how many writes that is first. The spec and the environment must be files inside the open workspace (the page lists only those; to use another spec, copy it into the workspace, for example into `specs/`). A base URL that is not on your computer needs an explicit confirmation. While it runs, a progress bar shows how many operations are done and which one is current. Under **Options** you can limit the run to tags or path prefixes, set the request timeout, override environment variables for this run (one `name=value` per line, never saved, not part of Get CLI command), add negative probes (malformed or unauthorized requests the server should refuse; the page lists any it accepted), stop after the first failure, and add the run to Contracts coverage (only offered when no tag or path filter is set, so a partial run cannot skew the totals). **Export report** saves the latest result as HTML, JUnit XML, JSON or Markdown, made by the same code as `clrsig conform`. **Get CLI command** opens the CLI Command Builder with this page's choices already filled in (spec, base URL, environment, filters, probes, timeout, and `--read-only` unless you ticked writes), so the command it shows does what the page just did. **Baseline** (Options): choose a baseline file in the workspace and the violations recorded in it are accepted, only new ones fail the run, and the result shows how many are known, new and fixed against it; after a run, **Record as baseline** saves its violations (version 2, replacing a file only after you confirm; not available while tags or path prefixes limit the run, as with `--write-baseline`). A baseline from clrsig 0.8.9 or earlier still works and is flagged as old. |
+| **Troubleshooting examples** | In the Demo Server’s workspace, `scenarios/5-troubleshooting/` and `requests/9-troubleshooting/` fail on purpose to show each explanation of a failed request. For a timeout on the request screen, use `6-misc/Timeout Request`. |
 | **Dev Servers** (Help menu) | **Demo Server** is a well-behaved sample API; its temporary workspace includes its spec as `specs/openapi.yaml` (which its scenarios use too, so scenario runs and conformance runs share one Contracts card) and an environment that supplies every value the spec needs, so **Check Conformance** can choose that spec and run (reads only, all of which pass). **Conformance Server** is a deliberately imperfect one for trying Spec Conformance Testing: its spec (`View API Spec`) is correct, but six operations break it, one for each kind of problem the check finds: `GET /products/{id}` returns `price` as a string, `GET /categories` omits the required `name`, `GET /orders` returns `id` as a string, `GET /widgets` is served as `text/plain` although the spec says JSON, `GET /inventory` never sends the required `X-Total-Count` header, and `GET /status` answers `503`, which the spec does not declare. Download `/openapi.yaml` and `/environment.yaml` from the server's address (shown in the status bar) and run `clrsig conform openapi.yaml --env environment.yaml --base-url http://localhost:PORT`: exactly those six fail. The environment sets `id` and `name`, which the generated requests use as placeholders. For the desktop, choose **Help → Dev Servers → Start Conformance Server**: like the Demo Server, it starts the server and opens a temporary workspace with the spec and a `local` environment, with a sample scenario and requests, so **Check Conformance** and the Scenarios panel work at once (stopping the server removes that workspace and reopens your previous one; stop the Demo Server first, since only one temporary workspace can be open). Both temporary workspaces hold a `clrsig.yaml` (spec, environment, the server's port, read-only), so in that folder `clrsig conform` and `clrsig run` need no arguments; the Demo Server's `run` covers its full-coverage scenarios, which pass. If a server's usual port is taken, **Settings → Dev servers** lets you set a fixed port for each (0 picks a free one automatically); a fixed port that is already in use stops the server and says so. To see the app wait, open **6-misc** in the Demo Server’s workspace: **Slow Request** is answered after 2 seconds, and **Timeout Request** gives up after 3 seconds of a 5 second wait, so it fails on purpose. |
 | **Example Scenario** | A complete, runnable scenario that uses every feature of the format, with its environment and a reusable request. It runs against the built-in Demo Server. **Copy scenario** and **Download** give you just the scenario YAML. |
 | **AI Prompt** | Instructions for an AI assistant that turns an OpenAPI or Swagger document into a ready-to-import bundle. **Copy AI Prompt** and **Download** give you the complete prompt (instructions + format spec + example scenario). |
@@ -1223,13 +1224,24 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 
 ## 16. Troubleshooting
 
+### Upgrading to 0.17.0
+
+No file format version changed, and no exit code changed.
+
+| If | Now | What to do |
+|---|---|---|
+| A CI step reads the **JUnit** report of `run` or `bundle run`, and a scenario sends nothing | The report has a case `nothing checked` with an **error**, although the command still exits `0`. A pipeline that fails on JUnit errors now fails | Enable a step, or remove the scenario from the run |
+| A script reads the **JSON** report of `run` or `bundle run` | `passed` is `false` when nothing was checked. New fields: `reportVersion`, `clrsigVersion`, `outcome`, `counts`, and per step `spec` and `explanation`. With several scenarios, those that checked nothing are not counted as passed | Gate on `outcome` (`passed`, `failed`, `nothing-checked`) |
+| You use the **desktop app** with a scenario whose spec cannot be loaded | It is not run | Fix the `specFile:`, or remove it |
+| A script reads the text of **`coverage quality`** | The closing line counts operations with gaps, each once | Prefer `--format json`, whose fields did not change |
+
 ### Upgrading to 0.16.1
 
 These fix false passes, so runs that passed can now fail.
 
 **The command line:** `clrsig run` and `clrsig bundle run` now stop, **before sending anything**, with exit code `2` when a spec they are told to use cannot be loaded (`--spec` or `specFile:`; a missing file, an address that does not answer, or a document that does not parse, such as a spec split across files). Until now they printed a warning, ran without the check and could pass. Fix the path or the spec, or remove it if you do not want responses checked. In 0.16.1 the desktop app still ran such a scenario and showed the spec error beside the result; later releases do not run it.
 
-**The GitHub Action** (`fuvito/api-workbench@v0.16.1`). You get its fix only by moving to that tag.
+**The GitHub Action.** You get its fix only by moving to the `v0.16.1` tag or a later one.
 
 | If your step | Now | What to do |
 |---|---|---|

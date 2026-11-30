@@ -22,7 +22,7 @@ clrsig conform examples/server/openapi.yaml --env examples/environments/demo-con
 
 ## The server could not be reached
 
-For the first four network errors below, `clrsig request` and the text report of `run` also say what happened and what to check, under the error. **A timeout does not mean nothing happened:** the server may have received the request and acted on it, so check before sending a change again.
+For the first four network errors below, `clrsig request` and the reports of `run` and `bundle run` (not GitHub annotations) also say what happened and what to check, under the error, with an ID from `CS-NET-001` to `CS-NET-004`. [`conform`](conform.md) has its own advice. A failed scenario step is also explained for a missing value, a `401` and a `Retry-After` (see [`run`](run.md#reading-the-result)). **A timeout does not mean nothing happened:** the server may have received the request and acted on it, so check before sending a change again.
 
 | Message | Why | What to do |
 |---|---|---|

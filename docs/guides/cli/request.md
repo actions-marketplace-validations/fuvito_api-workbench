@@ -66,7 +66,7 @@ clrsig request examples/requests/list-users.yaml --env examples/environments/loc
 clrsig request examples/requests/health-check.yaml --env examples/environments/local.yaml --format json
 ```
 
-The JSON has `method`, `url`, `statusCode`, `status`, `durationMs`, `sizeBytes`, `headers`, `body` (as text) and `error`. To fail a script on a status, test `statusCode` yourself, or write a [scenario](run.md) with a `status` assertion.
+The JSON has `method`, `url`, `statusCode`, `status`, `durationMs`, `sizeBytes`, `headers`, `body` (as text) and `error`, and `explanation` when there is one. To fail a script on a status, test `statusCode` yourself, or write a [scenario](run.md) with a `status` assertion.
 
 ### 4. A value is missing
 
@@ -99,7 +99,8 @@ clrsig request docs/guides/cli/files/unreachable-request.yaml
 | `not sent: no value for {{…}}` | Give `--env`, with every name the message lists. |
 | `401` or `403` | Check the token in the environment and the request's `auth`. |
 | `context deadline exceeded` | The server is slow or stuck; try a larger `--timeout`. It may still have acted on the request: check before sending a change again. |
-| A network error followed by `What to check:` | Follow the list. With `-f json` it is in `explanation` (`kind`, `what`, `check`). |
+| A network error followed by `What to check:` | Follow the list. With `-f json` it is in `explanation` (`id`, `kind`, `what`, `check`). IDs `CS-NET-001` to `CS-NET-004`. |
+| `What to check:` under a `401`, or under a `429` or `503` with a `Retry-After` header | The same, for an answer that did arrive: what the `401` shows about sign-in (`CS-HINT-003`), or how long the server asks to wait (`CS-HINT-002`). It states what was seen, not the cause. The exit code is still `0`. |
 | The answer is what you expect | Turn it into a [scenario](run.md) step with assertions. |
 
 ## Common mistakes and limits
