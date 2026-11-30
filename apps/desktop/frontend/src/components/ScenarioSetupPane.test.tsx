@@ -94,9 +94,8 @@ describe('ScenarioSetupPane', () => {
       expect(screen.queryByDisplayValue('about it')).not.toBeInTheDocument()
     })
 
-    it('shows the spec warning and the setup error', () => {
-      setup({ result: { ...result, specError: 'cannot fetch spec', error: 'unknown function' }, tab: 'result' })
-      expect(screen.getByText('cannot fetch spec')).toBeInTheDocument()
+    it('shows the setup error', () => {
+      setup({ result: { ...result, error: 'unknown function' }, tab: 'result' })
       expect(screen.getByRole('alert')).toHaveTextContent('unknown function')
     })
 

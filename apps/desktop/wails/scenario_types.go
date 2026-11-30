@@ -139,7 +139,6 @@ type ScenarioResultIO struct {
 	DurationMs          int64                  `json:"durationMs"`
 	Steps               []StepResultIO         `json:"steps"`
 	Error               string                 `json:"error,omitempty"`
-	SpecError           string                 `json:"specError,omitempty"`
 	Coverage            *CoverageIO            `json:"coverage,omitempty"`
 	AccumulatedCoverage *AccumulatedCoverageIO `json:"accumulatedCoverage,omitempty"`
 	// Seed is set when the run used random values; run the CLI with --seed to replay them.

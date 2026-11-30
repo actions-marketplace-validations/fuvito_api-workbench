@@ -312,7 +312,7 @@ func TestRunScenario_EndToEnd(t *testing.T) {
 	if st.StatusCode != 200 || st.ResponseBody != "pong" || st.Extracted["code"] != "200" || len(st.Assertions) != 1 || len(st.ResponseHeaders) == 0 {
 		t.Errorf("step: %+v", st)
 	}
-	if res.Coverage != nil || res.SpecError != "" {
+	if res.Coverage != nil || res.Error != "" {
 		t.Error("no spec bound → no coverage")
 	}
 
@@ -411,7 +411,7 @@ func TestRunScenario_SpecCoverageAccumulates(t *testing.T) {
 	path := writeFile(t, filepath.Join(dir, "cov.yaml"), strings.Replace(pingScenario(srv.URL, ""), "title: Ping flow", "title: Ping flow\nspecFile: spec.yaml", 1))
 
 	first := ss.RunScenario(path, "", 0)
-	if first.Error != "" || first.SpecError != "" || first.Coverage == nil {
+	if first.Error != "" || first.Coverage == nil {
 		t.Fatalf("run: %+v", first)
 	}
 	if first.Coverage.Covered != 1 || first.Coverage.Total != 2 || first.Coverage.Exercised[0] != "GET /ping" || first.Coverage.Missed[0] != "GET /other" {
@@ -443,13 +443,13 @@ func TestRunScenario_SpecCoverageAccumulates(t *testing.T) {
 	}
 
 	badSpec := writeFile(t, filepath.Join(dir, "bad.yaml"), strings.Replace(pingScenario(srv.URL, ""), "title: Ping flow", "title: Bad\nspecFile: missing-spec.yaml", 1))
-	if r := ss.RunScenario(badSpec, "", 0); r.SpecError == "" || r.Error != "" || r.Coverage != nil {
-		t.Errorf("a missing spec is reported but does not block the run: %+v", r)
+	if r := ss.RunScenario(badSpec, "", 0); !strings.Contains(r.Error, "nothing was sent") || !strings.Contains(r.Error, "missing-spec.yaml") || r.Passed || len(r.Steps) != 0 {
+		t.Errorf("a missing spec must stop the run: %+v", r)
 	}
 	writeFile(t, filepath.Join(dir, "junk-spec.yaml"), "openapi: [")
 	junk := writeFile(t, filepath.Join(dir, "junk.yaml"), strings.Replace(pingScenario(srv.URL, ""), "title: Ping flow", "title: Junk\nspecFile: junk-spec.yaml", 1))
-	if r := ss.RunScenario(junk, "", 0); r.SpecError == "" {
-		t.Error("an unparsable spec is reported")
+	if r := ss.RunScenario(junk, "", 0); !strings.Contains(r.Error, "junk-spec.yaml") || r.Passed || len(r.Steps) != 0 {
+		t.Errorf("an unparsable spec must stop the run: %+v", r)
 	}
 }
 

@@ -426,7 +426,7 @@ export function ScenarioViewer({
 
   const noSteps = (visualDetail?.steps.length ?? 0) === 0
   const coverage = accumulatedCoverage ?? result?.coverage
-  const setupAlert: 'error' | 'warning' | null = result?.error ? 'error' : result?.specError ? 'warning' : null
+  const setupAlert = result?.error ? 'error' as const : null
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden">

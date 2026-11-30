@@ -1,0 +1,57 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestScenarioRunSendsNothingWhenItsSpecCannotBeUsed(t *testing.T) {
+	ss, ws := newSS(t)
+	hits := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { hits++ }))
+	defer srv.Close()
+	path := writeFile(t, filepath.Join(ws.workspacePath, "scenarios", "typo.yaml"),
+		strings.Replace(pingScenario(srv.URL, ""), "title: Ping flow", "title: Typo\nspecFile: ../specs/not-there.yaml", 1))
+
+	for _, from := range []int{0, 1} {
+		r := ss.RunScenario(path, "", from)
+		if r.Passed || !strings.Contains(r.Error, "nothing was sent") || r.Title != "Typo" {
+			t.Errorf("from step %d: %+v", from, r)
+		}
+	}
+	if hits != 0 {
+		t.Errorf("no request may be sent, the server got %d", hits)
+	}
+}
+
+// Without this, an export would leave the refused scenario out, or show its last passing run.
+func TestExportShowsARefusedRunAsFailed(t *testing.T) {
+	ss, ws := newSS(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	path := writeFile(t, filepath.Join(ws.workspacePath, "scenarios", "s.yaml"), pingScenario(srv.URL, ""))
+	if r := ss.RunScenario(path, "", 0); !r.Passed {
+		t.Fatalf("the first run should pass: %+v", r)
+	}
+	writeFile(t, path, strings.Replace(pingScenario(srv.URL, ""), "title: Ping flow", "title: Ping flow\nspecFile: gone.yaml", 1))
+	if r := ss.RunScenario(path, "", 0); r.Passed {
+		t.Fatalf("the second run must be refused: %+v", r)
+	}
+	for format, passed := range map[string]string{"text": "PASSED", "json": `"passed": true`, "junit": `failures="0" errors="0"`, "html": ">PASSED<", "markdown": "**PASSED**"} {
+		out := ss.ExportRunReport(format, []string{path})
+		if out.Error != "" || !strings.Contains(out.Content, "nothing was sent") || strings.Contains(out.Content, passed) {
+			t.Errorf("%s: error %q, want a failure with its reason:\n%s", format, out.Error, out.Content)
+		}
+	}
+
+	writeFile(t, path, "steps: [")
+	if r := ss.RunScenario(path, "", 0); r.Error == "" {
+		t.Fatal("a broken file should not run")
+	}
+	if out := ss.ExportRunReport("text", []string{path}); out.Error == "" {
+		t.Errorf("nothing ran, so there is nothing to export: %s", out.Content)
+	}
+}

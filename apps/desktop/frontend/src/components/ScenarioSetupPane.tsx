@@ -70,11 +70,6 @@ export function ScenarioSetupPane({
           </>
         ) : (
           <>
-            {result?.specError && (
-              <div className="px-4 py-2 text-xs text-amber-400 bg-amber-500/10 border-b border-amber-500/20">
-                <span className="font-semibold">specFile warning: </span>{result.specError}
-              </div>
-            )}
             {result && <ScenarioRunInfo result={result} />}
             {result && <SpecConformance steps={result.steps} specFile={detail.specFile} />}
             <CoverageBanner
@@ -82,7 +77,7 @@ export function ScenarioSetupPane({
               accumulated={accumulatedCoverage ?? undefined}
               onReset={onResetCoverage}
             />
-            {!result?.specError && !result?.error && !result?.seed && !(result?.variables ?? []).length && !hasCoverage && !result?.steps.some(s => s.specState) && (
+            {!result?.error && !result?.seed && !(result?.variables ?? []).length && !hasCoverage && !result?.steps.some(s => s.specState) && (
               <p className="px-4 py-3 text-xs text-[var(--color-muted-foreground)]">Nothing was generated or reported for this run.</p>
             )}
           </>

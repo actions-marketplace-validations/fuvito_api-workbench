@@ -538,18 +538,6 @@ describe('ScenarioViewer — running', () => {
     await waitFor(() => expect(within(list()).getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true'))
   })
 
-  it('shows spec warnings from the result', async () => {
-    b.runScenario.mockResolvedValue(resultOf([{ passed: true }], { specError: 'cannot fetch spec' }))
-    mount()
-    await loaded()
-    fireEvent.click(screen.getByRole('button', { name: /^Run/ }))
-    expect(await screen.findByRole('img', { name: 'Setup warning' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Setup' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'result' }))
-    expect(screen.getByText('cannot fetch spec')).toBeInTheDocument()
-    expect(screen.getByText('specFile warning:')).toBeInTheDocument()
-  })
-
   it('shows a setup error under the header and opens its details in Setup', async () => {
     b.runScenario.mockResolvedValue(resultOf([], { passed: false, error: 'variable "x" is bad' }))
     mount()

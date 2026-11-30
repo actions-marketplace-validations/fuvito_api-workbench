@@ -303,6 +303,8 @@ A **scenario** is a YAML or JSON file that runs a sequence of HTTP requests in o
 
 Scenarios are the primary tool for **Spec Conformance Testing**: proving that your API honours its OpenAPI specification end-to-end, in a repeatable, automatable way.
 
+**A spec that cannot be loaded stops the run.** When a scenario names a `specFile:` that is missing, cannot be reached or does not parse, the app sends nothing and says so under the header (**Scenario could not start**), as `clrsig run` does. **Run All** counts it as failed, shows the reason, and an exported report holds it as a failure. Releases up to 0.16.1 ran it without the check, with a separate warning, and could show it as passed.
+
 ### Scenario file format
 
 ```yaml
@@ -1217,7 +1219,7 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 
 These fix false passes, so runs that passed can now fail.
 
-**The command line:** `clrsig run` and `clrsig bundle run` now stop, **before sending anything**, with exit code `2` when a spec they are told to use cannot be loaded (`--spec` or `specFile:`; a missing file, an address that does not answer, or a document that does not parse, such as a spec split across files). Until now they printed a warning, ran without the check and could pass. Fix the path or the spec, or remove it if you do not want responses checked. The desktop app still runs such a scenario and shows the spec error beside the result.
+**The command line:** `clrsig run` and `clrsig bundle run` now stop, **before sending anything**, with exit code `2` when a spec they are told to use cannot be loaded (`--spec` or `specFile:`; a missing file, an address that does not answer, or a document that does not parse, such as a spec split across files). Until now they printed a warning, ran without the check and could pass. Fix the path or the spec, or remove it if you do not want responses checked. In 0.16.1 the desktop app still ran such a scenario and showed the spec error beside the result; later releases do not run it.
 
 **The GitHub Action** (`fuvito/api-workbench@v0.16.1`). You get its fix only by moving to that tag.
 

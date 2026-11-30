@@ -119,6 +119,8 @@ func (s *ScenarioService) RunFolder(folderPath string) []FolderRunItemIO {
 // envPath overrides the workspace active environment; pass "" to use the active env.
 // fromStep is the 0-based index of the first step to execute; pass 0 to run all steps.
 func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) ScenarioResultIO {
+	// An export must never show an earlier result for a run that did not happen.
+	s.forgetRun(path)
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return ScenarioResultIO{Error: fmt.Sprintf("read file: %v", err)}
@@ -159,20 +161,20 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 	exec := buildExecutorWithCookies(s.settings)
 
 	// Load the OpenAPI spec now (before creating the runner) so that
-	// type:schema assertions with an operationId value can resolve against it.
+	// type:schema assertions with an operationId value can resolve against it. A spec that cannot
+	// be used stops the run before anything is sent, as clrsig run does: a pass must not come from
+	// a check that did not happen.
 	var loadedSpec *openapi.Spec
-	var specLoadErr string
 	if sc.SpecFile != "" {
 		specData, specExt, err := loadSpecBytes(sc.SpecFile, filepath.Dir(path))
+		if err == nil {
+			loadedSpec, err = openapi.ParseBytes(specData, specExt)
+		}
 		if err != nil {
-			specLoadErr = fmt.Sprintf("specFile %q: %v", sc.SpecFile, err)
-		} else {
-			spec, err := openapi.ParseBytes(specData, specExt)
-			if err != nil {
-				specLoadErr = fmt.Sprintf("specFile %q: %v", sc.SpecFile, err)
-			} else {
-				loadedSpec = spec
-			}
+			msg := fmt.Sprintf("nothing was sent, because responses could not be checked against the spec: specFile %q: %v. Fix the spec file in Setup, or remove it to run without the check", sc.SpecFile, err)
+			// Remembered as failed, so that an exported report holds this scenario and says why.
+			s.rememberRun(path, &scenario.Result{Scenario: sc, SetupError: msg})
+			return ScenarioResultIO{Title: sc.Title, Error: redact.Credentials(msg)}
 		}
 	}
 
@@ -212,7 +214,6 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		Title:      result.Scenario.Title,
 		Passed:     result.Passed,
 		DurationMs: result.Duration.Milliseconds(),
-		SpecError:  specLoadErr,
 		Error:      redact.Credentials(result.SetupError),
 	}
 	if result.UsedRandomness {
@@ -437,6 +438,12 @@ func (s *ScenarioService) GetScenarioRunHistory(limit int) []ScenarioRunEntryIO 
 		}
 	}
 	return out
+}
+
+func (s *ScenarioService) forgetRun(path string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.runs, path)
 }
 
 func (s *ScenarioService) rememberRun(path string, r *scenario.Result) {

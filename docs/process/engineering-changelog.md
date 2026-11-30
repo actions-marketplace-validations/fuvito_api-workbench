@@ -1285,3 +1285,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - The new refusal found a sandbox bundle that named a spec that did not exist, so its responses had never been compared.
 - The sandbox pins v0.16.1 (`8fbf6a8`): all expectation files passed with the released binary; its CI and Action smoke test passed.
 - **Not done:** no workflow test runs the released Action with `command: run` and a `spec` input; the app changes since 0.15.0 were not confirmed by hand.
+
+### 2026-11-29 — B-180: the app does not run a scenario whose spec cannot be loaded
+
+- Owner decision, matching `run` and MCP. The result carries the reason in `error`; `specError` and the amber warning are removed.
+- **Found on the way:** exports use the last remembered result per scenario, so a run that did not happen could be left out or replaced by an earlier pass. A run now forgets the old result first, and a refused run is remembered as failed. This also covers a file that no longer parses.
+- Run All rows now show why a scenario could not start.
+- **Behaviour change, for the release notes:** a scenario with a broken `specFile` no longer runs in the app.
+- **Guards:** `wails/scenario_unusable_spec_test.go`. **Not done:** not tried by hand in the app.
