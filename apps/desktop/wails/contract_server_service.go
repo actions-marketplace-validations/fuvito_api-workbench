@@ -119,7 +119,7 @@ func (c *ContractServerService) Stop() {
 
 // writeContractWorkspace copies the embedded workspace to dir, with the server's port in it.
 func writeContractWorkspace(dir string, port int) error {
-	return fs.WalkDir(contractWorkspaceFS, "contract_workspace", func(path string, entry fs.DirEntry, err error) error {
+	err := fs.WalkDir(contractWorkspaceFS, "contract_workspace", func(path string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -133,4 +133,10 @@ func writeContractWorkspace(dir string, port int) error {
 		}
 		return os.WriteFile(target, []byte(strings.ReplaceAll(string(data), "CONTRACT_PORT", strconv.Itoa(port))), 0o644)
 	})
+	if err != nil {
+		return err
+	}
+	// written here, not kept in contract_workspace: in the repository it would keep the environment
+	// files themselves out of Git
+	return os.WriteFile(filepath.Join(dir, "environments", ".gitignore"), []byte("*\n"), 0o644)
 }

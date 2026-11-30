@@ -4,6 +4,7 @@ import (
 	"context"
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -155,6 +156,27 @@ func TestContractServerCurrencyAssertionCatchesTheUnnoticedChange(t *testing.T) 
 		}
 		if got := scenario.New(buildExecutor(nil)).Run(context.Background(), sc, env).Passed; got != want {
 			t.Errorf("%s: passed %v", release, got)
+		}
+	}
+}
+
+// A file that is embedded here and not committed is missing from every release, and the tests on the
+// machine that has it still pass.
+func TestEmbeddedSampleWorkspacesAreInGit(t *testing.T) {
+	for _, root := range []string{"demo_workspace", "contract_workspace"} {
+		out, err := exec.Command("git", "ls-files", "--", root).Output()
+		if err != nil {
+			t.Skip("git is not available")
+		}
+		tracked := strings.Fields(string(out))
+		err = filepath.WalkDir(root, func(path string, e fs.DirEntry, err error) error {
+			if err == nil && !e.IsDir() && !slices.Contains(tracked, filepath.ToSlash(path)) {
+				t.Errorf("%s is not committed (is it ignored?)", filepath.ToSlash(path))
+			}
+			return err
+		})
+		if err != nil {
+			t.Fatal(err)
 		}
 	}
 }

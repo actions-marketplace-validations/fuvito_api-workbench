@@ -1391,3 +1391,4 @@ Reorganised only; no behaviour change intended. One commit per file.
 ### 2026-11-30 — Prepared 0.19.0
 
 - Version, release and upgrade notes, Action references and screenshots. Not tagged until the owner has checked the app.
+- **Found by CI, before the tag:** a `.gitignore` of `*` inside the embedded workspace kept its environment files out of Git, and local tests passed with the files on disk. It is now written when the workspace is created. Guard: `TestEmbeddedSampleWorkspacesAreInGit`.

@@ -1,0 +1,11 @@
+# The release you built against: every scenario passes.
+schemaVersion: "1"
+name: before
+variables:
+  - name: baseUrl
+    value: "http://localhost:CONTRACT_PORT/before"
+  - name: shopUser
+    value: "shop"
+  - name: shopPassword
+    value: "shop"
+    secret: true

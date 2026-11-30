@@ -1,0 +1,11 @@
+# The later release: run the same scenarios and see what no longer holds.
+schemaVersion: "1"
+name: after
+variables:
+  - name: baseUrl
+    value: "http://localhost:CONTRACT_PORT/after"
+  - name: shopUser
+    value: "shop"
+  - name: shopPassword
+    value: "shop"
+    secret: true
