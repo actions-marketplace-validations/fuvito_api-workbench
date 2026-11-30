@@ -1249,3 +1249,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - The demo workspace gains **6-misc → Timeout Request** (`/slow?delay=5000`, `timeout: 3s`). The 2 second **Slow Request** already existed. No server or spec change.
 - **Effect:** running the whole `6-misc` folder now has one failure, on purpose. The project file’s scenarios are unaffected.
 - **Guards:** `wails/demo_timeout_request_test.go`. Not tried by hand in the app.
+
+### 2026-11-29 — Released 0.16.0
+
+- Tagged `0654d7d` after CI passed on it. The sandbox had passed in GitHub Actions against `14e3cee`; the release commit changed no Go code.
+- All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. With the downloaded Windows binary, the nothing-checked reports, the MCP missing-spec error and the refused-connection explanation behaved as the notes say. The release page starts with the upgrade notes.
+- The sandbox pins v0.16.0 (`9ce15e5`): all expectation files passed locally with the released binary; its CI and the Action smoke test passed.
+- **Found after release:** the Action ignores `spec` with `run`, and `max-response-time-for` does not work (B-176, B-177). Both predate this release; the smoke tests do not cover them.
+- **Not done:** the app changes were not confirmed by hand before the release. The sandbox has no expectations yet for what 0.16.0 changed.
