@@ -1,3 +1,4 @@
+import { skippedText } from '@/lib/skippedText'
 import { useState, useEffect, useCallback } from 'react'
 import { CheckCircle2, XCircle, MinusCircle, ChevronDown, ChevronRight, RefreshCw, ScrollText, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -71,7 +72,7 @@ function FullStepRow({ step, index }: { step: StepResult; index: number }) {
       {/* Skipped */}
       {step.skipped && (
         <p className="text-[10px] text-[var(--color-muted-foreground)] italic pb-1.5 pl-7">
-          Skipped — previous step failed.
+          {skippedText(step.skipReason)}
         </p>
       )}
 

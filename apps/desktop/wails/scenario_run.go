@@ -238,6 +238,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 			Label:       sr.Label,
 			Passed:      sr.Passed,
 			Skipped:     sr.Skipped,
+			SkipReason:  redact.Credentials(sr.SkipReason),
 			Error:       redact.Credentials(sr.Error),
 			Explanation: toExplanationIO(sr.Explanation),
 			Extracted:   sr.Extracted,

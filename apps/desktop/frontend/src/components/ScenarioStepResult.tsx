@@ -1,3 +1,4 @@
+import { skippedText } from '@/lib/skippedText'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Play, CheckCircle2, XCircle, ChevronDown, ChevronRight, Copy, EyeOff } from 'lucide-react'
@@ -212,7 +213,7 @@ export function StepDetailPanel({ step, result, onRunFrom }: { step: StepDetail;
         >
           {result.explanation && <div className="mb-2"><FailureExplanation explanation={result.explanation} /></div>}
           {result.error && <p className="text-red-400 text-xs font-mono break-all mb-2">{result.error}</p>}
-          {result.skipped && <p className="text-xs text-[var(--color-muted-foreground)]">Skipped — previous step failed.</p>}
+          {result.skipped && <p className="text-xs text-[var(--color-muted-foreground)]">{skippedText(result.skipReason)}</p>}
           <div className="flex flex-col gap-1.5">
             {(result.assertions ?? []).map((ar, i) => {
               const def = step.assertions?.[i]

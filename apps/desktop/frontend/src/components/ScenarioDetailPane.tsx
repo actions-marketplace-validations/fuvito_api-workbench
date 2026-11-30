@@ -1,3 +1,4 @@
+import { skippedText } from '@/lib/skippedText'
 import { useState } from 'react'
 import { Plus, Play, CheckCircle2, XCircle, MinusCircle, ChevronDown, ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -100,7 +101,7 @@ function StepResultStrip({ result, onRunFrom, running }: {
             <p className="text-red-400 font-mono break-all">{result.error}</p>
           )}
           {result.skipped && (
-            <p className="text-[var(--color-muted-foreground)]">Skipped — previous step failed.</p>
+            <p className="text-[var(--color-muted-foreground)]">{skippedText(result.skipReason)}</p>
           )}
           {failedAssertions.length > 0 && failedAssertions.map((a, i) => (
             <div key={i} className="flex items-start gap-1.5">

@@ -174,8 +174,13 @@ describe('StepDetailPanel — response and result', () => {
     const { unmount } = render(<StepDetailPanel step={step()} result={res({ passed: false, error: 'timeout' })} />)
     expect(screen.getByText('timeout')).toBeInTheDocument()
     unmount()
+    const disabled = render(<StepDetailPanel step={step()} result={res({ passed: false, skipped: true, skipReason: 'the step is disabled' })} />)
+    expect(screen.getByText('Skipped: the step is disabled.')).toBeInTheDocument()
+    expect(screen.queryByText(/previous step failed/i)).not.toBeInTheDocument()
+    disabled.unmount()
+    // without a reason the app does not make one up
     render(<StepDetailPanel step={step()} result={res({ passed: false, skipped: true })} />)
-    expect(screen.getByText('Skipped — previous step failed.')).toBeInTheDocument()
+    expect(screen.getByText('Skipped.')).toBeInTheDocument()
   })
 
   it('labels assertion results from the step definition and explains failures', () => {

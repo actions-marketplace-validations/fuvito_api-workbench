@@ -101,6 +101,7 @@ type StepResultIO struct {
 	Label           string              `json:"label"`
 	Passed          bool                `json:"passed"`
 	Skipped         bool                `json:"skipped"`
+	SkipReason      string              `json:"skipReason,omitempty"`
 	StatusCode      int                 `json:"statusCode"`
 	DurationMs      int64               `json:"durationMs"`
 	Error           string              `json:"error,omitempty"`

@@ -1399,3 +1399,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - All release and post-release smoke jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. The downloaded Windows binary reports v0.19.0 and refuses a missing spec file in `validate`.
 - The sandbox pins v0.19.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed.
 - The website moved to v0.19.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary against the sandbox in Docker.
+
+### 2026-11-30 — Vulnerability scan (B-099), dependency alerts, skip reasons (B-187)
+
+- `govulncheck` v1.10.0 runs on the four Go modules (`vuln.yml`): push, pull request, weekly. A new tool outside the locked list, approved by the owner. It uses the newest Go 1.26 patch.
+- First results: with the Go 1.26.1 on the maintainer’s machine, many standard library findings; with 1.26.11, none. The published 0.19.0 programs were built with 1.26.11; the Windows CLI, Linux CLI and Windows desktop binaries scan clean. A local build made with 1.26.1, such as the test build before 0.19.0, is not.
+- **Not covered:** the Docker image’s Alpine packages, and development JavaScript dependencies.
+- Dependabot alerts are on for four repositories (alerts only; no automatic pull requests).
+- The app shows why a step was skipped instead of always “previous step failed”. Not tried by hand in the app.

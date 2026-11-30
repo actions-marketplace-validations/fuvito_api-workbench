@@ -187,14 +187,14 @@ describe('ScenarioRunLog', () => {
           ],
           extracted: { token: 'abc123' },
         }),
-        step({ label: 'Later', skipped: true, passed: false, statusCode: 0, durationMs: 0 }),
+        step({ label: 'Later', skipped: true, skipReason: 'the run started at a later step', passed: false, statusCode: 0, durationMs: 0 }),
       ]))
       await expand()
       expect(await screen.findByText('connection refused')).toBeInTheDocument()
       expect(screen.getByText('status eq 200')).toBeInTheDocument()
       expect(screen.getByText('$.id missing').className).toContain('text-red-300')
       expect(screen.getByText('→ token:')).toBeInTheDocument()
-      expect(screen.getByText('Skipped — previous step failed.')).toBeInTheDocument()
+      expect(screen.getByText('Skipped: the run started at a later step.')).toBeInTheDocument()
     })
 
     it('copies an extracted variable to the clipboard', async () => {

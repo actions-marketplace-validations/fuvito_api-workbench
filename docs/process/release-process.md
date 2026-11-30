@@ -88,6 +88,7 @@ git push origin main
 Wait for CI to go green on `main` before tagging, and tag **the commit CI tested**: after a push, bots commit to `main` (the demo GIF workflow and, after a release, the tap bump), so run `git fetch` and tag the SHA whose CI run is green (`git tag v0.x.0 <sha>`), not whatever is at the top. If a push is rejected because a bot got there first, `git pull --rebase` and push again.
 
 - [ ] CI is green on `main`
+- [ ] The *Vulnerability scan* workflow is green on the same commit
 
 ---
 

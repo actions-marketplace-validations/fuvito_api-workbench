@@ -129,7 +129,7 @@ The one living list of work that is not done yet. It is edited in place: tick an
 | ☐ | B-096 | **Turn on GitHub Discussions** and add a contact link to the issue template config (a repository setting). | S | Decision | Left from B-032 |
 | ☑ | B-097 | **Searchable "What We Check" table** in the app, from the check data. **Done 2026-11-26** (released in 0.15.0): [design](../enhancements/2026-11-26-searchable-what-we-check.md). | M | None | Left from B-049 |
 | ☑ | B-098 | **Pull-request annotations for `diff` and `bundle run`.** **Done 2026-11-26** (released in 0.15.0): `--format github` on `diff` and `bundle run`. | S–M | None | Left from B-087 |
-| ☐ | B-099 | **Vulnerability scan in CI.** A scanner is outside the locked tool list. | S | Decision | Left from B-090 |
+| ☑ | B-099 | **Vulnerability scan in CI.** A scanner is outside the locked tool list. **Done 2026-11-30** (approved by the owner): `govulncheck`, pinned, in `.github/workflows/vuln.yml`, on every push and pull request and weekly. Dependabot alerts were also turned on for the app, website, sandbox and failure-catalog repositories. | S | Decision | Left from B-090 |
 | ☐ | B-100 | **An anchor per check ID in the HTML report.** Of little use without scripts in a self-contained report. | S | Decision | Left from B-092 |
 | ☑ | B-101 | **A `docs/CHANGELOG.md` that the About dialog renders.** **Done 2026-11-26**: the file is `apps/desktop/wails/help/changelog.md`, because documents the app serves live in `help/` (`CLAUDE.md` section 4). | S–M | None | Left from B-094 |
 | ☑ | B-102 | **Split `App.tsx`** (about 1,600 lines). **Done 2026-11-26** (released in 0.15.0): to about 1,000 lines, mostly the page layout; five other large files were split too (see the engineering changelog). | M | None | Idea 31 of 2026-11-24, which had no ID |
@@ -226,6 +226,7 @@ From the review of the project notes (2026-11-29). **Order agreed by the owner, 
 | ☑ | B-184 | **A run without a spec reads like a run that matched one**, outside JSON. Say it as information; keep a named or asked-for spec that does not exist a problem, also in `validate`. **Done 2026-11-30** (released in 0.19.0): CS-NC-005; `specUsed` in JSON. | S | None | Found by the course review; owner rule 2026-11-30 |
 | ☑ | B-185 | **Documents and text shrink the product to spec conformance and tie Contract Validation to a spec.** Use the names Contract Validation and Spec Conformance, with the owner’s definitions. **Done 2026-11-30** for the app and website (released in 0.19.0). Page, command and button names are unchanged, and so is the GitHub Action’s listing name (`action.yml`). | M | None | Owner 2026-11-30 |
 | ☑ | B-186 | **A dev server for Contract Validation, with no spec.** **Done 2026-11-30** (released in 0.19.0): [design](../enhancements/2026-11-30-contract-validation-server.md). | M | None | Owner 2026-11-30 |
+| ☑ | B-187 | **The app says “Skipped — previous step failed.” for every skipped step**, also a disabled one, one before “Run from here”, or after a failed setup. **Done 2026-11-30** (not yet released): the app shows the reason the core gives. | S | None | Seen while working on B-182 |
 
 ## Later (far future, not planned)
 

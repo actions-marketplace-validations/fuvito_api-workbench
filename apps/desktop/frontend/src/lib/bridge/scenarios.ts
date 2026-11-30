@@ -124,6 +124,7 @@ export interface StepResult {
   label: string
   passed: boolean
   skipped: boolean
+  skipReason?: string
   statusCode: number
   durationMs: number
   error?: string
