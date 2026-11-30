@@ -23,7 +23,7 @@ func (e *exitError) Error() string { return "" }
 func newRootCmd() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "clrsig",
-		Short:         "Clear Signal — API Contract Validation and Spec Conformance Testing",
+		Short:         "Clear Signal — Contract Validation and Spec Conformance",
 		Version:       version,
 		SilenceErrors: true,
 		SilenceUsage:  true,

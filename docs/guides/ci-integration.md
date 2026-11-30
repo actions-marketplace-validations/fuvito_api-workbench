@@ -1,6 +1,6 @@
 # CI/CD integration guide
 
-`clrsig` runs in any CI/CD pipeline with no plugin or adapter: it reads files, calls your API, writes a report and returns an exit code every CI system understands. This guide covers the commands, the exit codes, the reports, the GitHub Action, other CI systems, secrets, and how to run **Spec Conformance Testing** (`clrsig conform`) safely and adopt it on an API that already has problems.
+`clrsig` runs in any CI/CD pipeline with no plugin or adapter: it reads files, calls your API, writes a report and returns an exit code every CI system understands. This guide covers the commands, the exit codes, the reports, the GitHub Action, other CI systems, secrets, and how to run **Spec Conformance** (`clrsig conform`) safely and adopt it on an API that already has problems.
 
 What each check reports, with an ID and an example, is in [What We Check](../../apps/desktop/wails/help/what-we-check.md) (in the app: Help, What We Check).
 
@@ -10,8 +10,8 @@ What each check reports, with an ID and an example, is in [What We Check](../../
 
 | Command | Use it to | Typical CI trigger |
 |---|---|---|
-| `clrsig run <scenario-or-folder>...` | Run multi-step scenarios and assert the results (add a spec to also validate every response against it: API Contract Validation) | every push |
-| `clrsig conform <spec> --base-url <url>` | Call every operation in an OpenAPI spec and check each response against it (Spec Conformance Testing) | pull requests, nightly, after deploy |
+| `clrsig run <scenario-or-folder>...` | Run multi-step scenarios and assert the results: Contract Validation, no spec needed (add one to also compare every response with it) | every push |
+| `clrsig conform <spec> --base-url <url>` | Call every operation in an OpenAPI spec and check each response against it (Spec Conformance) | pull requests, nightly, after deploy |
 | `clrsig diff <old-spec> <new-spec>` | Find breaking changes between two versions of a spec | pull requests that touch the spec |
 | `clrsig impact <old> <new> <scenarios>...` | Show which scenarios a breaking change would affect | pull requests that touch the spec |
 | `clrsig validate <scenario-or-folder>...` | Check scenario files for mistakes without sending anything | every push (fast) |
@@ -317,7 +317,7 @@ variables:
 
 ## Conformance in CI
 
-Spec Conformance Testing sends real requests, so decide what it may do, and how strict a first run should be.
+Spec Conformance sends real requests, so decide what it may do, and how strict a first run should be.
 
 **1. Choose what it may send.** By default `conform` sends every operation, including `POST`, `PUT`, `PATCH` and `DELETE`. Against anything shared or production-like use `--read-only`: only `GET` and `HEAD` are sent, and every other operation is reported as skipped and never sent. Limit the scope with `--tags users,orders` or `--paths /users`.
 

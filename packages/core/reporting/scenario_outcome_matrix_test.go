@@ -134,7 +134,7 @@ func TestEveryRunReportSaysWhatWasNotCompared(t *testing.T) {
 func TestRunJSONFieldNames(t *testing.T) {
 	reports := everyRunReport(t, ranScenario("s", scenario.StepResult{Label: "a", Passed: true}))
 	for format, want := range map[string]string{
-		"json":             "clrsigVersion counts durationMs outcome passed reportVersion scenario steps",
+		"json":             "clrsigVersion counts durationMs outcome passed reportVersion scenario specUsed steps",
 		"json of several":  "clrsigVersion counts durationMs outcome passed reportVersion run scenarios",
 		"json of a bundle": "bundle clrsigVersion counts durationMs outcome passed reportVersion scenarios",
 	} {

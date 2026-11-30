@@ -6,6 +6,8 @@
 
 `validate` reads scenario files and reports mistakes **without sending anything**. With `--strict` it also reports scenarios that are valid but weak. With `--spec` it checks the **OpenAPI document itself**, which is worth doing before you trust any result read against it.
 
+A scenario needs no spec. One that names a `specFile:` file which is not there is **not valid**, with or without `--strict`, because `run` refuses it (an address is not fetched).
+
 It does not talk to your API. To check the API, use [`conform`](conform.md) or [`run`](run.md).
 
 ## Synopsis

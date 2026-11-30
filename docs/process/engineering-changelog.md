@@ -1371,3 +1371,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - The sandbox pins v0.18.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed. The branch is merged and deleted.
 - The website moved to v0.18.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary against the sandbox in Docker.
 - **Not done:** the app was not tried by hand.
+
+### 2026-11-30 — B-184, B-185: no spec is information; the two purposes in the app’s documents
+
+- A run without a spec says `Spec: none used` (and whether there were assertions) in text, Markdown, HTML, JUnit and in the app; GitHub output counts such scenarios in its notice; JSON has `specUsed`. Verdict and exit code are unchanged. The 0.17.0 note that every report says what was not compared did not cover this case.
+- **Behaviour change, for the release notes and upgrade notes:** `validate` now fails (exit 1) a scenario whose `specFile` file does not exist; before, only `--strict` reported it. An address is not fetched, and a file that exists but does not parse is still found by `run`, not by `validate`.
+- `clrsig request` never compares with a spec and its output is unchanged.
+- Wording follows the owner’s definitions: **Contract Validation** (spec optional) and **Spec Conformance**, for consumers and providers. No page, command or button was renamed; `action.yml` keeps its listing name. History (release notes, this file, proposals, reports) keeps the old words.
+- **Guards:** `apps/cli/no_spec_test.go`, `validate_strict_test.go`, `ScenarioSetupPane.test.tsx`. Not tried by hand in the app.

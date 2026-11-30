@@ -42,3 +42,18 @@ func (r *Result) NotCompared() (notCompared, of int) {
 	}
 	return notCompared, of
 }
+
+// RanWithoutSpec reports whether responses arrived and there was no spec to compare them with. That
+// is a normal way to validate a contract, so reports say it as information; a spec that was named
+// and cannot be loaded stops the run before this.
+func (r *Result) RanWithoutSpec() bool {
+	if r.HasSpec {
+		return false
+	}
+	for _, step := range r.Steps {
+		if step.Response != nil {
+			return true
+		}
+	}
+	return false
+}

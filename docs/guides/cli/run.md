@@ -65,6 +65,7 @@ Scenario: User lifecycle
          → token = "***"
   PASS  Create user  201  0ms
   …
+Spec: none used; responses were checked by your assertions only
 PASSED  4 passed, 0 failed, 0 skipped  (9/9 assertions passed)  2ms
 ```
 
@@ -86,6 +87,7 @@ clrsig run examples/scenarios/contract-violation.yaml --env examples/environment
          ✓ status eq 200
          ✗ schema: Error at "/version": property "version" is missing
   …
+Spec: none used; responses were checked by your assertions only
 FAILED  0 passed, 3 failed, 0 skipped  (3/6 assertions passed)  2ms
 ```
 
@@ -107,6 +109,7 @@ clrsig run examples/scenarios/user-lifecycle.yaml --env examples/environments/lo
   SKIP  Create user
          skipped: step 1 (Login) failed and its failPolicy is stop; set failPolicy: continue to run the steps after a failure
   …
+Spec: none used; responses were checked by your assertions only
 FAILED  0 passed, 1 failed, 3 skipped  (0/2 assertions passed)  1ms
 ```
 
@@ -158,6 +161,8 @@ Not covered:
 ```
 
 ## Reading the result
+
+A run without a spec says `Spec: none used` above the verdict. It is information: Contract Validation needs no spec, and the verdict and exit code do not change. A spec that is named or given with `--spec` and cannot be loaded is a problem: nothing is sent (exit code 2).
 
 | Line | Meaning |
 |---|---|

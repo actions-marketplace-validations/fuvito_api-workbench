@@ -24,7 +24,7 @@ For every `clrsig` command: what it is for, every option, examples with what you
 |---|---|
 | [`clrsig init`](init.md) (and `init github-actions`) | Set up a project; print a CI workflow |
 | [`clrsig config show`](config-show.md) | See which settings a command will use, and where each comes from |
-| [`clrsig conform`](conform.md) | Spec Conformance Testing: check a running API against its OpenAPI spec |
+| [`clrsig conform`](conform.md) | Spec Conformance: check a running API against its OpenAPI spec |
 | [`clrsig run`](run.md) | Run scenarios: sequences of requests with your own checks |
 | [`clrsig validate`](validate.md) | Find mistakes in scenario files, or in the spec, without sending anything |
 | [`clrsig request`](request.md) | Send one saved request and look at the answer |

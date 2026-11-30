@@ -2,11 +2,11 @@
 
 [← Guide index](README.md)
 
-This page takes you from nothing to a finished **API Contract Validation** run, using the example server that comes with the repository. Nothing is sent anywhere but to your own machine.
+This page takes you from nothing to a finished **Spec Conformance** run, using the example server that comes with the repository. Nothing is sent anywhere but to your own machine.
 
 ## What Clear Signal checks
 
-You have a **spec**: an OpenAPI 3.0 or 3.1 file that says what your API accepts and answers. Clear Signal sends requests to the **running** API and compares each answer with the spec: the status, the Content-Type, the declared headers and the body. That is **Spec Conformance Testing**. You write no tests for it.
+You have a **spec**: an OpenAPI 3.0 or 3.1 file that says what your API accepts and answers. Clear Signal sends requests to the **running** API and compares each answer with the spec: the status, the Content-Type, the declared headers and the body. That is **Spec Conformance**. You write no tests for it. The other purpose, **Contract Validation**, needs no spec: you write what you rely on as scenarios ([test a workflow](task-test-a-workflow.md)).
 
 Four things come up on every page:
 

@@ -34,7 +34,7 @@ type ScenarioStep struct {
 	Extensions   Extensions
 }
 
-// Scenario is a sequential, multi-step workflow used for Spec Conformance Testing.
+// Scenario is a sequential, multi-step workflow used for Spec Conformance.
 type Scenario struct {
 	SchemaVersion string
 	Title         string

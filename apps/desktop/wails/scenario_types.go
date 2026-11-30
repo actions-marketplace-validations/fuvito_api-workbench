@@ -143,6 +143,8 @@ type ScenarioResultIO struct {
 	Error               string                 `json:"error,omitempty"`
 	Coverage            *CoverageIO            `json:"coverage,omitempty"`
 	AccumulatedCoverage *AccumulatedCoverageIO `json:"accumulatedCoverage,omitempty"`
+	// SpecNote is information for a run that had no spec: what was checked instead.
+	SpecNote string `json:"specNote,omitempty"`
 	// Seed is set when the run used random values; run the CLI with --seed to replay them.
 	Seed *int64 `json:"seed,omitempty"`
 	// Variables are the scenario variables as generated for this run (secret values are masked).

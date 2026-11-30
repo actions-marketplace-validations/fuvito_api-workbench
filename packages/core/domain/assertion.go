@@ -1,7 +1,7 @@
 package domain
 
 // AssertionType identifies what part of the response is being validated.
-// schema is used for API Contract Validation against an OpenAPI response schema.
+// schema is used for Contract Validation against an OpenAPI response schema.
 type AssertionType string
 
 const (

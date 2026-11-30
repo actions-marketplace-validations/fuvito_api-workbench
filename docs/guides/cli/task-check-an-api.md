@@ -2,7 +2,7 @@
 
 [← Guide index](README.md)
 
-**Goal:** find out whether a running API does what its OpenAPI spec says (**API Contract Validation**), without changing its data until you decide to.
+**Goal:** find out whether a running API does what its OpenAPI spec says (**Spec Conformance**), without changing its data until you decide to.
 
 Start the [example server](README.md#following-the-examples) to follow along.
 

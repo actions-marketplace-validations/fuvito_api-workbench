@@ -14,6 +14,22 @@ import (
 	"github.com/spf13/cobra"
 )
 
+// missingSpecFile reports a specFile that is not there. A scenario without one is valid; one that
+// names a spec depends on it, and run refuses it. An address is not fetched: validate sends nothing.
+func missingSpecFile(sc *domain.Scenario, dir string) (scenario.Issue, bool) {
+	if sc.SpecFile == "" || strings.Contains(sc.SpecFile, "://") {
+		return scenario.Issue{}, false
+	}
+	spec := sc.SpecFile
+	if !filepath.IsAbs(spec) {
+		spec = filepath.Join(dir, spec)
+	}
+	if _, err := os.Stat(spec); err == nil {
+		return scenario.Issue{}, false
+	}
+	return scenario.Issue{Message: fmt.Sprintf("specFile %q does not exist (looked for %s): run refuses this scenario", sc.SpecFile, filepath.ToSlash(spec))}, true
+}
+
 func validateCmd() *cobra.Command {
 	var format string
 	var outputFile string
@@ -105,19 +121,13 @@ when --spec is given.`,
 					continue
 				}
 				r := result{path: path, issues: scenario.Validate(sc, filepath.Dir(path))}
+				if missing, ok := missingSpecFile(sc, filepath.Dir(path)); ok {
+					r.issues = append(r.issues, missing)
+				}
 				if strict {
 					dir := filepath.Dir(path)
 					scenario.ResolveRequestRefs(sc, dir, filepath.Join(dir, "..", "requests"))
 					r.warnings = scenario.Lint(sc, scenario.LintOptions{Env: lintEnv})
-					if sc.SpecFile != "" && !strings.Contains(sc.SpecFile, "://") {
-						spec := sc.SpecFile
-						if !filepath.IsAbs(spec) {
-							spec = filepath.Join(dir, spec)
-						}
-						if _, err := os.Stat(spec); err != nil {
-							r.warnings = append(r.warnings, scenario.Issue{Message: fmt.Sprintf("specFile %q does not exist (looked for %s): its responses cannot be checked against a spec", sc.SpecFile, filepath.ToSlash(spec))})
-						}
-					}
 				}
 				results = append(results, r)
 			}

@@ -90,7 +90,7 @@ func textScenario(result *scenario.Result, showSeed bool) string {
 	}
 
 	fmt.Fprintln(&b)
-	if line := notComparedLine(result); line != "" {
+	if line := SpecLine(result); line != "" {
 		fmt.Fprintln(&b, line)
 	}
 	passed, failed, skipped := result.Counts()
@@ -122,9 +122,21 @@ func notComparedNote(sr scenario.StepResult) string {
 	return "not compared with the spec: " + sr.Spec.Reason
 }
 
+// SpecLine is what a report says about the spec as a whole: which responses were not compared with
+// it, or, as information, that the run had none. It is empty when every response was compared.
+func SpecLine(result *scenario.Result) string {
+	if !result.RanWithoutSpec() {
+		return notComparedLine(result)
+	}
+	if passed, failed := result.AssertionCounts(); passed+failed == 0 {
+		return "Spec: none used, and there are no assertions: no status, header or body was checked"
+	}
+	return "Spec: none used; responses were checked by your assertions only"
+}
+
 // notComparedLine names the steps whose response was not compared with the scenario's spec and
 // why, so a run that checked nothing cannot be read as a run that found nothing. It is empty when
-// every step was compared (or the scenario has no spec).
+// every step was compared (or the run had no spec).
 func notComparedLine(result *scenario.Result) string {
 	reasons := map[string]int{}
 	total := 0

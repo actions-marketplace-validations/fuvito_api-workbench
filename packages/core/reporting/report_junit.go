@@ -181,7 +181,7 @@ func junitSuiteFor(result *scenario.Result) jUnitSuite {
 		suite.Errors++
 		suite.Cases = append(suite.Cases, jUnitCase{Name: "nothing checked", ClassName: result.Scenario.Title, Time: "0.000", Error: &jUnitError{Message: msg, Text: msg}})
 	}
-	if line := notComparedLine(result); line != "" {
+	if line := SpecLine(result); line != "" {
 		if suite.Properties == nil {
 			suite.Properties = &jUnitProperties{}
 		}

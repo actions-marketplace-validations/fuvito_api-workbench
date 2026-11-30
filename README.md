@@ -4,9 +4,12 @@
 
 ---
 
-You ship an API. You have an OpenAPI spec. How do you actually know the implementation honours it — not just that it returns HTTP 200, but that the response body matches the declared schema, the error codes are correct, the required fields are present, and nothing has silently changed between versions?
+You depend on APIs, or you serve them to others. Two questions decide whether a change is safe:
 
-That is the problem Clear Signal solves.
+- **Contract Validation:** can I still use these endpoints as I did before, and will my change break a consumer? You do not need a spec: write what you rely on as scenarios, and run them against a non-production environment.
+- **Spec Conformance:** does the implementation behave as the OpenAPI spec says, with no drift? Not just HTTP 200, but the declared body, status codes and required fields.
+
+Clear Signal answers both. A check is evidence about the calls it made, not proof that an API is correct.
 
 ---
 
@@ -36,9 +39,9 @@ One command. No test files to write. The spec is the source of truth.
 
 ## What Clear Signal does
 
-**Contract validation** — every HTTP response validated against your OpenAPI schema automatically. Missing fields, wrong types, undeclared status codes: all caught.
+**Contract Validation** — write multi-step workflows in plain YAML: log in → create → verify → delete. Assert what you rely on, for your own API or a third party’s. No spec is needed.
 
-**Scenario-based conformance** — write multi-step workflows in plain YAML. Login → create resource → verify → delete. Assert state transitions, not just endpoint availability.
+**Spec Conformance** — `clrsig conform` calls the operations of your OpenAPI spec and compares each response with it: missing fields, wrong types, undeclared status codes. A scenario that names a spec compares its responses too.
 
 **Breaking change detection** — `clrsig diff v1.yaml v2.yaml` tells you exactly which changes will break clients before you ship.
 
@@ -123,7 +126,7 @@ Contracts data lives in your workspace, never in the cloud. **Reset data** clear
 
 ## Check conformance from the desktop
 
-Spec Conformance Testing does not need a terminal. The **Check Conformance** page (the shield in the left rail) calls every operation in an OpenAPI spec and checks each response against what the spec declares, using the same code and the same report as `clrsig conform`.
+Spec Conformance does not need a terminal. The **Check Conformance** page (the shield in the left rail) calls every operation in an OpenAPI spec and checks each response against what the spec declares, using the same code and the same report as `clrsig conform`.
 
 ![Check Conformance — four totals and every operation with its violation](docs/images/15-conformance-results.png)
 
@@ -169,7 +172,7 @@ Postman tests what you explicitly assert. Clear Signal validates against the con
 | Operation coverage report | ✓ | — | — | partial |
 | JUnit / CI output | ✓ | via Newman | ✓ | ✓ |
 
-The closest alternative is Bruno: same local-first, git-native philosophy. The gap is contract validation — Bruno runs your requests, Clear Signal proves they conform to the spec.
+The closest alternative is Bruno: same local-first, git-native philosophy. Clear Signal adds Spec Conformance to the scenarios and assertions: it compares what your API really answers with what its spec declares.
 
 **What about Dredd and Prism?** Focused OpenAPI validators exist. Dredd replays your spec's example requests and checks responses; Prism can mock a server or proxy requests and flag schema violations. If raw spec validation in CI is all you need, either works. Clear Signal goes further: multi-step scenarios let you test stateful flows (login → create → verify → delete) that single-request replayers cannot express, the coverage report shows which operations have never been exercised, `clrsig diff` flags breaking changes before you ship, and the desktop GUI makes all of it accessible without leaving the tool. If you are already happy with Dredd or Prism for smoke-testing, Clear Signal is the layer you add when "it validates" is no longer enough.
 
@@ -181,14 +184,14 @@ Developers searching for "contract testing" tools will find Pact. Clear Signal s
 
 **Consumer-driven contract testing (Pact)** is a collaboration protocol between microservices teams. The consumer team writes a contract describing what it expects from the provider, publishes it to a broker, and the provider's CI verifies it can satisfy every consumer's expectations. It is team-coordination tooling. It requires both sides to adopt the same framework and broker infrastructure. It works best when you own both the consumer and the provider.
 
-**Clear Signal is provider-side, spec-driven validation.** You have an OpenAPI specification — a document you already wrote and ship. Clear Signal executes your API and verifies that every response matches what the spec declares: required fields present, types correct, error codes as declared. No consumer team needed. No broker. No framework adoption on either side. The spec *is* the contract.
+**Clear Signal checks the running API itself, from either side.** For Contract Validation you write what you rely on, or what your consumers rely on, as scenarios and assertions. For Spec Conformance the OpenAPI document is the reference. There is no broker, and the other side adopts nothing. Clear Signal keeps no register of consumers: it protects the needs your scenarios and your spec describe.
 
 | Question | Pact | Clear Signal |
 |---|---|---|
-| Who writes the contract? | Consumer team | You write an OpenAPI spec |
-| What is validated? | Consumer expectations against the provider | Provider responses against its own spec |
-| Requires both sides to adopt the tool? | Yes | No — spec-only on the provider side |
-| Works with third-party or public APIs? | No | Yes — any API with an OpenAPI spec |
+| Where is the contract? | Written by the consumer team | Your scenarios and assertions, or an OpenAPI spec |
+| What is validated? | Consumer expectations against the provider | A running API against your assertions, and against a spec when there is one |
+| Requires both sides to adopt the tool? | Yes | No |
+| Works with third-party or public APIs? | No | Yes, with or without their spec |
 | Breaking change detection across versions? | Via pact-broker | `clrsig diff v1.yaml v2.yaml` |
 | Works in CI without coordination? | Needs a shared broker | Single command, single spec file |
 

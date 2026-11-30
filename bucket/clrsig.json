@@ -1,6 +1,6 @@
 {
     "version": "0.18.0",
-    "description": "API Contract Validation and Spec Conformance Testing CLI",
+    "description": "Contract Validation and Spec Conformance CLI",
     "homepage": "https://github.com/fuvito/api-workbench",
     "license": "MIT",
     "architecture": {

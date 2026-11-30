@@ -232,7 +232,7 @@ func scenarioDoc(result *scenario.Result, cov *openapi.ScenarioCoverageResult) h
 	if result.NothingChecked() {
 		doc.Passed, doc.Verdict, doc.Neutral = false, "NOTHING CHECKED", true
 	}
-	if line := notComparedLine(result); line != "" {
+	if line := SpecLine(result); line != "" {
 		doc.Summary += "  ·  " + line
 	}
 	if cov != nil {
@@ -264,7 +264,7 @@ func multiDoc(title string, results []*scenario.Result, total time.Duration, cov
 		assertsTotal += ap + af
 		sec := scenarioSection(r)
 		sec.Footer = scenarioSummary(r)
-		if line := notComparedLine(r); line != "" {
+		if line := SpecLine(r); line != "" {
 			sec.Footer += "  ·  " + line
 		}
 		sec.Heading = fmt.Sprintf("%s — %s", r.Scenario.Title, verdictWord(r))

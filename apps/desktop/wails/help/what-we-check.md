@@ -4,10 +4,20 @@ This is the list of every failure, warning and "not checked" outcome Clear Signa
 
 In the app this list is the **What We Check** tab of the Help panel (menu Help, What We Check), as a table you can search by ID or by any word, or as this document; in the repository it is `apps/desktop/wails/help/what-we-check.md`.
 
-Two kinds of checking, with the names the product uses:
+Clear Signal has two purposes. Both apply whether you **use** an API or **serve** one.
 
-- **API Contract Validation** (section 1): a response is compared with what the OpenAPI spec declares for it. It runs on every scenario step that has a spec, in `clrsig conform`, and for the `schema` assertion.
-- **Spec Conformance Testing** (section 2): every operation of the spec is exercised, with requests built from the spec, and the run itself is checked (requests that could not be sent, negative probes, coverage, changes between two versions of a spec).
+| | **Contract Validation** | **Spec Conformance** |
+|---|---|---|
+| The question | Is a working agreement still kept? Can I still use these endpoints as before, and will my change break a consumer? | Does the implementation behave as the spec says, with no drift? |
+| Needs a spec? | **No.** A spec helps. | **Yes.** |
+| Main tools | Scenarios and requests with your assertions, run again against a non-production environment | `clrsig conform` and the Check Conformance page; a scenario with a `specFile:` also compares its responses |
+
+Without a spec, only what your assertions say is checked, so a change nothing asserts goes unnoticed, and only the needs of consumers that your scenarios cover are protected.
+
+The list has two groups of checks. Either purpose can use them:
+
+- **Response checks** (section 1): a response is compared with what the OpenAPI spec declares for it. They run on every scenario step that has a spec, in `clrsig conform`, and for the `schema` assertion.
+- **Spec Conformance runs** (section 2): every operation of the spec is exercised, with requests built from the spec, and the run itself is checked (requests that could not be sent, negative probes, coverage, changes between two versions of a spec). Some of these checks, such as the `CS-RUN` ones, also apply to scenarios.
 
 ## How to read the tables
 
@@ -20,7 +30,7 @@ Two kinds of checking, with the names the product uses:
 
 Every failure message follows the same shape: **what** is wrong, **where** it is (the part of the response and the place in the spec), **why** it fails and **how** to fix it. Use `clrsig conform --explain` to see it on screen; the JSON, HTML, Markdown and JUnit reports and the desktop page always show it.
 
-## 1. API Contract Validation: is this response what the spec says?
+## 1. Response checks: is this response what the spec says?
 
 ### 1.1 Failures
 
@@ -54,13 +64,13 @@ These never fail the run and never count as passing a check. Scenario results sh
 | CS-NC-002 | No response content declared | The spec declares the status but no body (`204`, or a description only): any body is accepted. | `TestCheck_NotChecked` |
 | CS-NC-003 | Binary or schema-less media type | `application/octet-stream` and similar: there is no structure to compare. | `TestCheck_NotChecked`, `TestCheck_ResponseMediaTypes` |
 | CS-NC-004 | Spec validation turned off for the step * | The step has `validateSpec: false`. | `TestRunner_SpecCheckStates` |
-| CS-NC-005 | Scenario has no spec | No `specFile`, so no response check runs at all. | `TestRunner_NoSpecLeavesSpecCheckEmpty` |
+| CS-NC-005 | Scenario has no spec | No `specFile` and no `--spec`, so no response is compared with a spec. **Information, not a problem:** Contract Validation does not need a spec. Every run report and the app say `Spec: none used`, and whether there were any assertions; JSON has `specUsed: false`. A spec that is named and cannot be loaded is a problem (CS-RUN-033). | `TestRunner_NoSpecLeavesSpecCheckEmpty`, `TestEveryRunReportSaysThatNoSpecWasUsed` |
 | CS-NC-006 | The step did not complete * | The request failed before a response arrived (network error). | `TestRunner_SpecCheckStates` |
 | CS-NC-007 | Operation skipped by a filter or read-only | `--tags`, `--paths`, `--changed-against` (an operation no change touched) or `--read-only` left it out: not sent, shown as skipped, counted as not covered. | `TestRunner_Run_TagFilter`, `TestRunConformance_ReadOnlySendsNoWrites`, `TestConformReadOnlySendsNoWrites` |
 | CS-NC-008 | Response without a Content-Type | A body with no `Content-Type` header is read as JSON (lenient), not reported. | `TestCheck_ResponseMediaTypes` |
 | CS-NC-009 | Declared media type without a decoder | The spec declares `application/xml`, `text/csv` or another type the validator cannot read: the body is not compared with the schema and nothing is reported. Status, headers and Content-Type are still checked. Only `application/json` and `+json` types are read as one JSON document: `application/x-ndjson` (one JSON value per line) and `application/json-seq` are not parsed as one, so a correct stream is not reported as invalid JSON. An example for such a type in the spec (an XML string) is not checked against the JSON schema either, so the document loads. | `TestCheck_ResponseBodyFormat` `TestConform_NDJSONIsNotOneDocument`, `TestParse_AcceptsAnExampleForANonJSONMediaType` |
 
-## 2. Spec Conformance Testing: does the API do what the whole spec says?
+## 2. Spec Conformance: does the API do what the whole spec says?
 
 ### 2.1 The request Clear Signal builds, and the run
 

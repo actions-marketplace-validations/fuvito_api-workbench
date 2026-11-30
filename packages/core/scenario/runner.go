@@ -82,6 +82,8 @@ type Result struct {
 	Variables []ResolvedVariable
 	// ToolVersion is the version of the program that ran the scenario; empty when it does not know.
 	ToolVersion string
+	// HasSpec says that the run had a spec to compare responses with.
+	HasSpec bool
 	// SetupError is set when the scenario could not start because a variable or function in it
 	// failed (an unknown function, a bad argument, …); no step was sent.
 	SetupError string
@@ -137,6 +139,7 @@ func (r *Runner) RunFrom(ctx context.Context, s *domain.Scenario, env *domain.En
 		StartedAt: time.Now(),
 		Passed:    true,
 		Secrets:   variables.SecretValues(env),
+		HasSpec:   r.spec != nil,
 	}
 
 	eng := r.engine

@@ -1,6 +1,6 @@
 # Contributing to Clear Signal
 
-Thank you for helping. Clear Signal is a local-first tool for **API Contract Validation** and **Spec Conformance Testing**; a workbench (request editor, scenarios, collections) supports that purpose. This page says how to report a problem, how to propose a change and what a change has to satisfy. The build and test commands are in [README-DEVELOPER.md](README-DEVELOPER.md).
+Thank you for helping. Clear Signal is a local-first tool for **Contract Validation** and **Spec Conformance**; a workbench (request editor, scenarios, collections) supports that purpose. This page says how to report a problem, how to propose a change and what a change has to satisfy. The build and test commands are in [README-DEVELOPER.md](README-DEVELOPER.md).
 
 ## Reporting a problem
 
@@ -23,7 +23,7 @@ Never paste a real token, password or private spec. Reports redact secret values
 [CLAUDE.md](CLAUDE.md) is the contract; read sections 1 to 9. In short:
 
 - **The Go core is the product.** Execution, validation and reporting live in `packages/core`; the CLI and the desktop app call it and contain no such logic. The core never depends on Wails, React or Cobra.
-- **Use the project's terms:** "API Contract Validation" and "Spec Conformance Testing", never "contract testing" alone (it suggests Pact-style consumer-driven testing, which this is not).
+- **Use the project's terms:** "Contract Validation" and "Spec Conformance", never "contract testing" alone (it suggests Pact-style consumer-driven testing, which this is not).
 - **Every failure says what, where, why and how to fix it**, and every new check or gap is added to the catalog (`apps/desktop/wails/help/what-we-check.md`) in the same change; the guard tests fail if the code and the catalog drift apart.
 - **A change to a persisted file format** (request, scenario, environment, bundle, project file, baseline) updates `apps/desktop/wails/help/format-spec.md` in the same commit and follows the [schema migration policy](docs/process/schema-migration-policy.md): additive changes keep `schemaVersion`, breaking changes need a new version and a migration.
 - **No new dependency** outside the locked stack (section 2 of `CLAUDE.md`) without asking first.

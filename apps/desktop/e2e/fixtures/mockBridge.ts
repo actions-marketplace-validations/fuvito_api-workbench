@@ -74,7 +74,7 @@ export function setupMockBridge() {
         ],
       },
       {
-        name: 'conform', goal: 'Spec Conformance Testing: check an API against its OpenAPI spec', summary: 'Calls every operation in the spec and checks each response against what the spec declares.', when: 'To confirm a running API still matches its specification, locally or as a CI gate.',
+        name: 'conform', goal: 'Spec Conformance: check an API against its OpenAPI spec', summary: 'Calls every operation in the spec and checks each response against what the spec declares.', when: 'To confirm a running API still matches its specification, locally or as a CI gate.',
         inputs: [
           { name: 'spec', short: '', positional: true, required: true, kind: 'path', role: 'spec', accepts: ['.yaml'], enum: [], default: '', label: 'OpenAPI spec', help: 'The spec file to check against.', example: 'specs/openapi.yaml', group: 'essential' },
           { name: 'base-url', short: 'b', positional: false, required: false, kind: 'text', role: '', accepts: [], enum: [], default: '', label: 'Base URL', help: 'Where the API runs.', example: 'http://localhost:8120', group: 'essential' },
@@ -293,12 +293,12 @@ export function setupMockBridge() {
         GetAIPromptInstructions: () => Promise.resolve('# AI prompt'),
         GetAIPrompt: () => Promise.resolve('# AI prompt'),
         GetCheckTable: () => Promise.resolve([
-          { id: 'CS-RESP-001', title: 'Undeclared response status', section: '1. API Contract Validation', severity: 'failure', cells: [{ label: 'What it means', text: 'The server answered a status the spec does not declare.' }] },
+          { id: 'CS-RESP-001', title: 'Undeclared response status', section: '1. Response checks', severity: 'failure', cells: [{ label: 'What it means', text: 'The server answered a status the spec does not declare.' }] },
           { id: 'CS-GAP-001', title: 'Formats other than date-time', section: '3. Known gaps', cells: [{ label: 'What is missed', text: 'email and uuid are not validated.' }] },
         ]),
         GetWhatWeCheck: () => Promise.resolve([
           '# What Clear Signal checks', '',
-          '## 1. API Contract Validation', '',
+          '## 1. Response checks', '',
           '| ID | Title | What it means | State |', '|---|---|---|---|',
           '| CS-RESP-001 | Undeclared response status | The server answered a status the spec does not declare. | caught |',
           '| CS-GAP-001 | Formats other than date-time | email and uuid are not validated. | not caught |', '',

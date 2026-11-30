@@ -118,7 +118,7 @@ followRedirects: false       # optional — false returns a 3xx response as it i
 
 ## Scenario File
 
-A multi-step workflow for API Contract Validation and Spec Conformance Testing.
+A multi-step workflow for Contract Validation and Spec Conformance.
 
 ```yaml
 schemaVersion: "1"           # required — always "1" (quoted string)

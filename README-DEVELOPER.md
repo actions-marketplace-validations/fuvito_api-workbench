@@ -2,7 +2,7 @@
 
 **Developer guide.** For the product overview, screenshots and comparisons see [README.md](README.md).
 
-**API Contract Validation and Spec Conformance Testing — with a full API development workbench.**
+**Contract Validation and Spec Conformance — with a full API development workbench.**
 
 Clear Signal is an open-source, local-first desktop application that lets you verify APIs conform to their declared contracts (OpenAPI specifications, schema assertions, and response validation), detect breaking changes, and enforce conformance in CI/CD pipelines — all without a cloud account.
 

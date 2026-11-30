@@ -218,6 +218,9 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		DurationMs:     result.Duration.Milliseconds(),
 		Error:          redact.Credentials(result.SetupError),
 	}
+	if result.RanWithoutSpec() {
+		out.SpecNote = reporting.SpecLine(result)
+	}
 	if result.UsedRandomness {
 		seed := result.Seed
 		out.Seed = &seed

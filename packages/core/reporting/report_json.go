@@ -41,6 +41,9 @@ type JSONReport struct {
 	// Outcome is passed, failed or nothing-checked.
 	Outcome scenario.Outcome `json:"outcome"`
 	Counts  JSONStepCounts   `json:"counts"`
+	// SpecUsed says whether there was a spec to compare responses with; without one only the
+	// assertions were checked.
+	SpecUsed bool `json:"specUsed"`
 
 	Scenario   string                `json:"scenario"`
 	Passed     bool                  `json:"passed"`
@@ -146,6 +149,7 @@ func JSON(result *scenario.Result) ([]byte, error) {
 		},
 		Scenario:   result.Scenario.Title,
 		Passed:     result.Passed && !result.NothingChecked(),
+		SpecUsed:   result.HasSpec,
 		DurationMs: result.Duration.Milliseconds(),
 	}
 

@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`conform` is **Spec Conformance Testing** with no test files to write. It reads an OpenAPI 3.0 or 3.1 spec (not Swagger 2.0, which it refuses with `invalid OpenAPI spec`), builds one request for every operation, sends it to your running API, and compares each answer with what the spec declares for it: the status, the Content-Type, the declared headers and the body.
+`conform` is **Spec Conformance** with no test files to write. It reads an OpenAPI 3.0 or 3.1 spec (not Swagger 2.0, which it refuses with `invalid OpenAPI spec`), builds one request for every operation, sends it to your running API, and compares each answer with what the spec declares for it: the status, the Content-Type, the declared headers and the body.
 
 Use something else when:
 

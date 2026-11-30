@@ -1,6 +1,6 @@
 # Clear Signal
 
-**API Contract Validation & Spec Conformance Testing**
+**Contract Validation & Spec Conformance**
 
 A local-first, open-source platform for building, running, and validating API requests — from interactive exploration to fully automated CI/CD conformance gates.
 
@@ -355,7 +355,7 @@ Classifies every change as `ERR` (breaking), `WARN` (potentially breaking), or `
 
 ---
 
-## API Contract Validation
+## Contract Validation
 
 Clear Signal's primary purpose is verifying that an API's actual runtime behaviour matches its declared OpenAPI contract. Three complementary tools cover the full conformance workflow.
 

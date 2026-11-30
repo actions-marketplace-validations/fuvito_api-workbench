@@ -350,7 +350,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
             Check Conformance
           </h1>
           <p className="mt-0.5 text-xs text-[var(--color-muted-foreground)]">
-            Spec Conformance Testing: call every operation in an OpenAPI spec and check that each response matches what the spec declares.
+            Spec Conformance: call every operation in an OpenAPI spec and check that each response matches what the spec declares.
           </p>
           {defaultsNote && <p data-testid="project-defaults-note" className="mt-1 text-[11px] text-sky-400">{defaultsNote}</p>}
         </div>

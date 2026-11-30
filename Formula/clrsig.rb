@@ -1,5 +1,5 @@
 class Clrsig < Formula
-  desc "API Contract Validation and Spec Conformance Testing CLI"
+  desc "Contract Validation and Spec Conformance CLI"
   homepage "https://github.com/fuvito/api-workbench"
   version "0.18.0"
   license "MIT"

@@ -1,7 +1,7 @@
 import type { StepResult } from '@/lib/bridge'
 import { FindingView } from '@/components/FindingView'
 
-// Spec Conformance Testing summary for one run: how many checked responses match the spec, the
+// Spec Conformance summary for one run: how many checked responses match the spec, the
 // violations per step, and which steps were not checked (and why). Renders nothing without a spec.
 export function SpecConformance({ steps, specFile }: { steps: StepResult[]; specFile?: string }) {
   const withSpec = steps.filter(s => s.specState)

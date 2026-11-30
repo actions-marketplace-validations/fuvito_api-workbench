@@ -33,7 +33,7 @@ export function LandingPage({
         <div className="flex flex-col items-center gap-2 text-center select-none">
           <img src="/appicon.png" alt="Clear Signal" className="w-16 h-16 rounded-2xl shadow-lg mb-1" draggable={false} />
           <h1 className="text-2xl font-bold text-[var(--color-foreground)] tracking-tight">Clear Signal</h1>
-          <p className="text-xs text-[var(--color-muted-foreground)]">API Contract Validation &amp; Testing</p>
+          <p className="text-xs text-[var(--color-muted-foreground)]">Contract Validation &amp; Spec Conformance</p>
         </div>
 
         {/* Primary actions */}

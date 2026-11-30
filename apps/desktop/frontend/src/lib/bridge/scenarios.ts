@@ -191,6 +191,7 @@ export interface ScenarioResult {
   accumulatedCoverage?: AccumulatedCoverage
   seed?: number
   variables?: ScenarioVariable[]
+  specNote?: string
 }
 
 export async function listDynamicFunctions(): Promise<DynamicFunction[]> {
