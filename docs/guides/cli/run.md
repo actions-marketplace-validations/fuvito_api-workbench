@@ -30,7 +30,7 @@ Several files and folders may be given. A folder runs every scenario in it and i
 |---|---|---|
 | `--env`, `-e` | Environment file with the values the scenarios use. | |
 | `--var` | `name=value`: set or override one value for this run. Repeatable. | Stays in your shell history. |
-| `--spec`, `-s` | OpenAPI file or URL: replaces the scenario's `specFile`. | With a spec, every response is also compared with it. |
+| `--spec`, `-s` | OpenAPI file or URL: replaces the scenario's `specFile`. | With a spec, every response is also compared with it. Every spec is read before anything is sent: if one cannot be loaded, **nothing runs** (exit `2`). Releases up to 0.16.0 warned, ran without the check and could pass. |
 | `--coverage` | Lists which operations of the spec the run reached. | Needs `--spec` or `specFile`. |
 | `--workspace`, `-w` | Adds this run's coverage to that workspace's stored coverage. | |
 | `--fail-fast` | Stops after the first **scenario** that fails. Inside a scenario, each step's `failPolicy` decides. | |
@@ -173,7 +173,7 @@ Not covered:
 |---|---|
 | 0 | Every scenario passed. |
 | 1 | At least one scenario failed. |
-| 2 | A file could not be read or parsed, nothing was found, or the command was wrong. |
+| 2 | A file or a spec could not be read or parsed (nothing is sent), nothing was found, or the command was wrong. |
 
 ## What to do next
 

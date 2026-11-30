@@ -1257,3 +1257,23 @@ Reorganised only; no behaviour change intended. One commit per file.
 - The sandbox pins v0.16.0 (`9ce15e5`): all expectation files passed locally with the released binary; its CI and the Action smoke test passed.
 - **Found after release:** the Action ignores `spec` with `run`, and `max-response-time-for` does not work (B-176, B-177). Both predate this release; the smoke tests do not cover them.
 - **Not done:** the app changes were not confirmed by hand before the release. The sandbox has no expectations yet for what 0.16.0 changed.
+
+### 2026-11-29 — B-176 and B-177: the GitHub Action passes `spec` and `max-response-time-for` to the right command
+
+- `run` now gets `spec` as `--spec`. `max-response-time-for` goes to `conform` and no longer to `run`. Same change in `clrsig-action/action.yml`.
+- **Guards:** `TestActionPassesEveryInputToItsCommand` runs the real script with a stand-in `clrsig`: the exact arguments per command, every flag must exist on that command, and every declared input must reach one. It failed on the old script for these two bugs only. CS-RUN-031.
+- **Behaviour change, say it in the release notes:** a `run` step that sets `spec` and passed can now fail; `spec` replaces a scenario’s `specFile:`; a `run` step with `max-response-time-for` no longer fails, and the input does nothing there.
+- **Not done:** not run as a workflow on GitHub. Users get the fix only with a new release tag; the smoke tests still do not cover these inputs.
+
+### 2026-11-29 — B-178: the address no longer decides the cause of a network error
+
+- `conformance.NetworkErrorKind` removes the method and quoted address before matching, and tests “no such host” first, because that error repeats the host name. `executor.Explain` reads the cause inside `url.Error`.
+- **Guards:** `conformance/network_kind_test.go`, `TestExplainIgnoresWordsInTheAddress`.
+- **At the release:** the Why line for a dropped connection changes (website card AC-017 and its video script).
+
+### 2026-11-29 — B-179: `run` and `bundle run` refuse a spec they cannot load
+
+- Owner decision. Every spec is read before the first request; any that fails ends the command with exit 2 and nothing sent, as an unreadable scenario does. `specLoader` returns the error instead of warning.
+- **Behaviour change:** pipelines with a broken spec path, which passed with a warning, now fail. A test that required the warning was removed.
+- **Guards:** `apps/cli/unusable_spec_test.go`.
+- **Not done:** the desktop app still runs such a scenario (B-180).

@@ -657,11 +657,19 @@ const (
 	NetOther        = "other"
 )
 
+// reRequestAddress matches the method and quoted address Go puts in front of a request's error.
+var reRequestAddress = regexp.MustCompile(`(?i)\b(get|head|post|put|patch|delete|options|trace) "(?:[^"\\]|\\.)*": `)
+
 // NetworkErrorKind sorts the error of a request that got no response, so the explanation and the
 // fix can match the cause instead of always saying "check that the server is running".
 func NetworkErrorKind(msg string) string {
-	m := strings.ToLower(msg)
+	// The address says nothing about the cause: /timeout/reset that drops the connection is not a
+	// timeout, and /certificates that closes it is not a TLS error.
+	m := strings.ToLower(reRequestAddress.ReplaceAllString(msg, ""))
 	switch {
+	// a name that does not resolve first: the host name is repeated in this error
+	case strings.Contains(m, "no such host"):
+		return NetUnreachable
 	case strings.Contains(m, "stopped after") && strings.Contains(m, "redirect"):
 		return NetRedirectLoop
 	case strings.Contains(m, "deadline exceeded"), strings.Contains(m, "timeout"), strings.Contains(m, "timed out"):
@@ -669,7 +677,7 @@ func NetworkErrorKind(msg string) string {
 	case strings.Contains(m, "x509"), strings.Contains(m, "tls:"), strings.Contains(m, "certificate"):
 		return NetTLS
 	case strings.Contains(m, "connection refused"), strings.Contains(m, "actively refused"),
-		strings.Contains(m, "no such host"), strings.Contains(m, "no route to host"), strings.Contains(m, "network is unreachable"):
+		strings.Contains(m, "no route to host"), strings.Contains(m, "network is unreachable"):
 		return NetUnreachable
 	case strings.Contains(m, "eof"), strings.Contains(m, "connection reset"), strings.Contains(m, "broken pipe"),
 		strings.Contains(m, "gzip"), strings.Contains(m, "flate"), strings.Contains(m, "malformed"), strings.Contains(m, "reading"):

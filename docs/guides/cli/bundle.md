@@ -55,7 +55,7 @@ The bundle is validated first; any error stops the run before anything is sent.
 | `--var` | `name=value` for this run. Repeatable. | Stays in your shell history. |
 | `--scenario` | Run only the scenario with this title or file name. Repeatable. | A name that matches nothing is an error. |
 | `--spec`, `-s` | OpenAPI file or URL; replaces every scenario's spec. | |
-| `--workspace`, `-w` | Adds what each scenario reached to this workspace's [coverage](coverage.md). | A scenario with no readable spec is left out, with a warning. |
+| `--workspace`, `-w` | Adds what each scenario reached to this workspace's [coverage](coverage.md). | A scenario with no spec is left out, with a warning. A spec that is named but cannot be loaded stops the run before anything is sent. |
 | `--seed` | Seed for random and dynamic values. | Random, printed in the report. |
 | `--show-extracted` | Shows extracted values, secret-looking names included. | Off. |
 | `--format`, `-f` | `text`, `json`, `junit`, `html`, `markdown`, or `github` (annotations on a GitHub pull request: each failed step, on the bundle file; not for `--report`). | `text` |
@@ -77,7 +77,7 @@ clrsig bundle run docs/guides/cli/files/demo-bundle.yaml
 Bundle PASSED  1/1 scenarios passed  (1 steps, 1/1 assertions passed)  1ms
 ```
 
-Exit code **0**: every scenario passed; **1**: at least one failed; **2**: the bundle is invalid or unreadable, or `--scenario` matched nothing. Results read as in [`run`](run.md#reading-the-result), with the same warning about `schema` assertions and status.
+Exit code **0**: every scenario passed; **1**: at least one failed; **2**: the bundle is invalid or unreadable, `--scenario` matched nothing, or a spec the run names cannot be loaded (nothing is sent; releases up to 0.16.0 warned and could pass). Results read as in [`run`](run.md#reading-the-result), with the same warning about `schema` assertions and status.
 
 ## `clrsig bundle import`
 

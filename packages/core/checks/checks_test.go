@@ -47,6 +47,9 @@ var docOnly = map[string]bool{
 	"CS-RUN-028":   true, // the app tells apart not sent, cancelled and a network error
 	"CS-RUN-029":   true, // network errors are explained
 	"CS-RUN-030":   true, // a split spec says what to do
+	"CS-RUN-031":   true, // the GitHub Action passes each input on
+	"CS-RUN-032":   true, // the address does not decide the cause of a network error
+	"CS-RUN-033":   true, // run refuses a spec it cannot load
 	"CS-PROBE-005": true, // probes follow the filters
 }
 

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -65,7 +66,8 @@ With several scenarios you get one combined report and one exit code.
 Exit codes:
   0  every scenario passed
   1  at least one scenario failed
-  2  a file could not be read or parsed, nothing was found, or a configuration error`,
+  2  a file or a spec could not be read or parsed (nothing is run), nothing was found, or a
+     configuration error`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args, err := applyProjectConfig(cmd, args)
@@ -165,7 +167,19 @@ func runScenarios(cmd *cobra.Command, args []string, o runOptions) error {
 		return err
 	}
 
-	loader := newSpecLoader(cmd)
+	// Every spec is read before a single request is sent, as the scenarios are.
+	loader := newSpecLoader()
+	var specProblems []string
+	for i, p := range paths {
+		_, loadSrc, _ := scenarioSpec(p, scenarios[i], o.specFile)
+		if _, err := loader.load(loadSrc, filepath.Dir(p)); err != nil && !slices.Contains(specProblems, err.Error()) {
+			specProblems = append(specProblems, err.Error())
+		}
+	}
+	if len(specProblems) > 0 {
+		return unusableSpecs(specProblems)
+	}
+
 	var runs []*scenarioRun
 	keys := seedKeys(paths, scenarios)
 	for i, p := range paths {
@@ -247,22 +261,21 @@ func loadRunEnvironment(envFile string) (*domain.Environment, error) {
 	return env, nil
 }
 
+// scenarioSpec says which spec a scenario is checked against: --spec, which is relative to the
+// current directory, or else the specFile: of the scenario, which is relative to the scenario file.
+// ref stays as written; coverage works out which file it means from base.
+func scenarioSpec(scenarioPath string, s *domain.Scenario, specFlag string) (ref, loadSrc, base string) {
+	if specFlag != "" {
+		return specFlag, cwdSpecPath(specFlag), "."
+	}
+	return s.SpecFile, s.SpecFile, filepath.Dir(scenarioPath)
+}
+
 // executeScenario runs one scenario, computes its spec coverage and, with --workspace,
 // accumulates that coverage.
 func executeScenario(cmd *cobra.Command, scenarioPath, seedKey string, s *domain.Scenario, env *domain.Environment, loader *specLoader, o runOptions) *scenarioRun {
-	// --spec overrides specFile: from the scenario. A --spec path is relative to the current
-	// directory; a specFile: inside the scenario is relative to the scenario file.
-	// specRef stays as written; coverage works out which file it means from specBase.
-	specRef := s.SpecFile
-	loadSrc := s.SpecFile
-	specBase := filepath.Dir(scenarioPath)
-	if o.specFile != "" {
-		specRef = o.specFile
-		loadSrc = cwdSpecPath(o.specFile)
-		specBase = "."
-	}
-
-	loadedSpec := loader.load(loadSrc, filepath.Dir(scenarioPath))
+	specRef, loadSrc, specBase := scenarioSpec(scenarioPath, s, o.specFile)
+	loadedSpec, _ := loader.load(loadSrc, filepath.Dir(scenarioPath)) // read before the first request
 	runner := newScenarioRunner(loadedSpec).WithEngine(o.engine, seedKey)
 
 	// Steps that use requestRef need their request files loaded first. Look next to the

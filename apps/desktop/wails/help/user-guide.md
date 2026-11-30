@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.16.0
+**Version:** 0.16.1
 
 ---
 
@@ -807,7 +807,7 @@ clrsig bundle export --workspace ./my-workspace -o bundle.yaml
 | `--format text\|json\|junit\|html` | Report format. `junit` produces one document with a test suite per scenario; `html` one page covering every scenario. |
 | `--output <file>` | Write the report to a file. |
 
-Exit codes: `0` every scenario passed, `1` at least one failed, `2` the bundle is invalid or could not be read.
+Exit codes: `0` every scenario passed, `1` at least one failed, `2` the bundle is invalid or could not be read, or a spec it names cannot be loaded (nothing is sent).
 
 **`bundle validate`** prints errors and warnings with their location and exits `1` if there are errors. **`bundle import`** accepts `--on-conflict rename|skip|overwrite` (default `rename`), `--spec-file` and `--dry-run` to preview the files without writing them.
 
@@ -976,7 +976,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.16.0
+- uses: fuvito/api-workbench@v0.16.1
   with:
     command: conform
     spec: openapi.yaml
@@ -1213,7 +1213,20 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 
 ## 16. Troubleshooting
 
-### Upgrading to 0.16.0
+### Upgrading to 0.16.1
+
+These fix false passes, so runs that passed can now fail.
+
+**The command line:** `clrsig run` and `clrsig bundle run` now stop, **before sending anything**, with exit code `2` when a spec they are told to use cannot be loaded (`--spec` or `specFile:`; a missing file, an address that does not answer, or a document that does not parse, such as a spec split across files). Until now they printed a warning, ran without the check and could pass. Fix the path or the spec, or remove it if you do not want responses checked. The desktop app still runs such a scenario and shows the spec error beside the result.
+
+**The GitHub Action** (`fuvito/api-workbench@v0.16.1`). You get its fix only by moving to that tag.
+
+| If your step | Now | What to do |
+|---|---|---|
+| has `command: run` and a `spec:` input | Every response is compared with that spec, which **replaces** the `specFile:` of each scenario. Until now the input was ignored, so a step that passed can fail | Check the new failures: earlier passes did not compare with this spec. To keep each scenario’s own spec, remove `spec:` |
+| has `command: conform` and `max-response-time-for:` | The limits are applied, so a slow operation can fail | Adjust the limits |
+| has `command: run` and `max-response-time-for:` | The step no longer fails with `unknown flag`. The input does nothing with `run` | Use a `duration` assertion in the scenario |
+
 
 No file format version changed. These fix results that looked better than they were, so check them first:
 

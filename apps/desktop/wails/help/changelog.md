@@ -3,6 +3,13 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.16.1 — 2026-11-29
+
+- Fixes a false pass: clrsig run and bundle run now send nothing and exit 2 when a spec they are told to use cannot be loaded. Until now they warned, ran without the spec check and could pass
+- Fixes a false pass, please upgrade if you use the GitHub Action with command: run: the spec input was ignored, so a response that broke it could pass. It is now passed on, and replaces the specFile of each scenario, so a step that passed can fail (user guide, Upgrading to 0.16.1)
+- The Action's max-response-time-for now works with conform. With run it no longer fails the step, and does nothing there
+- conform no longer calls a network error a timeout or a TLS error because the address contains such a word
+
 ## 0.16.0 — 2026-11-29
 
 - Read before upgrading (user guide, Troubleshooting, Upgrading to 0.16.0): results can differ in JUnit, JSON and through clrsig mcp

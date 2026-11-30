@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -19,33 +20,39 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// specLoader loads OpenAPI specs (file paths or http(s) URLs) once per source and
-// reports problems as warnings, so a bad spec never stops a run.
+// specLoader loads OpenAPI specs (file paths or http(s) URLs) once per source.
 type specLoader struct {
-	cmd   *cobra.Command
-	cache map[string]*openapi.Spec
+	cache map[string]loadedSpec
 }
 
-func newSpecLoader(cmd *cobra.Command) *specLoader {
-	return &specLoader{cmd: cmd, cache: map[string]*openapi.Spec{}}
+type loadedSpec struct {
+	spec *openapi.Spec
+	err  error
 }
 
-// load returns the parsed spec for src, or nil when src is empty or cannot be used.
-// Relative file paths are resolved against baseDir.
-func (l *specLoader) load(src, baseDir string) *openapi.Spec {
+func newSpecLoader() *specLoader {
+	return &specLoader{cache: map[string]loadedSpec{}}
+}
+
+// load returns the parsed spec for src, or nil and no error when src is empty. Relative file paths
+// are resolved against baseDir.
+func (l *specLoader) load(src, baseDir string) (*openapi.Spec, error) {
 	if src == "" {
-		return nil
+		return nil, nil
 	}
 	src = resolveSpecPath(src, baseDir)
-	if spec, seen := l.cache[src]; seen {
-		return spec
+	got, seen := l.cache[src]
+	if !seen {
+		got.spec, got.err = readSpec(src)
+		l.cache[src] = got
 	}
-	spec, err := readSpec(src)
-	if err != nil {
-		fmt.Fprintf(l.cmd.ErrOrStderr(), "warning: %v\n", err)
-	}
-	l.cache[src] = spec
-	return spec
+	return got.spec, got.err
+}
+
+// unusableSpecs is the error of a run that was not started because a spec it names cannot be used:
+// the scenarios would pass or fail without the check that was asked for.
+func unusableSpecs(problems []string) error {
+	return fmt.Errorf("nothing was run, because responses could not be checked against the spec:\n  %s", strings.Join(problems, "\n  "))
 }
 
 // readSpec loads and parses the spec at a file path or http(s) URL. The caller decides whether a
@@ -175,7 +182,7 @@ when it has more than one, or --env-file to use an environment from a file inste
 Exit codes:
   0  every scenario passed
   1  at least one scenario failed
-  2  the bundle is invalid or could not be read`,
+  2  the bundle is invalid or could not be read, or a spec it names cannot be loaded (nothing is run)`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			start := time.Now()
@@ -225,7 +232,17 @@ Exit codes:
 			}
 
 			baseDir := filepath.Dir(bundlePath)
-			loader := newSpecLoader(cmd)
+			// Every spec is read before a single request is sent.
+			loader := newSpecLoader()
+			var problems []string
+			for _, r := range runs {
+				if _, err := loader.load(r.Scenario.SpecFile, baseDir); err != nil && !slices.Contains(problems, err.Error()) {
+					problems = append(problems, err.Error())
+				}
+			}
+			if len(problems) > 0 {
+				return unusableSpecs(problems)
+			}
 			results := make([]*scenario.Result, 0, len(runs))
 			for _, r := range runs {
 				for _, ref := range scenario.ResolveRequestRefs(r.Scenario, baseDir) {
@@ -235,7 +252,7 @@ Exit codes:
 				if key == "" {
 					key = r.Scenario.Title
 				}
-				spec := loader.load(r.Scenario.SpecFile, baseDir)
+				spec, _ := loader.load(r.Scenario.SpecFile, baseDir) // read above
 				runner := newScenarioRunner(spec).WithEngine(engine, key)
 				res := runner.Run(context.Background(), r.Scenario, env)
 				res.RevealExtracted = showExtracted

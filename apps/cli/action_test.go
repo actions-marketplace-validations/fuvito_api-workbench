@@ -7,6 +7,7 @@ import (
 	"os"
 	osexec "os/exec"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -206,5 +207,162 @@ func TestActionInstallsOutsideTheWorkspace(t *testing.T) {
 	}
 	if !bytes.Contains(data, []byte(`$RUNNER_TEMP/clrsig-bin`)) {
 		t.Error("the binary must go to $RUNNER_TEMP/clrsig-bin")
+	}
+}
+
+// Every input must reach the command it applies to, and no command may get a flag it does not have.
+// An input the script leaves out is dropped without a word: up to 0.16.0 `run` never got spec, so a
+// response that broke it passed, and max-response-time-for went to `run` instead of `conform`.
+func TestActionPassesEveryInputToItsCommand(t *testing.T) {
+	bash, err := osexec.LookPath("bash")
+	if err != nil {
+		t.Skip("bash is not available to run the script")
+	}
+	data, err := os.ReadFile(filepath.Join("..", "..", "action.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Inputs map[string]any `yaml:"inputs"`
+		Runs   struct {
+			Steps []struct {
+				Name string            `yaml:"name"`
+				Env  map[string]string `yaml:"env"`
+				Run  string            `yaml:"run"`
+			} `yaml:"steps"`
+		} `yaml:"runs"`
+	}
+	if err := yaml.Unmarshal(data, &doc); err != nil {
+		t.Fatal(err)
+	}
+	var script string
+	envNames := map[string]string{} // input name -> the variable the script reads
+	reInput := regexp.MustCompile(`^\$\{\{ inputs\.([a-z-]+) \}\}$`)
+	for _, step := range doc.Runs.Steps {
+		if step.Name != "Run clrsig" {
+			continue
+		}
+		script = step.Run
+		for variable, expression := range step.Env {
+			m := reInput.FindStringSubmatch(expression)
+			if m == nil {
+				t.Fatalf("%s: %q is not an input", variable, expression)
+			}
+			envNames[m[1]] = variable
+		}
+	}
+	if script == "" {
+		t.Fatal("action.yml has no run step")
+	}
+
+	// Every input is set, so a flag that is missing was left out by the script.
+	values := map[string]string{}
+	for name := range doc.Inputs {
+		values[name] = "v-" + name
+	}
+	for _, name := range []string{"fail-fast", "coverage", "breaking-only", "strict", "read-only", "negative", "explain"} {
+		values[name] = "true"
+	}
+	values["max-response-time-for"] = "/a=1\n/b=2"
+
+	argsFor := func(t *testing.T, command string, without ...string) []string {
+		t.Helper()
+		dir := filepath.ToSlash(t.TempDir())
+		cmd := osexec.Command(bash)
+		cmd.Stdin = strings.NewReader("clrsig() { printf '%s\\0' \"$@\" > \"$FAKE_ARGS\"; }\n" + script)
+		cmd.Env = append(os.Environ(), "FAKE_ARGS="+dir+"/args", "GITHUB_OUTPUT="+dir+"/output")
+		for name, variable := range envNames {
+			value := values[name]
+			if name == "command" {
+				value = command
+			}
+			if slices.Contains(without, name) {
+				value = ""
+			}
+			cmd.Env = append(cmd.Env, variable+"="+value)
+		}
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("the script failed: %v\n%s", err, out)
+		}
+		raw, err := os.ReadFile(dir + "/args")
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.Split(strings.TrimSuffix(string(raw), "\x00"), "\x00")
+	}
+
+	shared := []string{"-f", "v-format", "-o", "v-output"}
+	extras := []string{"--var", "v-var", "--report", "v-report"}
+	cases := []struct {
+		name, command string
+		without       []string
+		want          []string
+	}{
+		{name: "run", command: "run", want: slices.Concat(
+			[]string{"run", "v-scenario", "--spec", "v-spec", "-e", "v-env"}, shared, extras)},
+		{name: "run without a spec", command: "run", without: []string{"spec"}, want: slices.Concat(
+			[]string{"run", "v-scenario", "-e", "v-env"}, shared, extras)},
+		{name: "conform", command: "conform", want: slices.Concat(
+			[]string{"conform", "v-spec", "-b", "v-base-url", "-e", "v-env"}, shared,
+			[]string{"--fail-fast", "--coverage", "--read-only", "--fail-on", "v-conform-fail-on", "--setup", "v-setup",
+				"--changed-against", "v-changed-against", "--negative", "--explain", "--baseline", "v-baseline",
+				"--write-baseline", "v-write-baseline", "--tags", "v-tags", "--paths", "v-paths",
+				"--request-timeout", "v-request-timeout", "--max-response-time", "v-max-response-time",
+				"--max-response-time-for", "/a=1", "--max-response-time-for", "/b=2"}, extras)},
+		{name: "diff", command: "diff", without: []string{"against"}, want: slices.Concat(
+			[]string{"diff", "v-base-spec", "v-revision-spec"}, shared,
+			[]string{"--breaking-only", "--fail-on", "v-fail-on", "--report", "v-report"})},
+		{name: "diff against a git ref", command: "diff", want: slices.Concat(
+			[]string{"diff", "v-base-spec", "--against", "v-against"}, shared,
+			[]string{"--breaking-only", "--fail-on", "v-fail-on", "--report", "v-report"})},
+		{name: "validate", command: "validate", want: slices.Concat(
+			[]string{"validate", "v-scenario", "--spec", "v-spec", "--strict", "-e", "v-env"}, shared)},
+		{name: "request", command: "request", want: []string{"request", "v-scenario", "-e", "v-env", "-f", "v-format"}},
+	}
+
+	used := map[string]bool{"command": true, "version": true} // version is read by the install step
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := argsFor(t, tc.command, tc.without...)
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("clrsig got\n  %q\nwant\n  %q", got, tc.want)
+			}
+			sub, _, err := newRootCmd().Find([]string{tc.command})
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, arg := range got[1:] {
+				var known bool
+				switch {
+				case strings.HasPrefix(arg, "--"):
+					known = sub.Flags().Lookup(arg[2:]) != nil || sub.InheritedFlags().Lookup(arg[2:]) != nil
+				case strings.HasPrefix(arg, "-"):
+					known = sub.Flags().ShorthandLookup(arg[1:]) != nil || sub.InheritedFlags().ShorthandLookup(arg[1:]) != nil
+				default:
+					for name := range doc.Inputs {
+						if values[name] == arg {
+							used[name] = true
+						}
+					}
+					continue
+				}
+				if !known {
+					t.Errorf("clrsig %s has no flag %s", tc.command, arg)
+				}
+			}
+			for _, name := range []string{"fail-fast", "coverage", "breaking-only", "strict", "read-only", "negative", "explain"} {
+				if slices.Contains(got, "--"+name) {
+					used[name] = true
+				}
+			}
+			if slices.Contains(got, "/a=1") {
+				used["max-response-time-for"] = true
+			}
+		})
+	}
+	for name := range doc.Inputs {
+		if !used[name] {
+			t.Errorf("input %q is declared but no command gets it", name)
+		}
 	}
 }

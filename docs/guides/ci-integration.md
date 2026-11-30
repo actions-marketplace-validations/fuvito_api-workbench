@@ -55,7 +55,7 @@ New project? `clrsig init github-actions` prints a ready workflow for this actio
 The action installs the right `clrsig` for the runner, runs one command and passes its exit code on.
 
 ```yaml
-- uses: fuvito/api-workbench@v0.16.0
+- uses: fuvito/api-workbench@v0.16.1
   with:
     command: conform
     spec: openapi.yaml
@@ -69,7 +69,7 @@ The action installs the right `clrsig` for the runner, runs one command and pass
 |---|---|---|
 | `command` | all | `run`, `conform`, `diff`, `request` or `validate` |
 | `scenario` | run, validate, request | a scenario file, or for `run` a folder |
-| `spec` | conform | OpenAPI spec path or URL |
+| `spec` | conform, run, validate | OpenAPI spec path or URL. With `run`, responses are checked against it and it replaces the scenario's `specFile` (up to 0.16.0 the action ignored it with `run`, so name the spec with `specFile` there). With `validate`, the spec itself is checked |
 | `base-spec`, `revision-spec` | diff | the two spec versions |
 | `env` | run, conform, request | environment file |
 | `base-url` | conform | overrides the spec's `servers[0]` |
@@ -90,7 +90,7 @@ The action installs the right `clrsig` for the runner, runs one command and pass
 | `tags`, `paths` | conform | comma-separated OpenAPI tags and path prefixes to include; a filter that matches no operation fails the step (exit 2) instead of passing. On Windows Git Bash set `MSYS_NO_PATHCONV=1` so a leading `/` is not rewritten |
 | `request-timeout` | conform | per-request timeout in milliseconds |
 | `max-response-time` | conform | fail an operation slower than this many milliseconds (the response is still compared with the spec) |
-| `max-response-time-for` | conform | other limits for path prefixes, one `/prefix=ms` per line, for example `/reports=2000` (the longest prefix wins; `0` turns the limit off there) |
+| `max-response-time-for` | conform | other limits for path prefixes, one `/prefix=ms` per line, for example `/reports=2000` (the longest prefix wins; `0` turns the limit off there). Up to 0.16.0 the action did not pass it to `conform` |
 | `var` | run, conform | environment overrides, one `name=value` per line (not for secrets) |
 | `report` | run, conform, diff | extra reports, one `format=file` per line |
 | `version` | all | `clrsig` release to use (default: latest) |
@@ -98,7 +98,7 @@ The action installs the right `clrsig` for the runner, runs one command and pass
 The step's `result` output is the exit code. Inputs reach the script as environment variables, so a value with quotes or shell characters cannot change what runs. Secrets belong in the step's `env:` and in the environment file as `${NAME}`, not in `var`. For anything the action does not expose (`--seed`, `--show-extracted`, client certificates, `bundle`, `coverage`, `impact`), install the CLI yourself (below) and call `clrsig` directly.
 
 ```yaml
-- uses: fuvito/api-workbench@v0.16.0
+- uses: fuvito/api-workbench@v0.16.1
   with:
     command: conform
     spec: specs/openapi.yaml
@@ -163,7 +163,7 @@ jobs:
 `format: github` (`clrsig conform --format github`) prints each finding as a GitHub workflow command, so it shows up in the pull request's **Checks** view and as an annotation, with the check ID in the title (`CS-RESP-005 GET /users/{id}`), what is wrong, why it fails and how to fix it, and, when the spec is a file in the repository, on the line of the operation. It also works for `clrsig run` (`command: run`, `format: github`): each failed assertion, unsent request or response that breaks the spec is annotated on the line of its step in the scenario file; `bundle run` does the same on the bundle file. For `command: diff`, each change is annotated on the operation in the new spec (a removed operation on the file), as an error when it is at or above `--fail-on`. It prints only those commands plus one summary notice, so keep the usual reports with `report:` (for example `junit=reports/conform.xml`). Failures are errors, warnings are warnings, and the exit code is the same as for any other format. GitHub shows only the first ten annotations of each kind per step in the pull request view; the log has all of them.
 
 ```yaml
-- uses: fuvito/api-workbench@v0.16.0
+- uses: fuvito/api-workbench@v0.16.1
   with:
     command: conform
     spec: openapi.yaml
@@ -179,7 +179,7 @@ jobs:
 ```yaml
       - uses: actions/checkout@v7
         with: {fetch-depth: 0}           # the comparison needs the history of the target branch
-      - uses: fuvito/api-workbench@v0.16.0
+      - uses: fuvito/api-workbench@v0.16.1
         with:
           command: conform
           spec: openapi.yaml
@@ -193,7 +193,7 @@ jobs:
 ### Breaking changes on pull requests
 
 ```yaml
-      - uses: fuvito/api-workbench@v0.16.0
+      - uses: fuvito/api-workbench@v0.16.1
         with:
           command: diff
           base-spec: openapi-main.yaml      # for example the spec from the target branch

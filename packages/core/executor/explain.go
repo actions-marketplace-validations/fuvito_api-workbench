@@ -6,6 +6,7 @@ import (
 	"crypto/x509"
 	"errors"
 	"net"
+	"net/url"
 	"strings"
 )
 
@@ -36,7 +37,12 @@ func Explain(err error) *Explanation {
 	if err == nil || errors.As(err, &notSent) || errors.Is(err, context.Canceled) {
 		return nil
 	}
+	// Words are looked for in the cause, not in the address that url.Error puts in front of it.
 	text := strings.ToLower(err.Error())
+	var requestErr *url.Error
+	if errors.As(err, &requestErr) {
+		text = strings.ToLower(requestErr.Err.Error())
+	}
 
 	var netErr net.Error
 	if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()) {

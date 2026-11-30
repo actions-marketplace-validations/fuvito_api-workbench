@@ -98,6 +98,22 @@ func TestExplainSaysNothingItDoesNotKnow(t *testing.T) {
 	}
 }
 
+func TestExplainIgnoresWordsInTheAddress(t *testing.T) {
+	dropped := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		conn, _, err := w.(http.Hijacker).Hijack()
+		if err == nil {
+			_ = conn.Close()
+		}
+	}))
+	defer dropped.Close()
+	for _, path := range []string{"/tls:/x509:/a", "/connection%20refused", "/timeout"} {
+		err := failing(t, context.Background(), dropped.URL+path, 20*time.Second)
+		if got := executor.Explain(err); got != nil {
+			t.Errorf("%s: a dropped connection has no explanation, got %q for %v", path, got.Kind, err)
+		}
+	}
+}
+
 func TestExplanationQuotesNothingFromTheRequest(t *testing.T) {
 	err := failing(t, context.Background(), "http://user:hunter2@no-such-host.invalid/a?token=abc123", 20*time.Second)
 	got := executor.Explain(err)

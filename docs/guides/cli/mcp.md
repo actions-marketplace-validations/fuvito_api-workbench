@@ -62,7 +62,7 @@ Where that file is depends on the agent: see its documentation. Use the full pat
 | `diff` | Compares two specs. Sends nothing. | **`baseSpec`**, **`revisionSpec`**, `breakingOnly` |
 | `coverage` | Lists a workspace's coverage. Sends nothing. | **`workspace`** |
 
-**Which spec `run_scenario` uses:** the `specFile` argument, otherwise the scenario’s own `specFile:` (read from the scenario’s folder), as [`run`](run.md) does. If that spec cannot be read or parsed, the tool returns an error and **sends nothing**. (`run` prints a warning and runs without the check; an agent would not see a warning.) Requests named by `requestRef` are looked for next to the scenario, then in the `requests/` folder beside its `scenarios/` folder.
+**Which spec `run_scenario` uses:** the `specFile` argument, otherwise the scenario’s own `specFile:` (read from the scenario’s folder), as [`run`](run.md) does. If that spec cannot be read or parsed, the tool returns an error and **sends nothing**. ([`run`](run.md) refuses such a spec too, from 0.16.1.) Requests named by `requestRef` are looked for next to the scenario, then in the `requests/` folder beside its `scenarios/` folder.
 
 ## Reading the result
 
