@@ -424,6 +424,8 @@ type ConformRunOutputIO struct {
 	// Failed is the run's verdict, the one the CLI turns into exit code 1: a violation, a failed
 	// probe, an operation that was not sent or got no answer, or (with a baseline) a new violation.
 	Failed bool `json:"failed"`
+	// Outcome is the core's verdict: passed, failed, nothing-checked or nothing-changed.
+	Outcome string `json:"outcome"`
 	// SetupNote says what the setup scenario did: which values it made available (never the values).
 	SetupNote string `json:"setupNote,omitempty"`
 	// Baseline is how the run compares with the baseline file, when one was chosen.
@@ -584,6 +586,9 @@ func (s *ConformanceService) recordCoverage(in ConformRunInput, spec *openapi.Sp
 	if len(in.Tags) > 0 || len(in.Paths) > 0 {
 		return "Not added to coverage: a run limited by tags or paths would skew the totals."
 	}
+	if out.Result.Outcome(out.Negative).NothingJudged() {
+		return "Not added to coverage: nothing was checked."
+	}
 	ws := s.ws.GetWorkspacePath()
 	if ws == "" {
 		return "Not added to coverage: no workspace is open."
@@ -686,6 +691,7 @@ func conformOutputIO(out application.ConformOutput, baseURL string, writes bool)
 		MissingValues: []string{},
 		Total:         len(r.Operations),
 		Failed:        out.Failed,
+		Outcome:       string(r.Outcome(out.Negative)),
 	}
 	for _, op := range r.Operations {
 		item := ConformOperationIO{

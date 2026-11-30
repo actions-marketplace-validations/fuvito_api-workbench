@@ -153,6 +153,10 @@ type ConformResult struct {
 	FilterMatched int
 	// Scope is set when the run was limited to the operations a change touched.
 	Scope *Scope
+	// Filters are what limited the run to part of the spec, as the reports state them.
+	Filters Filters
+	// ToolVersion is the version of the program that ran the check; empty when it does not know.
+	ToolVersion string
 	// BaselineApplied is set when the run was compared with a baseline; KnownViolations is how
 	// many of the failures it accepted. A run with only known failures passes.
 	BaselineApplied bool

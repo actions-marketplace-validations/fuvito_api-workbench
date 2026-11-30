@@ -100,7 +100,19 @@ func ConformGitHub(result *conformance.ConformResult, neg *conformance.NegativeR
 	if w := result.WarningCount(); w > 0 {
 		summary += fmt.Sprintf(" %d with warnings.", w)
 	}
-	annotate("notice", "", 0, "Clear Signal conform", x.text(summary))
+	if line := result.Filters.Line(); line != "" {
+		summary += " " + line + "."
+	}
+	level := "notice"
+	if result.Outcome(neg) == conformance.OutcomeNothingChecked {
+		// A filter that selects nothing also ends the command with an error; the other causes do not.
+		level = "warning"
+		if result.FilterMatched == 0 && len(result.Operations) > 0 {
+			level = "error"
+		}
+		summary = "NOTHING CHECKED, so this run proves nothing. " + summary
+	}
+	annotate(level, "", 0, "Clear Signal conform", x.text(summary))
 	return b.String()
 }
 

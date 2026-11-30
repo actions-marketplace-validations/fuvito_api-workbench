@@ -259,7 +259,7 @@ func mcpToolList() []map[string]interface{} {
 				"properties": map[string]interface{}{
 					"scenario": prop("Path to scenario YAML file"),
 					"envFile":  prop("Path to environment file for variable resolution (optional)"),
-					"specFile": prop("Path or URL to OpenAPI spec for schema validation (optional)"),
+					"specFile": prop("Path or URL to an OpenAPI spec to check responses against; it replaces the scenario's own specFile (optional)"),
 				},
 				"required": []string{"scenario"},
 			},
@@ -386,22 +386,29 @@ func mcpRunScenario(raw json.RawMessage) (string, error) {
 		return "", err
 	}
 
-	exec := newExecutor()
-	var runner *scenario.Runner
-	if args.SpecFile != "" {
-		specData, specFmt, fetchErr := fetchSpec(args.SpecFile)
-		if fetchErr == nil {
-			if spec, parseErr := openapi.ParseBytes(specData, specFmt); parseErr == nil {
-				runner = scenario.NewWithSpec(exec, spec)
-			}
+	// The same spec as `clrsig run` uses. An agent never sees a warning on stderr, so a spec that
+	// cannot be used is an error here: a pass must not come from a check that did not happen.
+	specSrc := ""
+	switch {
+	case args.SpecFile != "":
+		specSrc = cwdSpecPath(args.SpecFile)
+	case sc.SpecFile != "":
+		specSrc = resolveSpecPath(sc.SpecFile, filepath.Dir(args.Scenario))
+	}
+	var spec *openapi.Spec
+	if specSrc != "" {
+		if spec, err = readSpec(specSrc); err != nil {
+			return "", fmt.Errorf("%w. The scenario was not run, because its responses could not be checked against the spec", err)
 		}
 	}
-	if runner == nil {
-		runner = scenario.New(exec)
+
+	var warnings strings.Builder
+	for _, ref := range scenario.ResolveRequestRefs(sc, requestRefDirs(args.Scenario)...) {
+		fmt.Fprintf(&warnings, "warning: requestRef %q could not be loaded\n", ref)
 	}
 
-	result := runner.Run(context.Background(), sc, env)
-	return reporting.Text(result), nil
+	result := newScenarioRunner(spec).Run(context.Background(), sc, env)
+	return warnings.String() + reporting.Text(result), nil
 }
 
 func mcpDiff(raw json.RawMessage) (string, error) {

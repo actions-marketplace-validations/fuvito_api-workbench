@@ -38,6 +38,8 @@ type ConformInput struct {
 	OnlyOperations map[string]bool
 	// Scope describes why the run was limited (a change set); it is shown in the reports.
 	Scope *conformance.Scope
+	// ToolVersion is written into the reports.
+	ToolVersion string
 
 	// Progress, when set, is called after each operation with how many are done out of how many
 	// and the operation just handled.
@@ -107,6 +109,8 @@ func RunConformance(ctx context.Context, in ConformInput) ConformOutput {
 	}
 	out.Result.FailOn = failOn
 	out.Result.Scope = in.Scope
+	out.Result.Filters = conformance.Filters{Tags: in.Tags, Paths: in.Paths, ReadOnly: in.ReadOnly}
+	out.Result.ToolVersion = in.ToolVersion
 	if in.Coverage {
 		out.Coverage = conformance.ComputeCoverage(out.Result)
 	}

@@ -34,8 +34,8 @@ const output = {
   ],
 }
 
-async function chooseSpec() {
-  render(<ConformanceTab />)
+async function chooseSpec(onResult?: (summary: unknown) => void) {
+  render(<ConformanceTab onResult={onResult} />)
   fireEvent.change(await screen.findByLabelText(/Spec/), { target: { value: '/ws/api.yaml' } })
   await waitFor(() => expect(screen.getByLabelText(/Base URL/)).toHaveValue('http://localhost:8120'))
 }
@@ -103,6 +103,19 @@ describe('ConformanceTab', () => {
     expect(problems.compareDocumentPosition(passing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(passing).toHaveTextContent('/ok')
     expect(passing).not.toHaveTextContent('/bad')
+  })
+
+  it('does not show a pass when nothing was checked', async () => {
+    const skipped = { ...output.operations[0], status: 'skipped' }
+    const onResult = vi.fn()
+    bridge.runConformance.mockResolvedValueOnce({ ...output, outcome: 'nothing-checked', failed: false, covered: 0, passing: 0, failing: 0, operations: [skipped] })
+    await chooseSpec(onResult)
+    fireEvent.click(screen.getByRole('button', { name: /Run conformance check/ }))
+    const headline = await screen.findByTestId('conform-headline')
+    expect(headline).toHaveTextContent('Nothing was checked, so this run proves nothing')
+    expect(headline).not.toHaveTextContent('match the spec')
+    expect(headline.className).not.toContain('emerald')
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ nothingChecked: true })))
   })
 
   it('says everything matches when nothing fails and falls back to the raw message without findings', async () => {

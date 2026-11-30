@@ -209,6 +209,7 @@ needs and the ones nothing provides, and exits 0 once the spec has been read.`,
 				FailOn:            failOn,
 				OnlyOperations:    only,
 				Scope:             scope,
+				ToolVersion:       version,
 			})
 			result, cov, negResult := out.Result, out.Coverage, out.Negative
 

@@ -251,6 +251,25 @@ func ConformJUnit(result *conformance.ConformResult, neg *conformance.NegativeRe
 		}
 	}
 
+	// Many CI views show a suite of skipped cases as green, so a run that judged nothing says so in a
+	// case of its own.
+	switch result.Outcome(neg) {
+	case conformance.OutcomeNothingChecked:
+		msg := "NOTHING CHECKED: no operation and no probe was judged, so this run proves nothing"
+		if line := result.Filters.Line(); line != "" {
+			msg += ". " + x.text(line)
+		}
+		suite.Tests++
+		suite.Errors++
+		suite.Cases = append(suite.Cases, jUnitCase{Name: "nothing checked", ClassName: result.SpecTitle, Time: secStr(0), Error: &jUnitError{Message: msg, Text: msg}})
+	case conformance.OutcomeNothingChanged:
+		suite.Tests++
+		suite.Cases = append(suite.Cases, jUnitCase{Name: "nothing checked: no operation changed", ClassName: result.SpecTitle, Time: secStr(0), Skipped: &struct{}{}, SystemOut: x.text(result.Scope.Line())})
+	}
+	if line := result.Filters.Line(); line != "" {
+		suite.Properties = &jUnitProperties{Property: []jUnitProperty{{Name: "filters", Value: x.text(line)}}}
+	}
+
 	report := jUnitTestSuites{
 		Name:       result.SpecTitle,
 		Tests:      suite.Tests,

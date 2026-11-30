@@ -268,7 +268,7 @@ func executeScenario(cmd *cobra.Command, scenarioPath, seedKey string, s *domain
 	// Steps that use requestRef need their request files loaded first. Look next to the
 	// scenario, then in the requests/ folder beside its scenarios/ folder, then in the
 	// workspace's requests/ folder when --workspace is given.
-	refDirs := []string{filepath.Dir(scenarioPath), filepath.Join(filepath.Dir(scenarioPath), "..", "requests")}
+	refDirs := requestRefDirs(scenarioPath)
 	if o.workspacePath != "" {
 		refDirs = append(refDirs, filepath.Join(o.workspacePath, "requests"))
 	}

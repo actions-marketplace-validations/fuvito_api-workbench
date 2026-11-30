@@ -43,8 +43,33 @@ type htmlDoc struct {
 	Title    string
 	Subtitle string
 	Passed   bool
+	// Verdict replaces PASSED or FAILED; Neutral shows it as neither.
+	Verdict  string
+	Neutral  bool
 	Summary  string
 	Sections []htmlSection
+}
+
+// verdictText is the word shown at the top of the report.
+func (d htmlDoc) VerdictText() string {
+	switch {
+	case d.Verdict != "":
+		return d.Verdict
+	case d.Passed:
+		return "PASSED"
+	}
+	return "FAILED"
+}
+
+// VerdictClass is the CSS class of the verdict: ok, bad or none.
+func (d htmlDoc) VerdictClass() string {
+	switch {
+	case d.Neutral:
+		return "none"
+	case d.Passed:
+		return "ok"
+	}
+	return "bad"
 }
 
 var htmlTmpl = template.Must(template.New("report").Funcs(template.FuncMap{
@@ -65,7 +90,7 @@ h2{font-size:15px;margin:28px 0 8px;padding-bottom:4px;border-bottom:1px solid v
 h3{font-size:13px;margin:14px 0 4px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
 .sub,.note,.meta{color:var(--muted)}
 .verdict{display:inline-block;margin:10px 0 4px;padding:3px 12px;border-radius:12px;font-weight:700;color:#fff}
-.verdict.ok{background:var(--pass)}.verdict.bad{background:var(--fail)}
+.verdict.ok{background:var(--pass)}.verdict.bad{background:var(--fail)}.verdict.none{background:var(--warn)}
 .summary{margin:4px 0 0}
 .row{background:var(--card);border:1px solid var(--line);border-radius:6px;margin:6px 0;padding:8px 12px}
 .head{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
@@ -85,7 +110,7 @@ footer.gen{margin-top:36px;color:var(--muted);font-size:12px}
 <main>
 <h1>{{.Title}}</h1>
 <div class="sub">{{.Subtitle}}</div>
-<div class="verdict {{if .Passed}}ok{{else}}bad{{end}}">{{if .Passed}}PASSED{{else}}FAILED{{end}}</div>
+<div class="verdict {{.VerdictClass}}">{{.VerdictText}}</div>
 <p class="summary">{{.Summary}}</p>
 {{range .Sections}}
 <h2>{{.Heading}}</h2>
@@ -254,13 +279,22 @@ func multiDoc(title string, results []*scenario.Result, total time.Duration, cov
 // ConformHTML returns a self-contained HTML report for a conformance run. Pass non-nil
 // coverage and/or neg to append the coverage summary and the negative-probe results.
 func conformDoc(result *conformance.ConformResult, cov *conformance.CoverageReport, neg *conformance.NegativeResult) htmlDoc {
-	_, failed, _ := result.Counts()
 	doc := htmlDoc{
 		Title:    fmt.Sprintf("%s %s", result.SpecTitle, result.SpecVersion),
 		Subtitle: "Conformance run against " + result.BaseURL,
 		Summary:  fmt.Sprintf("%s  %dms", conformTally(result), result.Duration.Milliseconds()),
 	}
-	doc.Passed = failed == 0
+	switch outcome := result.Outcome(neg); outcome {
+	case conformance.OutcomeNothingChecked:
+		doc.Verdict, doc.Neutral = "NOTHING CHECKED", true
+	case conformance.OutcomeNothingChanged:
+		doc.Verdict, doc.Neutral = "NOTHING CHECKED: no operation changed", true
+	default:
+		doc.Passed = outcome == conformance.OutcomePassed
+		if doc.Passed && result.BaselineApplied && result.KnownViolations > 0 {
+			doc.Verdict = fmt.Sprintf("PASSED with %d known violation%s", result.KnownViolations, plural(result.KnownViolations))
+		}
+	}
 	if w := result.WarningCount(); w > 0 {
 		doc.Summary += fmt.Sprintf("  ·  %d with warnings", w)
 	}
@@ -269,6 +303,9 @@ func conformDoc(result *conformance.ConformResult, cov *conformance.CoverageRepo
 	doc.Subtitle = x.text(doc.Subtitle)
 	if line := result.Scope.Line(); line != "" {
 		doc.Subtitle += " " + x.text(line)
+	}
+	if line := result.Filters.Line(); line != "" {
+		doc.Subtitle += ". " + x.text(line)
 	}
 	ops := htmlSection{Heading: "Operations"}
 	if n, missing := result.BlockedSummary(); n > 0 {
@@ -366,9 +403,6 @@ func conformDoc(result *conformance.ConformResult, cov *conformance.CoverageRepo
 			if limited > 0 {
 				sec.Footer += fmt.Sprintf(" (%d not checked)", limited)
 			}
-		}
-		if neg.FailingProbes() > 0 {
-			doc.Passed = false
 		}
 	}
 	return doc

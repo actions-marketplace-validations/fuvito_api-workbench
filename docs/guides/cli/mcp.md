@@ -9,6 +9,7 @@
 > ## ⚠ What an agent can change
 > - **`conform` is read-only:** it sends only `GET` and `HEAD`. Writes need **both** your `--allow-writes` and the agent's `allowWrites: true`, and are refused when a project file says `readOnly: true`.
 > - **`run_scenario` is not limited:** it sends whatever the scenario says, `DELETE` included, and an agent that can write files can write a scenario. Give an agent only servers and credentials whose misuse you can afford.
+> - **Releases up to 0.15.0:** `run_scenario` could report **PASSED** without checking the spec: it ignored the scenario’s own `specFile:`, and silently dropped a `specFile` argument it could not load. Check such results again with `clrsig run`.
 > - **Releases up to 0.13.4:** `conform` sent **every** operation, writes included, ignored a read-only project, and could not be limited. Upgrade, or use them only against data you can lose.
 
 ## Synopsis
@@ -57,9 +58,11 @@ Where that file is depends on the agent: see its documentation. Use the full pat
 | Tool | What it does | Arguments (**required**) |
 |---|---|---|
 | `conform` | Checks a running API against a spec. Read-only unless writes are allowed twice (above). | **`spec`**, `baseUrl`, `envFile`, `allowWrites`, `failOn`, `maxResponseTime`, `maxResponseTimeFor` |
-| `run_scenario` | Runs one scenario, **writes included**. | **`scenario`**, `envFile`, `specFile` |
+| `run_scenario` | Runs one scenario, **writes included**, and checks responses against its spec. | **`scenario`**, `envFile`, `specFile` |
 | `diff` | Compares two specs. Sends nothing. | **`baseSpec`**, **`revisionSpec`**, `breakingOnly` |
 | `coverage` | Lists a workspace's coverage. Sends nothing. | **`workspace`** |
+
+**Which spec `run_scenario` uses:** the `specFile` argument, otherwise the scenario’s own `specFile:` (read from the scenario’s folder), as [`run`](run.md) does. If that spec cannot be read or parsed, the tool returns an error and **sends nothing**. (`run` prints a warning and runs without the check; an agent would not see a warning.) Requests named by `requestRef` are looked for next to the scenario, then in the `requests/` folder beside its `scenarios/` folder.
 
 ## Reading the result
 

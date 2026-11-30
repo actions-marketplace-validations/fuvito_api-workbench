@@ -140,12 +140,6 @@ func TestMCP_RunScenario(t *testing.T) {
 		t.Errorf("expected env error, got %q", text)
 	}
 
-	// An unusable specFile must fall back to a plain runner rather than failing the run.
-	withBadSpec := map[string]any{"scenario": scenarioPath, "specFile": "/no/spec.yaml"}
-	if text, isErr := toolText(t, rpcExchange(t, callTool("run_scenario", withBadSpec))[0]); isErr {
-		t.Errorf("bad specFile should be ignored: %s", text)
-	}
-
 	spec := writeTempFile(t, "spec.yaml", minimalSpec)
 	withSpec := map[string]any{"scenario": scenarioPath, "specFile": spec}
 	if text, isErr := toolText(t, rpcExchange(t, callTool("run_scenario", withSpec))[0]); isErr {

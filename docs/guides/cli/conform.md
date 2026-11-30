@@ -347,6 +347,19 @@ clrsig conform examples/server/openapi.yaml --env examples/environments/demo-con
 | `FAILED` | 1 | At least one operation broke the spec, got no answer or was not sent. A failed probe also gives exit 1. |
 | `NOTHING CHECKED` | 0 or 2 | Nothing was sent. Exit 0 when the spec declares nothing, `--read-only` skipped everything, or nothing changed; **2** when a filter matched nothing. |
 
+Every report format gives the same verdict. A run that judged nothing is never shown as a pass: in JUnit it has a case named `nothing checked` with an error, **even when the exit code is 0**, so a CI view that reads JUnit shows it. A pull request that changed no operation is the exception: it is not failed.
+
+**The JSON report** starts with:
+
+| Field | Meaning |
+|---|---|
+| `reportVersion` | Version of the report format, now `"1"`. It is raised when a field is removed, renamed or changes meaning; new fields do not raise it. |
+| `clrsigVersion` | The version that ran the check. Left out by exports from the desktop app. |
+| `outcome` | `passed`, `failed`, `nothing-checked` or `nothing-changed`. **Use this to gate a script.** |
+| `passed` | Kept for older scripts: `false` when an operation or probe failed, even one a baseline accepts, and when nothing was checked. It is `true` for `nothing-changed`. |
+| `filters` | `tags`, `paths` and `readOnly`, when they limited the run. |
+| `counts` | `total`, `passed`, `failed`, `notSent` and `skipped` operations. |
+
 The counts are `operations · passed · failed · not sent · skipped`; `not sent` appears only when there is one.
 
 **Exit codes:** `0` passed · `1` something failed · `2` the command could not do its job (a spec or file that cannot be read, options that cannot be combined, a filter that matches nothing, a failed `--setup`).

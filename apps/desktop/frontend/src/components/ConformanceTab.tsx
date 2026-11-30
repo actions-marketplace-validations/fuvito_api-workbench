@@ -230,7 +230,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
 
   useEffect(() => {
     if (!output || output.error) return
-    onResult?.({ specPath, specTitle: output.specTitle, total: output.total, covered: output.covered, passing: output.passing, failing: output.failing, failed: !!output.failed })
+    onResult?.({ specPath, specTitle: output.specTitle, total: output.total, covered: output.covered, passing: output.passing, failing: output.failing, failed: !!output.failed, nothingChecked: output.outcome === 'nothing-checked' })
   }, [output]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -591,8 +591,12 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
               const noAnswer = problems.filter(o => o.status === 'error').length
               const broken = problems.length - blocked - noAnswer
               const accepted = !!output.baseline && !output.failed && problems.length > 0
+              // A run that judged nothing is not a pass, whatever the counts of problems say.
+              const nothingChecked = output.outcome === 'nothing-checked'
               let headline: string
-              if (problems.length === 0) {
+              if (nothingChecked) {
+                headline = 'Nothing was checked, so this run proves nothing'
+              } else if (problems.length === 0) {
                 const withWarnings = passed.filter(o => (o.warnings ?? 0) > 0).length
                 headline = `All ${passed.length} checked operations match the spec` + (withWarnings > 0 ? `, ${withWarnings} with warnings` : '')
               } else if (output.covered === 0 && noAnswer > 0) {
@@ -609,7 +613,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
               return (
                 <>
                   <div>
-                    <h2 data-testid="conform-headline" className={cn('text-sm font-semibold', accepted ? 'text-amber-400' : problems.length > 0 || output.failed ? 'text-red-400' : 'text-emerald-400')}>
+                    <h2 data-testid="conform-headline" className={cn('text-sm font-semibold', accepted || nothingChecked ? 'text-amber-400' : problems.length > 0 || output.failed ? 'text-red-400' : 'text-emerald-400')}>
                       {headline}{accepted ? ' (all known to the baseline)' : ''}
                     </h2>
                     {notRun.length > 0 && (

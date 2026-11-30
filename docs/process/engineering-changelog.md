@@ -1204,3 +1204,20 @@ Reorganised only; no behaviour change intended. One commit per file.
 - All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes; the downloaded Windows binary reports v0.15.0. The release page starts with the upgrade notes.
 - Website: committed locally (`14ed5cf`), with all 59 Learn cards giving the same output; not pushed or deployed at the time of writing.
 - **Not done:** the sandbox has no expectations yet for unknown keys, doubtful probes or the new response-time rules. The desktop app was not tried by hand.
+
+### 2026-11-29 — B-162: MCP `run_scenario` checks the spec it should
+
+- **False pass up to 0.15.0:** the tool ignored the scenario’s `specFile:`, silently dropped a `specFile` argument it could not load, and did not load `requestRef` requests. It now loads specs and references as `run` does (`readSpec`, `resolveSpecPath`, `requestRefDirs`).
+- **Behaviour change:** a spec that cannot be used is a tool error and nothing is sent. Runs that passed over MCP may now fail.
+- A test that required the silent fallback was removed.
+- **Guards:** `apps/cli/mcp_run_spec_test.go`; three of its four tests fail on the earlier code (the argument-override one already passed).
+- **Not done:** `clrsig run` still warns and passes when a spec cannot be loaded (added to B-161). Writes are still not limited (B-167). Not tried with a real MCP host.
+
+### 2026-11-29 — B-157, B-158, B-165: one verdict for a conformance run
+
+- `conformance.ConformResult.Outcome` is the one rule (passed, failed, nothing-checked, nothing-changed). JSON, JUnit, HTML, Markdown, GitHub annotations and the app read it. Exit codes are unchanged.
+- **Also fixed by the same rule:** HTML and Markdown could say PASSED when a negative probe got no answer, and said FAILED when a baseline accepted every violation.
+- JSON gains `reportVersion`, `clrsigVersion`, `outcome`, `filters`, `counts`. Reports name the filters.
+- **Behaviour changes, for the upgrade notes:** `passed` is `false` when nothing was checked; JUnit then has an error case even where the exit code is 0 (read-only on a spec of writes, a spec with no operations), so a pipeline that fails on JUnit errors will fail; the app no longer records such a run in coverage. `passed` stays `true` for nothing-changed.
+- **Guards:** `reporting/outcome_matrix_test.go` (every format against every cause; add a new format to `renderAll`), a Check Conformance test. All six sandbox expectation files pass with a build of this code.
+- **Not done:** `run` and `bundle run` reports have no header and were not checked for the same fault; desktop exports have no `clrsigVersion` (the Go side does not know it). The app was not tried by hand.

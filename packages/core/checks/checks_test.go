@@ -42,6 +42,8 @@ var docOnly = map[string]bool{
 	"CS-RUN-023":   true, // the app does not send an undefined value
 	"CS-RUN-024":   true, // a misspelled key is refused
 	"CS-RUN-025":   true, // a save in the app keeps what the file holds
+	"CS-RUN-026":   true, // the MCP scenario tool checks the right spec
+	"CS-RUN-027":   true, // reports state what limited the run
 	"CS-PROBE-005": true, // probes follow the filters
 }
 

@@ -208,6 +208,8 @@ export interface ConformRunOutput {
   coverageNote?: string
   // the run's verdict, as the CLI's exit code 1
   failed?: boolean
+  // the core's verdict: passed, failed, nothing-checked or nothing-changed
+  outcome?: string
   // what the setup scenario made available (names, never values)
   setupNote?: string
   // how the run compares with the chosen baseline

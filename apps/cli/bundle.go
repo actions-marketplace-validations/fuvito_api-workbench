@@ -36,22 +36,46 @@ func (l *specLoader) load(src, baseDir string) *openapi.Spec {
 	if src == "" {
 		return nil
 	}
-	if !strings.HasPrefix(src, "http://") && !strings.HasPrefix(src, "https://") && !filepath.IsAbs(src) {
-		src = filepath.Join(baseDir, src)
-	}
+	src = resolveSpecPath(src, baseDir)
 	if spec, seen := l.cache[src]; seen {
 		return spec
 	}
-	var spec *openapi.Spec
-	data, format, err := fetchSpec(src)
+	spec, err := readSpec(src)
 	if err != nil {
-		fmt.Fprintf(l.cmd.ErrOrStderr(), "warning: could not load spec %q: %v\n", src, err)
-	} else if spec, err = openapi.ParseBytes(data, format); err != nil {
-		fmt.Fprintf(l.cmd.ErrOrStderr(), "warning: could not parse spec %q: %v\n", src, err)
-		spec = nil
+		fmt.Fprintf(l.cmd.ErrOrStderr(), "warning: %v\n", err)
 	}
 	l.cache[src] = spec
 	return spec
+}
+
+// readSpec loads and parses the spec at a file path or http(s) URL. The caller decides whether a
+// spec that cannot be used is a warning or an error.
+func readSpec(src string) (*openapi.Spec, error) {
+	data, format, err := fetchSpec(src)
+	if err != nil {
+		return nil, fmt.Errorf("could not load spec %q: %w", src, err)
+	}
+	spec, err := openapi.ParseBytes(data, format)
+	if err != nil {
+		return nil, fmt.Errorf("could not parse spec %q: %w", src, err)
+	}
+	return spec, nil
+}
+
+// resolveSpecPath makes a relative spec file path start at baseDir. URLs and absolute paths are
+// returned unchanged.
+func resolveSpecPath(src, baseDir string) string {
+	if strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://") || filepath.IsAbs(src) {
+		return src
+	}
+	return filepath.Join(baseDir, src)
+}
+
+// requestRefDirs is where a step's requestRef is looked for: next to the scenario, then in the
+// requests/ folder beside its scenarios/ folder.
+func requestRefDirs(scenarioPath string) []string {
+	dir := filepath.Dir(scenarioPath)
+	return []string{dir, filepath.Join(dir, "..", "requests")}
 }
 
 // cwdSpecPath makes a spec path given on the command line relative to the current

@@ -48,6 +48,9 @@ func ConformTextExplained(result *conformance.ConformResult, coverage *conforman
 	if line := result.Scope.Line(); line != "" {
 		fmt.Fprintln(&b, line)
 	}
+	if line := result.Filters.Line(); line != "" {
+		fmt.Fprintln(&b, x.text(line))
+	}
 	fmt.Fprintln(&b)
 
 	sent, unanswered, firstErr := 0, 0, ""
@@ -166,8 +169,31 @@ func ConformTextExplained(result *conformance.ConformResult, coverage *conforman
 	return b.String()
 }
 
+// ConformReportVersion is the version of the JSON conformance report. Raise it when a field is
+// removed or renamed, or changes its type or meaning; a new field does not raise it.
+const ConformReportVersion = "1"
+
+// JSONConformCounts says how much of the spec a run covered. Total is the sum of the other four
+// parts; NotSent operations count as failures.
+type JSONConformCounts struct {
+	Total   int `json:"total"`
+	Passed  int `json:"passed"`
+	Failed  int `json:"failed"`
+	NotSent int `json:"notSent"`
+	Skipped int `json:"skipped"`
+}
+
 // JSONConformReport is the machine-readable structure for a conformance run.
 type JSONConformReport struct {
+	ReportVersion string `json:"reportVersion"`
+	ClrsigVersion string `json:"clrsigVersion,omitempty"`
+	// Outcome is passed, failed, nothing-checked or nothing-changed. Read it rather than Passed,
+	// which cannot tell the last one from a pass and does not account for a baseline.
+	Outcome conformance.Outcome `json:"outcome"`
+	// Filters is set when tags, paths or read-only limited the run.
+	Filters *conformance.Filters `json:"filters,omitempty"`
+	Counts  JSONConformCounts    `json:"counts"`
+
 	SpecTitle   string `json:"specTitle"`
 	SpecVersion string `json:"specVersion"`
 	BaseURL     string `json:"baseURL"`
@@ -278,15 +304,31 @@ func ConformJSON(result *conformance.ConformResult, coverage *conformance.Covera
 		failed += neg.FailingProbes() + negErrored
 	}
 	x := newRedactor(result.Secrets, false)
+	outcome := result.Outcome(neg)
+	passedOps, failedOps, notSentOps, skippedOps := conformCounts(result)
 	report := JSONConformReport{
+		ReportVersion: ConformReportVersion,
+		ClrsigVersion: result.ToolVersion,
+		Outcome:       outcome,
+		Counts: JSONConformCounts{
+			Total:  passedOps + failedOps + notSentOps + skippedOps,
+			Passed: passedOps, Failed: failedOps, NotSent: notSentOps, Skipped: skippedOps,
+		},
 		SpecTitle:   result.SpecTitle,
 		SpecVersion: result.SpecVersion,
 		BaseURL:     x.text(result.BaseURL),
 		Scope:       result.Scope,
-		Passed:      failed == 0,
+		Passed:      failed == 0 && outcome != conformance.OutcomeNothingChecked,
 		DurationMs:  result.Duration.Milliseconds(),
 	}
 	_, report.MissingValues = result.BlockedSummary()
+	if !result.Filters.IsZero() {
+		f := conformance.Filters{Tags: result.Filters.Tags, ReadOnly: result.Filters.ReadOnly}
+		for _, path := range result.Filters.Paths {
+			f.Paths = append(f.Paths, x.text(path))
+		}
+		report.Filters = &f
+	}
 	report.Warnings = result.WarningCount()
 	for _, op := range result.Operations {
 		jo := JSONConformOp{
