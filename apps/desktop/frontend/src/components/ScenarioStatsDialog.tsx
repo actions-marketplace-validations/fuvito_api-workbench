@@ -31,8 +31,8 @@ export function ScenarioStatsDialog({ result, onClose }: Props) {
         {/* Summary */}
         <div className="shrink-0 flex items-center gap-3 px-4 py-3 border-b border-[var(--color-border)] bg-[var(--color-muted)]/40">
           <span className={cn('text-xs font-semibold px-2 py-0.5 rounded',
-            result.passed ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400')}>
-            {result.passed ? 'PASSED' : 'FAILED'}
+            result.nothingChecked ? 'bg-amber-500/15 text-amber-400' : result.passed ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400')}>
+            {result.nothingChecked ? 'NOTHING CHECKED' : result.passed ? 'PASSED' : 'FAILED'}
           </span>
           <span className="text-xs text-[var(--color-muted-foreground)]">
             {passed} passed · {failed} failed · {skipped} skipped

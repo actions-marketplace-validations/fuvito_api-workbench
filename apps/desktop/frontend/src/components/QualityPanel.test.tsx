@@ -22,39 +22,34 @@ describe('QualityPanel — full view', () => {
     expect(screen.getByText('Quality signals clear')).toBeInTheDocument()
   })
 
-  it('counts gaps, excluding never-exercised operations', () => {
-    render(<QualityPanel quality={full} />)
-    expect(screen.getByText('4 gaps')).toBeInTheDocument()
+  it('counts each operation with a gap once, uncovered ones included', () => {
+    const q = { ...empty, neverExercised: ['GET /never'], happyPathOnly: ['GET /a'], securedNeverAuthed: ['GET /a', 'GET /b'], errorsNeverTriggered: [{ operation: 'GET /a', missing: [404] }] }
+    render(<QualityPanel quality={q} />)
+    expect(screen.getByText('3 operations with gaps')).toBeInTheDocument()
+    expect(screen.getByText('only 2xx seen')).toBeInTheDocument()
+    expect(screen.queryByText('Happy-path only')).not.toBeInTheDocument()
   })
 
-  it('uses the singular for one gap', () => {
+  it('uses the singular for one operation', () => {
     render(<QualityPanel quality={{ ...empty, happyPathOnly: ['GET /a'] }} />)
-    expect(screen.getByText('1 gap')).toBeInTheDocument()
+    expect(screen.getByText('1 operation with gaps')).toBeInTheDocument()
   })
 
-  it('shows no gap counter when only never-exercised operations exist', () => {
+  it('counts uncovered operations without listing them again', () => {
     render(<QualityPanel quality={{ ...empty, neverExercised: ['GET /a'] }} />)
-    expect(screen.queryByText(/gap/)).not.toBeInTheDocument()
-    expect(screen.getByText('Never exercised')).toBeInTheDocument()
+    expect(screen.getByText('1 operation with gaps')).toBeInTheDocument()
+    expect(screen.getByText('Includes 1 not covered operation, listed in the table above.')).toBeInTheDocument()
+    expect(screen.queryByText('/a')).not.toBeInTheDocument()
+    expect(screen.queryByText('Quality signals clear')).not.toBeInTheDocument()
   })
 
   it('opens the three issue sections by default and shows their operations', () => {
     render(<QualityPanel quality={full} />)
-    expect(screen.getByText('Happy-path only')).toBeInTheDocument()
     expect(screen.getByText('POST')).toBeInTheDocument()
     expect(screen.getByText('/admin')).toBeInTheDocument()
     expect(screen.getByText('Never triggered:')).toBeInTheDocument()
     expect(screen.getByText('404')).toBeInTheDocument()
     expect(screen.getByText('500')).toBeInTheDocument()
-  })
-
-  it('keeps "Never exercised" collapsed until clicked, and toggles', () => {
-    render(<QualityPanel quality={full} />)
-    expect(screen.queryByText('/users/{id}')).not.toBeInTheDocument()
-    fireEvent.click(screen.getByText('Never exercised'))
-    expect(screen.getByText('/users/{id}')).toBeInTheDocument()
-    fireEvent.click(screen.getByText('Never exercised'))
-    expect(screen.queryByText('/users/{id}')).not.toBeInTheDocument()
   })
 
   it('collapses an open section when its header is clicked', () => {
@@ -65,8 +60,7 @@ describe('QualityPanel — full view', () => {
 
   it('omits sections that have no entries', () => {
     render(<QualityPanel quality={{ ...empty, happyPathOnly: ['GET /a'] }} />)
-    expect(screen.queryByText('Never exercised')).not.toBeInTheDocument()
-    expect(screen.queryByText('Error responses never triggered')).not.toBeInTheDocument()
+    expect(screen.queryByText('Secured — never tested with auth')).not.toBeInTheDocument()
   })
 
   it('renders operations without a path or with an unknown method', () => {
@@ -84,11 +78,11 @@ describe('QualityPanel — compact', () => {
 
   it('summarises every kind of gap on one line', () => {
     render(<QualityPanel quality={full} compact />)
-    expect(screen.getByText('Quality gaps: 1 never run · 2 happy-path only · 1 auth gap · 1 error gap')).toBeInTheDocument()
+    expect(screen.getByText(/operations? with gaps: 1 not covered · .* with untriggered errors .*· 1 auth gap/)).toBeInTheDocument()
   })
 
   it('lists only the gaps that exist', () => {
     render(<QualityPanel quality={{ ...empty, securedNeverAuthed: ['GET /a'] }} compact />)
-    expect(screen.getByText('Quality gaps: 1 auth gap')).toBeInTheDocument()
+    expect(screen.getByText('1 operation with gaps: 1 auth gap')).toBeInTheDocument()
   })
 })

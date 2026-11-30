@@ -290,6 +290,7 @@ func executeScenario(cmd *cobra.Command, scenarioPath, seedKey string, s *domain
 	}
 	result := runner.Run(context.Background(), s, env)
 	result.RevealExtracted = o.showExtracted
+	result.ToolVersion = version
 
 	var cov *openapi.ScenarioCoverageResult
 	if loadedSpec != nil && (o.showCoverage || o.workspacePath != "") {
@@ -298,7 +299,8 @@ func executeScenario(cmd *cobra.Command, scenarioPath, seedKey string, s *domain
 		fmt.Fprintln(cmd.ErrOrStderr(), "warning: --coverage requires a spec (use --spec or add specFile: to the scenario)")
 	}
 
-	if o.workspacePath != "" && loadedSpec != nil && cov != nil {
+	// a run that sent nothing says nothing about the spec, so it is not counted in its coverage
+	if o.workspacePath != "" && loadedSpec != nil && cov != nil && !result.NothingChecked() {
 		accumulateCoverage(cmd, o.workspacePath, specRef, specBase, result, cov)
 	}
 	return &scenarioRun{path: scenarioPath, result: result, cov: cov, specRef: specRef}

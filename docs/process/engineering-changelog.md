@@ -1293,3 +1293,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 - Run All rows now show why a scenario could not start.
 - **Behaviour change, for the release notes:** a scenario with a broken `specFile` no longer runs in the app.
 - **Guards:** `wails/scenario_unusable_spec_test.go`. **Not done:** not tried by hand in the app.
+
+### 2026-11-29 — B-161, B-174, B-160: scenario reports and quality gaps
+
+- `scenario.Result.Outcome` is the one rule (passed, failed, nothing-checked). `bundle run`’s own text and JSON reports moved into `reporting` so they follow it.
+- Scenario JSON reports gain `reportVersion`, `clrsigVersion`, `outcome`, `counts`, and `spec` per step. Every format says what was not compared with the spec.
+- Quality gaps count each operation once (`QualityReport.GapOperations`). The exports no longer say all is clear while operations are uncovered.
+- **Behaviour changes, for the release notes:** a run that sends nothing has `passed: false` in JSON and an error case in JUnit although the exit code is 0; summaries count it apart; it is not recorded in coverage or the app’s run log; the `coverage quality` total is a number of operations and its closing line is reworded.
+- **Guards:** `reporting/scenario_outcome_matrix_test.go` (add a new format to `everyRunReport`), `coverage/gap_count_test.go`, app and component tests.
+- **Not done:** desktop exports have no `clrsigVersion`. Nothing was tried by hand in the app.

@@ -177,6 +177,8 @@ export interface AccumulatedCoverage {
 }
 
 export interface ScenarioResult {
+  // no step was sent, so the run proves nothing; passed is false
+  nothingChecked?: boolean
   title: string
   passed: boolean
   durationMs: number

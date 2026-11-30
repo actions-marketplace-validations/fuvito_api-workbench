@@ -116,3 +116,19 @@ func statusCodeSet(codes []int) map[int]bool {
 	}
 	return m
 }
+
+// GapOperations counts the operations that have at least one gap. The lists overlap (every
+// happy-path-only operation also has an error response never triggered), so their lengths must not
+// be added up.
+func (q *QualityReport) GapOperations() int {
+	seen := map[string]bool{}
+	for _, list := range [][]string{q.NeverExercised, q.HappyPathOnly, q.SecuredNeverAuthed} {
+		for _, op := range list {
+			seen[op] = true
+		}
+	}
+	for _, gap := range q.ErrorsNeverTriggered {
+		seen[gap.Operation] = true
+	}
+	return len(seen)
+}

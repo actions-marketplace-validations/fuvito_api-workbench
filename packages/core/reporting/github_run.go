@@ -39,13 +39,17 @@ func RunGitHub(runs []GitHubRun) string {
 		fmt.Fprintf(&b, "::%s %s::%s\n", level, props, escapeData(message))
 	}
 
-	passedScenarios := 0
-	for _, run := range runs {
+	results := make([]*scenario.Result, len(runs))
+	notCompared := 0
+	for i, run := range runs {
 		r := run.Result
+		results[i] = r
 		x := redactorFor(r)
 		name := r.Scenario.Title
-		if r.Passed {
-			passedScenarios++
+		n, _ := r.NotCompared()
+		notCompared += n
+		if r.NothingChecked() {
+			annotate("warning", run.File, 0, name, "NOTHING CHECKED: no step of this scenario was run, so it proves nothing.")
 		}
 		if r.SetupError != "" {
 			annotate("error", run.File, 0, name, "The scenario could not start: "+x.text(r.SetupError))
@@ -84,7 +88,15 @@ func RunGitHub(runs []GitHubRun) string {
 		}
 	}
 
-	summary := fmt.Sprintf("%d scenarios: %d passed, %d failed.", len(runs), passedScenarios, len(runs)-passedScenarios)
+	passedScenarios, _, _, _ := multiTotals(results)
+	_, nothingChecked := runOutcome(results)
+	summary := fmt.Sprintf("%d scenarios: %d passed, %d failed.", len(runs), passedScenarios, len(runs)-passedScenarios-nothingChecked)
+	if nothingChecked > 0 {
+		summary += fmt.Sprintf(" %d checked nothing.", nothingChecked)
+	}
+	if notCompared > 0 {
+		summary += fmt.Sprintf(" %d responses were not compared with the spec.", notCompared)
+	}
 	annotate("notice", "", 0, "Clear Signal run", summary)
 	return b.String()
 }

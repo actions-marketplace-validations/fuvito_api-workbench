@@ -203,9 +203,23 @@ func relTime(t, now time.Time) string {
 	return fmt.Sprintf("%dd ago", s/86400)
 }
 
-func hasQualityGaps(q *coverage.QualityReport) bool {
-	return len(q.HappyPathOnly)+len(q.SecuredNeverAuthed)+len(q.ErrorsNeverTriggered) > 0
+// qualitySummary is the line under the Quality Gaps heading: how many operations have a gap, or
+// that there is none. Operations that were never covered are gaps too, although the report lists
+// them in its table and not again below.
+func qualitySummary(q *coverage.QualityReport) string {
+	n := q.GapOperations()
+	if n == 0 {
+		return "All quality signals clear."
+	}
+	text := fmt.Sprintf("%d operation%s with a gap, each counted once.", n, plural(n))
+	if never := len(q.NeverExercised); never > 0 {
+		text += fmt.Sprintf(" %d of them %s not covered (see Operations).", never, map[bool]string{true: "is", false: "are"}[never == 1])
+	}
+	return text
 }
+
+// overlapNote says why the two lists of error gaps share operations.
+const overlapNote = "Each of these is also listed under Error responses never triggered, with the codes."
 
 func joinCodes(codes []int) string {
 	s := make([]string, len(codes))
@@ -255,12 +269,10 @@ func ContractsMarkdown(spec string, r coverage.Report, q *coverage.QualityReport
 
 	if q != nil {
 		add("", "## Quality Gaps")
-		if !hasQualityGaps(q) {
-			add("", "_All quality signals clear._")
-		}
+		add("", "_"+qualitySummary(q)+"_")
 		if len(q.HappyPathOnly) > 0 {
 			add("", fmt.Sprintf("### Happy-path only (%d)", len(q.HappyPathOnly)), "",
-				"Only 2xx responses observed — declared error paths untested.", "")
+				"Only 2xx responses observed — declared error paths untested. "+overlapNote, "")
 			for _, op := range q.HappyPathOnly {
 				add(fmt.Sprintf("- `%s`", op))
 			}
@@ -306,6 +318,7 @@ type contractsHTMLView struct {
 	Runs, Passed, Failed int
 	Ops                  []contractsHTMLOp
 	HasQuality           bool
+	Summary              string
 	AllClear             bool
 	Happy, Secured       []string
 	Gaps                 []contractsHTMLGap
@@ -377,9 +390,9 @@ ul{margin:0;padding-left:1.5rem}li{font-family:monospace;font-size:12px;padding:
 {{end}}</tbody>
 </table>
 {{if .HasQuality}}<h2>Quality Gaps</h2>
-{{if .AllClear}}<p class="pass" style="font-size:.9rem">All quality signals clear.</p>{{end}}
+<p{{if .AllClear}} class="pass"{{end}} style="font-size:.9rem">{{.Summary}}</p>
 {{if .Happy}}<h3 style="color:#b45309">Happy-path only ({{len .Happy}})</h3>
-<p style="margin:0 0 .5rem;font-size:.8rem;color:#6b7280">Only 2xx responses observed — declared error paths untested.</p>
+<p style="margin:0 0 .5rem;font-size:.8rem;color:#6b7280">Only 2xx responses observed — declared error paths untested. Each of these is also listed under Error responses never triggered, with the codes.</p>
 <ul>{{range .Happy}}<li>{{.}}</li>{{end}}</ul>{{end}}
 {{if .Gaps}}<h3 style="color:#b45309">Error responses never triggered ({{len .Gaps}})</h3>
 <table><thead><tr><th>Operation</th><th>Missing codes</th></tr></thead><tbody>
@@ -418,7 +431,8 @@ func ContractsHTML(spec string, r coverage.Report, q *coverage.QualityReport, no
 	}
 	if q != nil {
 		v.HasQuality = true
-		v.AllClear = !hasQualityGaps(q)
+		v.AllClear = q.GapOperations() == 0
+		v.Summary = qualitySummary(q)
 		v.Happy, v.Secured = q.HappyPathOnly, q.SecuredNeverAuthed
 		for _, g := range q.ErrorsNeverTriggered {
 			v.Gaps = append(v.Gaps, contractsHTMLGap{Operation: g.Operation, Missing: g.Missing})

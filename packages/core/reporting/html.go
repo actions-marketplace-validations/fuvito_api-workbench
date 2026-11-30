@@ -172,6 +172,9 @@ func scenarioSection(result *scenario.Result) htmlSection {
 		if sr.Error != "" {
 			row.Lines = append(row.Lines, htmlLine{Mark: "!", Text: "error: " + x.text(sr.Error)})
 		}
+		if note := notComparedNote(sr); note != "" {
+			row.Lines = append(row.Lines, htmlLine{Mark: "!", Text: note})
+		}
 		for _, ar := range sr.Assertions {
 			label := assertionLabel(ar.Assertion)
 			if ar.Passed {
@@ -223,6 +226,12 @@ func scenarioDoc(result *scenario.Result, cov *openapi.ScenarioCoverageResult) h
 		Summary:  withSeed(scenarioSummary(result), result.Seed, result.UsedRandomness),
 		Sections: []htmlSection{scenarioSection(result)},
 	}
+	if result.NothingChecked() {
+		doc.Passed, doc.Verdict, doc.Neutral = false, "NOTHING CHECKED", true
+	}
+	if line := notComparedLine(result); line != "" {
+		doc.Summary += "  ·  " + line
+	}
 	if cov != nil {
 		doc.Sections = append(doc.Sections, coverageSection("Spec coverage", cov))
 	}
@@ -242,12 +251,9 @@ func coverageSection(heading string, cov *openapi.ScenarioCoverageResult) htmlSe
 
 // HTMLMulti returns one HTML report covering several scenarios, for runs such as a bundle.
 func multiDoc(title string, results []*scenario.Result, total time.Duration, cov ...SpecCoverage) htmlDoc {
-	passedScenarios, steps, assertsPassed, assertsTotal := 0, 0, 0, 0
+	steps, assertsPassed, assertsTotal := 0, 0, 0
 	doc := htmlDoc{Title: title, Subtitle: "Several scenarios"}
 	for _, r := range results {
-		if r.Passed {
-			passedScenarios++
-		}
 		p, f, _ := r.Counts()
 		steps += p + f
 		ap, af := r.AssertionCounts()
@@ -255,11 +261,10 @@ func multiDoc(title string, results []*scenario.Result, total time.Duration, cov
 		assertsTotal += ap + af
 		sec := scenarioSection(r)
 		sec.Footer = scenarioSummary(r)
-		verdict := "PASSED"
-		if !r.Passed {
-			verdict = "FAILED"
+		if line := notComparedLine(r); line != "" {
+			sec.Footer += "  ·  " + line
 		}
-		sec.Heading = fmt.Sprintf("%s — %s", r.Scenario.Title, verdict)
+		sec.Heading = fmt.Sprintf("%s — %s", r.Scenario.Title, verdictWord(r))
 		doc.Sections = append(doc.Sections, sec)
 	}
 	for _, c := range cov {
@@ -269,10 +274,14 @@ func multiDoc(title string, results []*scenario.Result, total time.Duration, cov
 		}
 		doc.Sections = append(doc.Sections, coverageSection(heading, c.Result))
 	}
-	doc.Passed = passedScenarios == len(results)
+	outcome, _ := runOutcome(results)
+	doc.Passed = outcome == scenario.OutcomePassed
+	if outcome == scenario.OutcomeNothingChecked {
+		doc.Verdict, doc.Neutral = "NOTHING CHECKED", true
+	}
 	seed, used := runSeed(results)
-	doc.Summary = withSeed(fmt.Sprintf("%d/%d scenarios passed  (%d steps, %d/%d assertions passed)  %dms",
-		passedScenarios, len(results), steps, assertsPassed, assertsTotal, total.Milliseconds()), seed, used)
+	doc.Summary = withSeed(fmt.Sprintf("%s  (%d steps, %d/%d assertions passed)  %dms",
+		passedOfAll(results), steps, assertsPassed, assertsTotal, total.Milliseconds()), seed, used)
 	return doc
 }
 

@@ -211,10 +211,12 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 	s.rememberRun(path, result)
 
 	out := ScenarioResultIO{
-		Title:      result.Scenario.Title,
-		Passed:     result.Passed,
-		DurationMs: result.Duration.Milliseconds(),
-		Error:      redact.Credentials(result.SetupError),
+		Title: result.Scenario.Title,
+		// A run that sent nothing is not a pass for any screen, also one that only reads Passed.
+		Passed:         result.Outcome() == scenario.OutcomePassed,
+		NothingChecked: result.NothingChecked(),
+		DurationMs:     result.Duration.Milliseconds(),
+		Error:          redact.Credentials(result.SetupError),
 	}
 	if result.UsedRandomness {
 		seed := result.Seed
@@ -309,7 +311,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 			out.Coverage = cov
 
 			// Accumulate into the workspace coverage store.
-			if s.workspace.workspacePath != "" {
+			if s.workspace.workspacePath != "" && !out.NothingChecked {
 				if acc, ok := accumulateCoverage(s.workspace.workspacePath, sc.SpecFile, loadedSpec, cr, result.Passed, filepath.Dir(path)); ok {
 					out.AccumulatedCoverage = &acc
 				}
@@ -317,8 +319,11 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		}
 	}
 
-	// Record this run in the scenario run log (silently — a broken db never blocks results).
-	s.recordScenarioRun(path, out)
+	// Record this run in the scenario run log (silently — a broken db never blocks results). A run
+	// that sent nothing is left out: the log knows only passed and failed.
+	if !out.NothingChecked {
+		s.recordScenarioRun(path, out)
+	}
 
 	return out
 }

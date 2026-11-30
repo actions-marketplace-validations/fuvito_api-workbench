@@ -12,8 +12,35 @@ import (
 
 // The JSON report of a scenario run.
 
+// RunReportVersion is the version of the JSON reports of scenario runs. Raise it when a field is
+// removed or renamed, or changes its type or meaning; a new field does not raise it.
+const RunReportVersion = "1"
+
+// JSONStepCounts says what happened to the steps of a run. Total is passed, failed and skipped
+// together; NotCompared counts the steps whose response was not compared with the spec.
+type JSONStepCounts struct {
+	Total       int `json:"total"`
+	Passed      int `json:"passed"`
+	Failed      int `json:"failed"`
+	Skipped     int `json:"skipped"`
+	NotCompared int `json:"notCompared"`
+}
+
+// JSONSpecCheck is what the comparison with the scenario's spec did for one step: matched,
+// violations, or not-checked with the reason.
+type JSONSpecCheck struct {
+	State  string `json:"state"`
+	Reason string `json:"reason,omitempty"`
+}
+
 // JSONReport is the machine-readable output structure for CI/CD pipelines.
 type JSONReport struct {
+	ReportVersion string `json:"reportVersion"`
+	ClrsigVersion string `json:"clrsigVersion,omitempty"`
+	// Outcome is passed, failed or nothing-checked.
+	Outcome scenario.Outcome `json:"outcome"`
+	Counts  JSONStepCounts   `json:"counts"`
+
 	Scenario   string                `json:"scenario"`
 	Passed     bool                  `json:"passed"`
 	DurationMs int64                 `json:"durationMs"`
@@ -49,6 +76,8 @@ type JSONStep struct {
 	Attempts   int               `json:"attempts,omitempty"` // only when the step was re-sent
 	Extracted  map[string]string `json:"extracted,omitempty"`
 	Assertions []JSONAssertion   `json:"assertions,omitempty"`
+	// Spec is left out for a run without a spec and for a skipped step.
+	Spec *JSONSpecCheck `json:"spec,omitempty"`
 }
 
 type JSONAssertion struct {
@@ -102,9 +131,18 @@ func JSONWithCoverage(result *scenario.Result, cov *openapi.ScenarioCoverageResu
 // JSON returns a machine-readable JSON report.
 func JSON(result *scenario.Result) ([]byte, error) {
 	x := redactorFor(result)
+	passedSteps, failedSteps, skippedSteps := result.Counts()
+	notCompared, _ := result.NotCompared()
 	report := JSONReport{
+		ReportVersion: RunReportVersion,
+		ClrsigVersion: result.ToolVersion,
+		Outcome:       result.Outcome(),
+		Counts: JSONStepCounts{
+			Total: passedSteps + failedSteps + skippedSteps, Passed: passedSteps, Failed: failedSteps,
+			Skipped: skippedSteps, NotCompared: notCompared,
+		},
 		Scenario:   result.Scenario.Title,
-		Passed:     result.Passed,
+		Passed:     result.Passed && !result.NothingChecked(),
 		DurationMs: result.Duration.Milliseconds(),
 	}
 
@@ -123,6 +161,9 @@ func JSON(result *scenario.Result) ([]byte, error) {
 			Skipped:   sr.Skipped,
 			Error:     x.text(sr.Error),
 			Extracted: x.extracted(sr.Extracted),
+		}
+		if sr.Spec.State != "" && !sr.Skipped {
+			step.Spec = &JSONSpecCheck{State: string(sr.Spec.State), Reason: sr.Spec.Reason}
 		}
 		if sr.Response != nil {
 			step.StatusCode = sr.Response.StatusCode

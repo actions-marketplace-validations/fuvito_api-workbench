@@ -50,6 +50,8 @@ var docOnly = map[string]bool{
 	"CS-RUN-031":   true, // the GitHub Action passes each input on
 	"CS-RUN-032":   true, // the address does not decide the cause of a network error
 	"CS-RUN-033":   true, // run refuses a spec it cannot load
+	"CS-RUN-034":   true, // a run that sent nothing is not a pass
+	"CS-RUN-035":   true, // reports say what was not compared
 	"CS-PROBE-005": true, // probes follow the filters
 }
 

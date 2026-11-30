@@ -96,14 +96,30 @@ func textScenario(result *scenario.Result, showSeed bool) string {
 	passed, failed, skipped := result.Counts()
 	apassed, afailed := result.AssertionCounts()
 
-	verdict := "PASSED"
-	if !result.Passed {
-		verdict = "FAILED"
-	}
+	verdict := verdictWord(result)
 	fmt.Fprintf(&b, "%s  %d passed, %d failed, %d skipped  (%d/%d assertions passed)  %dms\n",
 		verdict, passed, failed, skipped, apassed, apassed+afailed, result.Duration.Milliseconds())
 
 	return b.String()
+}
+
+// verdictWord is the verdict of one scenario as the reports for people write it.
+func verdictWord(result *scenario.Result) string {
+	switch result.Outcome() {
+	case scenario.OutcomeFailed:
+		return "FAILED"
+	case scenario.OutcomeNothingChecked:
+		return "NOTHING CHECKED"
+	}
+	return "PASSED"
+}
+
+// notComparedNote says why one step's response was not compared with the spec; empty otherwise.
+func notComparedNote(sr scenario.StepResult) string {
+	if sr.Skipped || sr.Spec.State != scenario.SpecNotChecked {
+		return ""
+	}
+	return "not compared with the spec: " + sr.Spec.Reason
 }
 
 // notComparedLine names the steps whose response was not compared with the scenario's spec and

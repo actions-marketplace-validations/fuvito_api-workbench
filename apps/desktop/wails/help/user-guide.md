@@ -303,6 +303,8 @@ A **scenario** is a YAML or JSON file that runs a sequence of HTTP requests in o
 
 Scenarios are the primary tool for **Spec Conformance Testing**: proving that your API honours its OpenAPI specification end-to-end, in a repeatable, automatable way.
 
+**A run that sends nothing is not a pass.** A scenario with no steps, or with every step disabled or skipped, is shown as **NOTHING CHECKED**, here, in **Run All** and in every report; the exit code of `clrsig run` stays `0`. It is not added to coverage or the run log. In reports, JSON has `outcome` (`passed`, `failed`, `nothing-checked`) after `reportVersion` and `clrsigVersion`; use it to gate a script. Reports in every format also say which responses were not compared with the spec.
+
 **A spec that cannot be loaded stops the run.** When a scenario names a `specFile:` that is missing, cannot be reached or does not parse, the app sends nothing and says so under the header (**Scenario could not start**), as `clrsig run` does. **Run All** counts it as failed, shows the reason, and an exported report holds it as a failure. Releases up to 0.16.1 ran it without the check, with a separate warning, and could show it as passed.
 
 ### Scenario file format
@@ -561,10 +563,12 @@ Below the operations table, Clear Signal shows four collapsible quality-signal s
 
 | Signal | Meaning |
 |---|---|
-| **Happy-path only** | Only 2xx responses have been observed — no error paths have been tested |
+| **Happy-path only** | Only 2xx responses have been observed although the spec declares errors. In the app these are the rows tagged **only 2xx seen** under *Error responses never triggered* |
 | **Error responses never triggered** | The spec declares non-2xx status codes for this operation, but none have ever been returned |
 | **Secured — never tested with auth** | The operation requires authentication (per the spec's security schemes) but has always been called without credentials |
 | **Never exercised** | These operations have not been reached by any recorded run |
+
+The signals overlap: every happy-path-only operation also has an error response never triggered. The totals therefore count **operations with at least one gap**, each once. In the app, operations never exercised are the **Not covered** rows of the table; they are counted but not listed again.
 
 A compact summary of the same gaps also appears inline in the scenario result view after any run that has a `specFile`.
 

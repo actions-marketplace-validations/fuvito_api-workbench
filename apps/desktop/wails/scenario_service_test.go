@@ -322,11 +322,12 @@ func TestRunScenario_EndToEnd(t *testing.T) {
 	}
 
 	skipped := ss.RunScenario(path, "", 1)
-	if !skipped.Passed || !skipped.Steps[0].Skipped {
-		t.Errorf("fromStep: %+v", skipped.Steps)
+	if skipped.Passed || !skipped.NothingChecked || !skipped.Steps[0].Skipped {
+		t.Errorf("fromStep: %+v", skipped)
 	}
-	if h := ss.GetScenarioRunHistory(1); len(h) != 1 || h[0].StepSkipped != 1 {
-		t.Errorf("limit/skipped counts: %+v", h)
+	// a run that sent nothing is not logged, so the log still ends with the run above
+	if h := ss.GetScenarioRunHistory(1); len(h) != 1 || h[0].StepSkipped != 0 || !h[0].Passed {
+		t.Errorf("run log after a run that sent nothing: %+v", h)
 	}
 
 	if sav := ss.SaveScenarioResult(path, res); sav != "" {

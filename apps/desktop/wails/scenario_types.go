@@ -136,6 +136,7 @@ type CoverageIO struct {
 type ScenarioResultIO struct {
 	Title               string                 `json:"title"`
 	Passed              bool                   `json:"passed"`
+	NothingChecked      bool                   `json:"nothingChecked,omitempty"`
 	DurationMs          int64                  `json:"durationMs"`
 	Steps               []StepResultIO         `json:"steps"`
 	Error               string                 `json:"error,omitempty"`

@@ -76,6 +76,8 @@ type Result struct {
 	UsedRandomness bool
 	// Variables are the scenario's own variables as they were generated for this run.
 	Variables []ResolvedVariable
+	// ToolVersion is the version of the program that ran the scenario; empty when it does not know.
+	ToolVersion string
 	// SetupError is set when the scenario could not start because a variable or function in it
 	// failed (an unknown function, a bad argument, …); no step was sent.
 	SetupError string

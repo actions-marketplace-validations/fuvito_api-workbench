@@ -159,7 +159,24 @@ func junitSuiteFor(result *scenario.Result) jUnitSuite {
 				Text:    strings.Join(lines, "\n"),
 			}
 		}
+		if note := notComparedNote(sr); note != "" {
+			tc.SystemOut = note
+		}
 		suite.Cases = append(suite.Cases, tc)
+	}
+	// Many CI views show a suite of skipped cases as green, so a run that sent nothing says so in a
+	// case of its own.
+	if result.NothingChecked() {
+		msg := "NOTHING CHECKED: no step was run (there are none, or each was disabled or skipped), so this run proves nothing"
+		suite.Tests++
+		suite.Errors++
+		suite.Cases = append(suite.Cases, jUnitCase{Name: "nothing checked", ClassName: result.Scenario.Title, Time: "0.000", Error: &jUnitError{Message: msg, Text: msg}})
+	}
+	if line := notComparedLine(result); line != "" {
+		if suite.Properties == nil {
+			suite.Properties = &jUnitProperties{}
+		}
+		suite.Properties.Property = append(suite.Properties.Property, jUnitProperty{Name: "spec", Value: line})
 	}
 	return suite
 }

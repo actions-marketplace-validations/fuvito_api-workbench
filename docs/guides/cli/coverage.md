@@ -69,7 +69,7 @@ clrsig coverage quality examples/server/openapi.yaml --workspace my-ws --fail-on
 | Signal | Meaning |
 |---|---|
 | `NEVER EXERCISED` | No recorded run reached the operation. |
-| `HAPPY PATH ONLY` | Only successful answers were ever seen. |
+| `HAPPY PATH ONLY` | Only successful answers were ever seen, although errors are declared. Each is also listed under `UNTESTED ERROR PATHS`; the closing total counts every operation once. |
 | `SECURED NEVER AUTHED` | It needs credentials, and was never tested with them. |
 | `UNTESTED ERROR PATHS` | Declared error answers that never happened. |
 

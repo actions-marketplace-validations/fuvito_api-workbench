@@ -93,6 +93,17 @@ func TestContractsMarkdown(t *testing.T) {
 	if !strings.Contains(clear, "_All quality signals clear._") {
 		t.Errorf("no gaps:\n%s", clear)
 	}
+	// operations that were never covered are gaps: the report must not say all is clear
+	uncovered := &coverage.QualityReport{NeverExercised: []string{"GET /never"}}
+	page, err := reporting.ContractsHTML(r.SpecFile, r, uncovered, contractsNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for format, got := range map[string]string{"markdown": string(reporting.ContractsMarkdown(r.SpecFile, r, uncovered, contractsNow)), "html": string(page)} {
+		if strings.Contains(got, "All quality signals clear") || !strings.Contains(got, "1 operation with a gap") {
+			t.Errorf("%s:\n%s", format, got)
+		}
+	}
 	if none := string(reporting.ContractsMarkdown(r.SpecFile, r, nil, contractsNow)); strings.Contains(none, "Quality Gaps") {
 		t.Error("without quality data there is no quality section")
 	}

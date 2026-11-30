@@ -55,3 +55,22 @@ func TestExportShowsARefusedRunAsFailed(t *testing.T) {
 		t.Errorf("nothing ran, so there is nothing to export: %s", out.Content)
 	}
 }
+
+func TestScenarioRunThatSendsNothingIsNotAPass(t *testing.T) {
+	ss, ws := newSS(t)
+	srv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	defer srv.Close()
+	path := writeFile(t, filepath.Join(ws.workspacePath, "scenarios", "n.yaml"), pingScenario(srv.URL, ""))
+	r := ss.RunScenario(path, "", 99)
+	if r.Passed || !r.NothingChecked || r.Error != "" {
+		t.Errorf("every step skipped: %+v", r)
+	}
+	if out := ss.ExportRunReport("text", []string{path}); !strings.Contains(out.Content, "NOTHING CHECKED") {
+		t.Errorf("export: %q %s", out.Error, out.Content)
+	}
+	for _, entry := range ss.GetScenarioRunHistory(10) {
+		if entry.ScenarioPath == path {
+			t.Errorf("a run that sent nothing must not be in the run log: %+v", entry)
+		}
+	}
+}

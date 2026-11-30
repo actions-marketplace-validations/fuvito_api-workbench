@@ -66,7 +66,7 @@ func TestCoverageQuality_Gaps(t *testing.T) {
 		"quality-api", "2 run(s)", "NEVER EXERCISED (1)", "GET /c",
 		"HAPPY PATH ONLY", "GET /a", "404",
 		"SECURED", "GET /b",
-		"UNTESTED ERROR PATHS", "gap(s) found",
+		"UNTESTED ERROR PATHS", "with gaps found",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output missing %q:\n%s", want, out)
@@ -89,7 +89,7 @@ func TestCoverageQuality_GapsDoNotFailByDefault(t *testing.T) {
 	if err != nil {
 		t.Fatalf("gaps must not fail by default: %v", err)
 	}
-	if !strings.Contains(out, "gap(s) found") {
+	if !strings.Contains(out, "with gaps found") {
 		t.Errorf("the gaps must still be reported:\n%s", out)
 	}
 }

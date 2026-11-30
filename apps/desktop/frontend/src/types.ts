@@ -10,6 +10,7 @@ export interface RunAllEntry {
   path: string
   name: string
   passed: boolean
+  nothingChecked?: boolean
   durationMs: number
   error?: string
 }

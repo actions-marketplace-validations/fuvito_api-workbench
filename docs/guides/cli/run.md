@@ -169,6 +169,8 @@ Not covered:
 | `SKIP` | Not run, because an earlier step's `failPolicy` stopped the scenario. |
 | `N of M responses were not compared with the spec` | With a spec: these steps were not checked against it, and the line says why. |
 
+A run in which **no step was sent** (no steps, or all disabled or skipped) is `NOTHING CHECKED`, not `PASSED`, in every format. The exit code stays `0`, but a JUnit report holds a case `nothing checked` with an error. The JSON reports start with `reportVersion`, `clrsigVersion`, `outcome` (`passed`, `failed`, `nothing-checked`) and `counts`; **gate a script on `outcome`**. `passed` is `false` when nothing was checked. Releases up to 0.16.1 reported such a run as passed.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | Every scenario passed. |

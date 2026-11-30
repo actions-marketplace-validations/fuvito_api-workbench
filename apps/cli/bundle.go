@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -256,7 +255,8 @@ Exit codes:
 				runner := newScenarioRunner(spec).WithEngine(engine, key)
 				res := runner.Run(context.Background(), r.Scenario, env)
 				res.RevealExtracted = showExtracted
-				if workspacePath != "" {
+				res.ToolVersion = version
+				if workspacePath != "" && !res.NothingChecked() {
 					recordBundleCoverage(cmd, workspacePath, specFile, baseDir, r.Scenario, spec, res)
 				}
 				results = append(results, res)
@@ -369,50 +369,13 @@ func bundleReport(format, title string, results []*scenario.Result, total time.D
 		return out, nil
 
 	case "json":
-		type jsonBundle struct {
-			Bundle     string            `json:"bundle"`
-			Passed     bool              `json:"passed"`
-			DurationMs int64             `json:"durationMs"`
-			Scenarios  []json.RawMessage `json:"scenarios"`
-		}
-		out := jsonBundle{Bundle: title, Passed: true, DurationMs: total.Milliseconds(), Scenarios: []json.RawMessage{}}
-		for _, r := range results {
-			raw, err := reporting.JSON(r)
-			if err != nil {
-				return nil, fmt.Errorf("generating JSON report: %w", err)
-			}
-			out.Passed = out.Passed && r.Passed
-			out.Scenarios = append(out.Scenarios, raw)
-		}
-		data, err := json.MarshalIndent(out, "", "  ")
+		data, err := reporting.JSONBundle(title, results, total)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("generating JSON report: %w", err)
 		}
-		return append(data, '\n'), nil
+		return data, nil
 	}
-
-	var b strings.Builder
-	fmt.Fprintf(&b, "Bundle: %s  (%d scenario%s)\n\n", title, len(results), plural(len(results)))
-	passedScenarios, steps, assertsPassed, assertsTotal := 0, 0, 0, 0
-	for _, r := range results {
-		b.WriteString(reporting.Text(r))
-		b.WriteString("\n")
-		if r.Passed {
-			passedScenarios++
-		}
-		p, f, _ := r.Counts()
-		steps += p + f
-		ap, af := r.AssertionCounts()
-		assertsPassed += ap
-		assertsTotal += ap + af
-	}
-	verdict := "PASSED"
-	if passedScenarios != len(results) {
-		verdict = "FAILED"
-	}
-	fmt.Fprintf(&b, "Bundle %s  %d/%d scenarios passed  (%d steps, %d/%d assertions passed)  %dms\n",
-		verdict, passedScenarios, len(results), steps, assertsPassed, assertsTotal, total.Milliseconds())
-	return []byte(b.String()), nil
+	return []byte(reporting.TextBundle(title, results, total)), nil
 }
 
 func plural(n int) string {

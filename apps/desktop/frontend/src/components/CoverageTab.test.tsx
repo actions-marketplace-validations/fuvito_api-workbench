@@ -241,7 +241,7 @@ describe('CoverageTab — detail', () => {
       quality: { neverExercised: [], happyPathOnly: ['GET /users'], securedNeverAuthed: [], errorsNeverTriggered: [] },
     }))
     render(<CoverageTab workspacePath="/ws" specFile="api.yaml" />)
-    expect(await screen.findByText('Happy-path only')).toBeInTheDocument()
+    expect(await screen.findByText('only 2xx seen')).toBeInTheDocument()
   })
 
   it('formats relative times in days for old runs', async () => {

@@ -66,7 +66,7 @@ func TestRunGitHub_WithoutAFileTheAnnotationStaysOnTheRun(t *testing.T) {
 	if strings.Contains(out, "file=") || !strings.Contains(out, "::error title=Users::The scenario could not start: unknown function $nope") {
 		t.Errorf("%s", out)
 	}
-	pass := RunGitHub([]GitHubRun{{Result: &scenario.Result{Scenario: &domain.Scenario{Title: "T"}, Passed: true}}})
+	pass := RunGitHub([]GitHubRun{{Result: &scenario.Result{Scenario: &domain.Scenario{Title: "T"}, Passed: true, Steps: []scenario.StepResult{{Label: "a", Passed: true}}}}})
 	if strings.Contains(pass, "::error") || !strings.Contains(pass, "1 scenarios: 1 passed, 0 failed.") {
 		t.Errorf("%s", pass)
 	}

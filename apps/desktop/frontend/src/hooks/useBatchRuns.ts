@@ -66,7 +66,7 @@ export function useBatchRuns({ tabs, workspace, onRunLogged, onBatchDone }: Para
           ...prev,
           done: prev.done + 1,
           passed: passedCount,
-          results: [...prev.results, { path: s.path, name: s.title, passed: r.passed, durationMs: r.durationMs, error: r.error || undefined }],
+          results: [...prev.results, { path: s.path, name: s.title, passed: r.passed, nothingChecked: r.nothingChecked, durationMs: r.durationMs, error: r.error || undefined }],
         } : prev)
         onRunLogged()
       } catch (e) {
@@ -101,7 +101,7 @@ export function useBatchRuns({ tabs, workspace, onRunLogged, onBatchDone }: Para
           ...prev,
           done: prev.done + 1,
           passed: passedCount,
-          results: [...prev.results, { path: s.path, name: s.title, passed: r.passed, durationMs: r.durationMs, error: r.error || undefined }],
+          results: [...prev.results, { path: s.path, name: s.title, passed: r.passed, nothingChecked: r.nothingChecked, durationMs: r.durationMs, error: r.error || undefined }],
         } : prev)
         onRunLogged()
       } catch (e) {

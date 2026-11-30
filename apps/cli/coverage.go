@@ -324,8 +324,9 @@ Exit codes:
 					fmt.Fprintln(&out)
 				}
 
-				total := len(q.NeverExercised) + len(q.HappyPathOnly) + len(q.SecuredNeverAuthed) + len(q.ErrorsNeverTriggered)
-				fmt.Fprintf(&out, "%d gap(s) found — add scenarios that trigger error paths and test authenticated+unauthenticated flows\n", total)
+				// an operation can be in several lists, and is counted once
+				total := q.GapOperations()
+				fmt.Fprintf(&out, "%d operation(s) with gaps found — add scenarios that trigger error paths and test authenticated+unauthenticated flows\n", total)
 			}
 
 			if err := writeReport(cmd, outputFile, out.Bytes()); err != nil {
