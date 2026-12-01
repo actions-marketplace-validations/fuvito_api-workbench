@@ -1,12 +1,12 @@
 {
-    "version": "0.20.2",
+    "version": "0.21.0",
     "description": "Contract Validation and Spec Conformance CLI",
     "homepage": "https://github.com/fuvito/api-workbench",
     "license": "MIT",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/fuvito/api-workbench/releases/download/v0.20.2/clrsig-windows-amd64.exe",
-            "hash": "9386521b7d82b9d2778b42cc32e3c6b4d0de4a255283efb947130fee5a1aeba3",
+            "url": "https://github.com/fuvito/api-workbench/releases/download/v0.21.0/clrsig-windows-amd64.exe",
+            "hash": "7ba492cb1922ec505c4bb6404423891a3f8673b1c986b6a214db50991207620a",
             "bin": [
                 [
                     "clrsig-windows-amd64.exe",
