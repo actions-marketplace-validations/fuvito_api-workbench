@@ -9,7 +9,11 @@ test.describe('CLI Command Builder', () => {
     await expect(page.getByRole('tab', { name: /CLI Command Builder/ })).toBeVisible()
 
     const command = page.getByTestId('cli-command')
-    await expect(command).toContainText('Fill in the fields')
+    // The settled state of an untouched form. The "Fill in the fields" placeholder only lasts until the
+    // first command is built, so asserting it would race that build.
+    await expect(command).toHaveText('clrsig run')
+    await expect(page.getByRole('button', { name: 'Copy', exact: true })).toBeDisabled()
+    await expect(page.getByText('Fix the problems below')).toHaveCount(0)
 
     await page.getByLabel('Choose Scenario or folder from the workspace').selectOption('/workspace/scenarios/user-lifecycle.yaml')
     await page.getByLabel('Coverage report').check()

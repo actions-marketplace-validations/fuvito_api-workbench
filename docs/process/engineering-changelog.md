@@ -1523,3 +1523,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Guards:** `WorkspaceTab.test.tsx` and `App.test.tsx` (the 20 new tests failed before the change); `workspace.spec.ts` checks that both main buttons are in view at 900 × 600, with content and empty.
 - **Limits:** lint has two new set-state-in-effect warnings (`WorkspacePanelHeader.tsx`, `WorkspaceScenarioSection.tsx`), from consuming the one-time request. In an empty workspace at 900 × 600 the import line is partly below the fold. Browser tests use a test double; not tried in the running app.
 - **Not done:** the new-user test (phase 3). Website, course and Learn cards not checked for this page. The new text in the Contracts sidebar has no test of its wording.
+
+### 2026-11-30 — B-189: the flaky CLI Command Builder browser test
+
+- **Cause, in the test:** its first check expected “Fill in the fields on the left to build the command.” The page shows that only until the first command is built, 150 ms after it opens; then it shows `clrsig run`. The check passed only if it ran in time. The error text (`Received string: "clrsig run"`) had been read as a command that did not update after choosing a scenario; the failure was before any choice.
+- **Proof:** with a 300 ms wait added before the old check, 20 of 20 runs failed.
+- **The page was not changed.** The Go builder also returns `clrsig run`, marked invalid, for an untouched form (`clibuild.Build`, read, not run for this).
+- **Fix:** the test checks that settled state: the command is `clrsig run`, Copy is disabled and no “Fix the problems” text shows. The one test then passed 90 of 90 runs, and 45 of 45 with tracing on.
