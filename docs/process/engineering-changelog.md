@@ -1495,3 +1495,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 ### 2026-11-30 — Prepared v0.21.0
 
 - A minor release: B-188 phase 2 changes what the app records and shows.
+
+### 2026-11-30 — Released v0.21.0
+
+- Tag `v0.21.0` on `e07cfb6`, after CI, the vulnerability scan and the sandbox with `clrsig` from `main` passed on it. All release and post-release smoke jobs passed.
+- Checked: 13 files, the four checksums, the Homebrew and Scoop hashes.
+- Sandbox pinned (`db53aea`), the Action smoke test passed, every expectation file and 60 fuzzed specs were as expected on the first try, started after the server answered its health check.
+- All 59 Learn cards matched. Website pushed (`b2a6184`; the owner deploys). Course notes updated (`86e8d91`).
+- **Not checked:** the desktop app was not started, by Claude, from the release or from the source. The per-environment results rest on automated tests; the browser test and screenshots use test data.
