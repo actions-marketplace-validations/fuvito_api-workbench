@@ -9,6 +9,7 @@ import {StatusBar} from '@/components/StatusBar'
 import {LandingPage} from '@/components/LandingPage'
 import {SettingsPanel} from '@/components/SettingsPanel'
 import {HelpPanel} from '@/components/HelpPanel'
+import {SandboxPanel} from '@/components/SandboxPanel'
 import type {HelpTab} from '@/components/HelpPanel'
 import {EnvironmentEditor} from '@/components/EnvironmentEditor'
 import {RequestEditor} from '@/components/RequestEditor'
@@ -67,6 +68,7 @@ import {
     stopDemo,
     openInExplorer,
     listDynamicFunctions,
+    sandboxAvailable,
 } from '@/lib/bridge'
 import {setDynamicFunctions} from '@/lib/dynamicFunctions'
 import {authStateToPayload} from '@/lib/httpUtils'
@@ -226,6 +228,12 @@ export default function App() {
 
   // Modal / overlay state
   const [showAbout, setShowAbout] = useState(false)
+  const [showSandbox, setShowSandbox] = useState(false)
+  // Local test projects are shown only when the Go side says this is a development run
+  const [localProjects, setLocalProjects] = useState(false)
+  useEffect(() => {
+    Promise.resolve(sandboxAvailable()).then(v => setLocalProjects(v === true)).catch(() => {})
+  }, [])
   const [showHelp, setShowHelp] = useState(false)
   const [cliPreset, setCliPreset] = useState<CliBuilderPreset | null>(null)
   const cliPresetSeq = useRef(0)
@@ -459,6 +467,8 @@ export default function App() {
     showHelp: tab => { setHelpInitialTab(tab); setShowHelp(true) },
     showAbout: () => setShowAbout(true),
     showBundleImport: () => setShowBundleImport(true),
+    localProjects,
+    showSandbox: () => setShowSandbox(true),
   })
 
   const { tabs: tabList, activeTabId, activeTab, updateTab } = tabs
@@ -517,6 +527,7 @@ export default function App() {
       )}
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
       {showHelp && <HelpPanel onClose={() => setShowHelp(false)} initialTab={helpInitialTab} />}
+      {showSandbox && <SandboxPanel onClose={() => setShowSandbox(false)} />}
       {workspace.importReport && (
         <ImportReportDialog report={workspace.importReport} onClose={() => workspace.setImportReport(null)} />
       )}

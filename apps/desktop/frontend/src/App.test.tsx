@@ -359,3 +359,25 @@ describe('App — first steps on the Workspace page', () => {
     nothingSent()
   })
 })
+
+describe('App — local test projects', () => {
+  async function helpMenu() {
+    render(<App />)
+    await screen.findByRole('button', { name: /New Workspace/ })
+    fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Help' }))
+  }
+
+  it('has no entry in a built app', async () => {
+    b.sandboxAvailable.mockResolvedValue(false)
+    await helpMenu()
+    expect(screen.getByText('Dev Servers')).toBeInTheDocument()
+    expect(screen.queryByText('Local Test Projects')).not.toBeInTheDocument()
+  })
+
+  it('has the entry in a development run, apart from Dev Servers', async () => {
+    b.sandboxAvailable.mockResolvedValue(true)
+    await helpMenu()
+    expect(await screen.findByText('Local Test Projects')).toBeInTheDocument()
+    expect(screen.getByText('Dev Servers')).toBeInTheDocument()
+  })
+})

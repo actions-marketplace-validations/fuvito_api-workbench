@@ -1530,3 +1530,13 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Proof:** with a 300 ms wait added before the old check, 20 of 20 runs failed.
 - **The page was not changed.** The Go builder also returns `clrsig run`, marked invalid, for an untouched form (`clibuild.Build`, read, not run for this).
 - **Fix:** the test checks that settled state: the command is `clrsig run`, Copy is disabled and no “Fix the problems” text shows. The one test then passed 90 of 90 runs, and 45 of 45 with tracing on.
+
+### 2026-12-01 — B-191 phase 1: the API Sandbox page, development runs only
+
+- **Built, not released:** Help → Local Test Projects → API Sandbox, shown only when Wails reports build type `dev`. It lists the `runs` examples of the sandbox's expectation files, explains each (the sandbox's note, `clrsig <command> --help`), runs the real `clrsig` (built from this repository, or the installed one), and shows expected and actual exit code, a verdict and the output.
+- **Safety:** every method of `SandboxService` refuses outside `dev`. No shell; only `clrsig` (and `go build`) is started. A temporary copy of the sandbox per run and its own home folder; `ADMIN_TOKEN` and `CLRSIG_*` removed. One health `GET` to loopback, no redirect, no proxy. An example naming a remote address is not run (this looks at the arguments only, not inside environment or scenario files).
+- **Live run, 2026-12-01,** all 132 examples through the service, `clrsig` built from `main`, sandbox on this computer: 113 as expected, 13 partly checked, 3 not checked (patterns with lookahead), 3 cannot run (`{bigspec}`), none unexpected. The sandbox repository had no changes afterwards.
+- **Found by that run and fixed:** each run copied 1,285 Git files and did not finish in 9 minutes, so `.git` is copied only for `--changed-against`. One example failed only here because its pattern spans standard output and standard error; the comparison now reads them in the order the sandbox's script does, while the page shows them as printed.
+- **Guards:** `sandbox_service_test.go` (a stand-in program), `SandboxPanel.test.tsx`, `App.test.tsx`, `sandbox.spec.ts`. The screenshots were checked by eye in both themes and at 900 × 600.
+- **Not done:** not tried in the running app (`wails dev` was already running on this computer and was left alone), so that it reports `dev` there rests on the Wails source. No `wails build` was run to see that the entry is absent. Not run on macOS or Linux. Phases 2 to 4.
+

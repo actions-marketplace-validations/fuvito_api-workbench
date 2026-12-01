@@ -50,6 +50,7 @@ func main() {
 			app.cliBuilder,
 			app.conformance,
 			app.dashboard,
+			app.sandbox,
 		},
 	})
 	if err != nil {

@@ -439,6 +439,19 @@ Screenshots for the docs are generated with `pnpm test -- --grep @screenshot-cli
 
 ---
 
+## Local test projects (development runs only)
+
+In `wails dev`, **Help → Local Test Projects → API Sandbox** lists the command examples of [`api-workbench-sandbox`](https://github.com/fuvito/api-workbench-sandbox) and runs the real `clrsig` for one at a time. A `wails build` (also `-debug`) has no menu entry, and the service refuses every call. These are not the Dev Servers: you start the sandbox yourself.
+
+1. Once: clone the sandbox beside this repository. It needs [uv](https://docs.astral.sh/uv/).
+2. In its folder: `uv sync`, then `uv run python -m app` (Ctrl+C stops it). Its README has the rest.
+3. In the app: open the page and **Choose folder** (remembered in `~/.clrsig/local-projects.json`).
+
+- `clrsig` is **built from this repository** on first use in each run of the app, so restart the app after changing the CLI. **Installed** uses the one on `PATH`. The sandbox's expectations are written for one release, so a difference with unreleased code is a regression or an intended change.
+- Examples come from `expectations/*.yaml`, section `runs` (`sandbox_service.go`). Keys the app does not compare make the result **Partly checked**. Go cannot read a pattern with lookahead: **Not checked**. Examples needing `{bigspec}` cannot run here. The other sections are not shown yet.
+- Each run uses a temporary copy of the sandbox (`.git` only for `--changed-against`) and its own home folder, without `ADMIN_TOKEN` and `CLRSIG_*`.
+- Keep these pages explanatory and thin: they run and explain; they do not reimplement or judge beyond exit code, text patterns and time limit. Design: `docs/enhancements/2026-12-01-local-test-projects.md`.
+
 ## Desktop UI: the rail, tabs and the Workspace page
 
 - **Rail and tabs** (`ActivityRail`, `lib/railIcons.ts`, `App.tsx`). Six icons (Workspace; then Requests, Scenarios, Check Conformance and Contracts; CLI Builder at the bottom), each with a sidebar. The rail shows names unless the user collapsed it (`ui.railExpanded` is off only when saved as `false`); it then has no tooltips, so tests find its buttons by `aria-label`. Every tab kind belongs to one icon (`iconForTab`); `railTab` in `App` is the icon whose sidebar shows and the only one lit. Switching tabs sets `railTab` and records the tab as that icon's last tab (`recordTab`, session only, in a ref); it never opens or closes the sidebar. A rail click (`handleRailTabClick`) shows the icon's sidebar and activates `tabToRestore` (the remembered tab if still open, else the icon's last open tab); with none, only the three singleton icons open their page. Clicking the lit icon collapses the sidebar. The sidebar has `data-testid="sidebar"`, and the three new panels `sidebar-workspace|conformance|cli` (`WorkspaceSidebarPanel`, `ConformanceSidebarPanel`, `CliBuilderSidebarPanel`; each is a picker or summary that drives its page. The Conformance and CLI pages take a request from the app (`ConformRequest`, the CLI `preset`) and report their selection back, so the sidebar can mark it). Design: `docs/enhancements/2026-11-21-rail-sidebars-and-last-tab.md` (B-081).

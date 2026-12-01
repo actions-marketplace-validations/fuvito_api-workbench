@@ -56,6 +56,17 @@ export function setupMockBridge() {
     loadRequestResult: null as unknown,
     closeReminder: 'No environment will be remembered for this workspace.',
     pickedFile: '' as string,
+    sandbox: {
+      baseUrl: 'http://127.0.0.1:8080', repo: 'https://github.com/fuvito/api-workbench-sandbox', folder: '/work/api-workbench-sandbox',
+      examples: [
+        { id: 'ok/conform-read-only', group: 'conform', family: 'ok', note: '--read-only sends GET and HEAD only; every other operation is skipped and never sent.', reference: 'CS-NC-007', command: 'clrsig conform specs/ok.yaml -b http://127.0.0.1:8080/ok --env clrsig/environments/ok.yaml --read-only', exit: 0, contains: 'PASSED', notContains: '', maxSeconds: 0, notChecked: [], unavailable: '' },
+        { id: 'ok/conform-tags-matches-nothing', group: 'conform', family: 'ok', note: 'A filter that selects nothing is an error: NOTHING CHECKED, exit 2.', reference: '', command: 'clrsig conform specs/ok.yaml -b http://127.0.0.1:8080/ok --tags nosuchtag', exit: 2, contains: 'NOTHING CHECKED', notContains: '', maxSeconds: 0, notChecked: [], unavailable: '' },
+        { id: 'ok/run-seed-7', group: 'run', family: 'ok', note: 'The same seed gives the same random value.', reference: '', command: 'clrsig run clrsig/scenarios/ok-dynamic-values.yaml --seed 7', exit: 0, contains: '', notContains: '', maxSeconds: 0, notChecked: ['passed'], unavailable: '' },
+        { id: 'conform-fail/scale-500-generate', group: 'generate', family: 'conform-fail', note: '', reference: '', command: 'clrsig generate {bigspec}', exit: 0, contains: '', notContains: '', maxSeconds: 0, notChecked: [], unavailable: "it needs a 500-operation document that only the sandbox's own script generates" },
+      ],
+    } as unknown,
+    sandboxServer: { running: true, detail: 'http://127.0.0.1:8080/ok/health answered 200' } as unknown,
+    sandboxRun: { exit: 0, output: 'PASSED  65 operations  ·  33 passed  ·  0 failed  ·  32 skipped\n', durationMs: 840, verdict: 'expected', reasons: [], stopped: false, cut: false } as unknown,
     cliCatalog: [
       {
         name: 'run', goal: 'Run scenarios (a file or a whole folder)', summary: 'Runs scenario files step by step: sends each request, extracts values, and checks every assertion. Give it one file, several, or a folder to run everything inside it.', when: 'To check a workflow such as login, create, fetch, delete, or a whole suite, locally or as a CI gate.',
@@ -104,6 +115,17 @@ export function setupMockBridge() {
     main: {
       App: {
         SetHasDirtyTabs: noop,
+      },
+      // A built app by default; a test sets window.__sandboxDev before the page loads
+      SandboxService: {
+        Available: () => Promise.resolve(Boolean((window as unknown as Record<string, unknown>)['__sandboxDev'])),
+        GetSandbox: () => Promise.resolve(bridge['sandbox']),
+        ChooseFolder: () => Promise.resolve(bridge['sandbox']),
+        CheckServer: () => Promise.resolve(bridge['sandboxServer']),
+        GetCLI: () => Promise.resolve({ version: 'clrsig version dev', path: '/tmp/clrsig' }),
+        CommandHelp: (_source: string, command: string) => Promise.resolve(`Help for clrsig ${command}`),
+        Run: () => Promise.resolve(bridge['sandboxRun']),
+        Stop: noop,
       },
       CliBuilderService: {
         GetCliCatalog: () => Promise.resolve(bridge['cliCatalog']),

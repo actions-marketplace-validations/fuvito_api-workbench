@@ -22,6 +22,7 @@ type App struct {
 	cliBuilder        *CliBuilderService
 	conformance       *ConformanceService
 	dashboard         *DashboardService
+	sandbox           *SandboxService
 	hasDirtyTabs      bool
 }
 
@@ -50,6 +51,7 @@ func NewApp() *App {
 		helpService:       NewHelpService(),
 		cliBuilder:        NewCliBuilderService(ws),
 		conformance:       NewConformanceService(ws, ss),
+		sandbox:           NewSandboxService(),
 	}
 }
 
@@ -65,6 +67,7 @@ func (a *App) startup(ctx context.Context) {
 	a.scenarioService.setContext(ctx)
 	a.cliBuilder.setContext(ctx)
 	a.conformance.setContext(ctx)
+	a.sandbox.setContext(ctx)
 	// Set title now that Wails context is live (workspace may already be set from config).
 	a.workspaceService.syncTitle()
 }
@@ -74,6 +77,7 @@ func (a *App) shutdown(_ context.Context) {
 	a.demoService.StopDemo()
 	a.conformanceServer.Stop()
 	a.contractServer.Stop()
+	a.sandbox.shutdown()
 }
 
 // SetHasDirtyTabs is called by the frontend whenever the overall dirty state changes.
