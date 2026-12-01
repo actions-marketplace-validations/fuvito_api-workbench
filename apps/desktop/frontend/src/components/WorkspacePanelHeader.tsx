@@ -10,15 +10,23 @@ type Props = {
   onRefresh?: () => void
   onOpenWorkspace: () => void
   onPasteToRoot?: () => void
+  openImportMenu?: boolean
+  onImportMenuOpened?: () => void
 }
 
 export function WorkspacePanelHeader({
   importing,
   onCreateFolder, onImportOpenAPI, onImportPostman, onImportInsomnia,
-  onRefresh, onOpenWorkspace, onPasteToRoot,
+  onRefresh, onOpenWorkspace, onPasteToRoot, openImportMenu, onImportMenuOpened,
 }: Props) {
   const [importMenuOpen, setImportMenuOpen] = useState(false)
   const importMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!openImportMenu) return
+    setImportMenuOpen(true)
+    onImportMenuOpened?.()
+  }, [openImportMenu, onImportMenuOpened])
 
   useEffect(() => {
     if (!importMenuOpen) return

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Clock, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { statusColor } from '@/lib/httpUtils'
@@ -8,7 +8,7 @@ import { ScenariosPanel } from '@/components/ScenariosPanel'
 import { CoverageSidebarPanel } from '@/components/CoverageSidebarPanel'
 import type { RailTab } from '@/components/ActivityRail'
 import type { HistoryEntry, FileNode, ScenarioInfo } from '@/lib/bridge'
-import type { FileClipboard, RunAllEntry, RunAllState, FolderRunState } from '@/types'
+import type { FileClipboard, RunAllEntry, RunAllState, FolderRunState, SidebarRequest } from '@/types'
 
 export type { RunAllEntry, RunAllState, FolderRunState }
 
@@ -104,6 +104,8 @@ export type SidebarProps = {
   workspacePanel?: React.ReactNode
   conformancePanel?: React.ReactNode
   cliPanel?: React.ReactNode
+  request?: SidebarRequest | null
+  onRequestHandled?: () => void
 }
 
 export function Sidebar({
@@ -122,7 +124,7 @@ export function Sidebar({
   onRunFolder, onRunScenarioFolder, folderRunState, onDismissFolderRun, onCancelFolderRun,
   selectedCoverageSpecFile, onSelectCoverageSpec,
   clipboard, onCopyFile, onCutFile, onPasteToRequestFolder, onPasteToRequestRoot,
-  onMoveScenario, onCopyScenario, onCutScenario, onPasteToScenarioFolder, workspacePanel, conformancePanel, cliPanel,
+  onMoveScenario, onCopyScenario, onCutScenario, onPasteToScenarioFolder, workspacePanel, conformancePanel, cliPanel, request, onRequestHandled,
 }: SidebarProps) {
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [requestsView, setRequestsView] = useState<'requests' | 'history'>(() => {
@@ -132,6 +134,12 @@ export function Sidebar({
     setRequestsView(v)
     try { localStorage.setItem('ui.requestsView', v) } catch { /* best effort */ }
   }
+  useEffect(() => {
+    if (tab !== 'explorer' || (request !== 'requests' && request !== 'import')) return
+    changeRequestsView('requests')
+    if (request === 'requests') onRequestHandled?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, tab])
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -178,6 +186,8 @@ export function Sidebar({
           onRefresh={onRefresh}
           importing={importing}
           importError={importError}
+          openImportMenu={request === 'import'}
+          onImportMenuOpened={onRequestHandled}
           activeFilePath={activeFilePath}
           dirtyFilePaths={dirtyFilePaths}
           onRunFolder={onRunFolder}
@@ -314,6 +324,8 @@ export function Sidebar({
           activeScenarioPath={activeScenarioPath}
           dirtyScenarioPaths={dirtyScenarioPaths}
           onRunFolder={onRunScenarioFolder}
+          request={request === 'new-scenario' || request === 'templates' ? request : null}
+          onRequestHandled={onRequestHandled}
         />
       )}
 

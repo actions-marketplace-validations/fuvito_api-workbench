@@ -49,7 +49,20 @@ Opening a workspace (File → Open or New Workspace, a recent entry, or Help →
 
 **Every rail icon works the same way.** Workspace, Requests, Scenarios, Check Conformance, Contracts and CLI Command Builder each have a sidebar on the left and a tab on the right. Clicking an icon shows its sidebar and brings back the tab you last had open under that icon (the last request, the last scenario or Run Results tab, the Workspace page, and so on); if nothing is open under it yet, the sidebar shows and your current tab stays. Clicking the lit icon again collapses the sidebar. Clicking a tab lights its icon and points the sidebar at that icon; it never opens or closes the sidebar, so a collapse you chose is kept. The last tab of each icon is remembered for the session only. **The Workspace sidebar** shows the workspace name, an environment selector (the same choice as in the status bar) with where the choice came from, the **Needs attention** list (one line each; clicking one shows the Workspace page at that item) and the counts of requests, scenarios and specs (clicking a count shows that icon's sidebar). It reads the same snapshot as the Workspace page, so the two always agree. **The Check Conformance sidebar** lists the workspace's spec files and environments (the first row, *Active environment*, means the one chosen in the status bar); clicking one fills the matching field on the page and shows the page, the choice on the page is marked, and after a run a *Last result* card shows Covered, Passing and Failing (click it to go back to the report). **The CLI Builder sidebar** lists the commands (`clrsig run`, `conform`, `diff`, ...) with their one-line goals; clicking one selects it on the page, and the selected command is marked. Both only pick inputs: every option stays on the page.
 
-The page shows, at a glance:
+**What do you want to do?** is at the top of the page. Every button here only opens something: nothing is run, sent or imported until you do it on the page or panel that opens.
+
+| Card or line | Button | What it opens |
+|---|---|---|
+| **Contract Validation**: check that what worked still works. No spec needed. | **Open Scenarios** | The Scenarios sidebar and the last scenario tab |
+| The same card, in a workspace with no scenarios | **Create your first scenario** | The Scenarios sidebar, with the name box for a new scenario |
+| | **Browse templates** | The scenario template gallery |
+| **Spec Conformance**: check that an API behaves as its OpenAPI spec says. | **Check Conformance** | The Check Conformance page; press Run there |
+| Or try a single endpoint | **Send a request** | The Requests sidebar and a new, unsaved request |
+| In a workspace with no requests and no scenarios: have an OpenAPI spec or a collection? | **Import it as requests** | The import choices: OpenAPI spec, Postman collection, Insomnia export |
+
+A Contract Validation run checks what your scenarios assert. Consumer needs that no test covers are not protected.
+
+Below it, the page shows, at a glance:
 
 - **A reminder line** at the top: which environment is active and where that choice came from (*remembered for this workspace*, *chosen this session*, *temporary workspace, not remembered* or *none chosen*), and how many things need attention. Dismiss it with the cross.
 - **Needs attention:** things that would make a run fail or mislead. Each says what is wrong, where, why it matters and how to fix it, with a button that goes there. The items are: no environment selected although scenarios use placeholders only an environment can supply; a placeholder that a scenario uses but the selected environment does not define (and nothing in the scenario defines either); an environment value that refers to a process variable (`${NAME}`) that is not set; a scenario that cannot be parsed or fails validation; a `requestRef` whose request file is missing; a `specFile` that does not exist (or lies outside the workspace, shown as information); and a spec whose last recorded run had failing operations. The page informs; it never blocks a run.

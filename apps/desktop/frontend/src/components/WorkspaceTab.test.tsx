@@ -38,6 +38,7 @@ const handlers = {
   onShowPanel: vi.fn(),
   onCloseWorkspace: vi.fn(),
   onRefresh: vi.fn(),
+  onStart: vi.fn(),
 }
 
 function show(o: WorkspaceOverview, extra: Partial<React.ComponentProps<typeof WorkspaceTab>> = {}) {
@@ -273,5 +274,68 @@ describe('WorkspaceTab weak scenarios', () => {
     expect(within(card).getByText(/\[step 1\] Ping/).className).toContain('whitespace-pre-line')
     fireEvent.click(within(card).getByRole('button', { name: 'Open scenario' }))
     expect(handlers.onOpenScenario).toHaveBeenCalledWith('/ws/shop/scenarios/weak.yaml', 'weak')
+  })
+})
+
+describe('WorkspaceTab — what do you want to do', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+  const start = () => screen.getByRole('region', { name: 'What do you want to do?' })
+  const empty: WorkspaceOverview = { ...base, requests: 0, scenarios: 0, specs: [], lastRun: undefined }
+  const click = (name: string) => fireEvent.click(within(start()).getByRole('button', { name }))
+
+  it('puts the two purposes before Needs attention, with Contract Validation needing no spec', () => {
+    show(base)
+    const regions = screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))
+    expect(regions.indexOf('What do you want to do?')).toBeLessThan(regions.indexOf('Needs attention'))
+    const contract = within(start()).getByRole('group', { name: 'Contract Validation' })
+    expect(contract).toHaveTextContent('Check that what worked still works. No spec needed.')
+    expect(contract).toHaveTextContent('5 scenarios')
+    expect(contract).toHaveAttribute('title', 'Checks what your scenarios assert. Consumer needs that no test covers are not protected.')
+    const conform = within(start()).getByRole('group', { name: 'Spec Conformance' })
+    expect(conform).toHaveTextContent('Check that an API behaves as its OpenAPI spec says.')
+    expect(conform).toHaveTextContent('2 specs named by scenarios')
+  })
+
+  it.each([
+    ['Open Scenarios', 'scenarios'], ['Check Conformance', 'conformance'], ['Send a request', 'request'],
+  ])('reports "%s" in a workspace with content', (name, action) => {
+    show(base)
+    click(name)
+    expect(handlers.onStart).toHaveBeenCalledWith(action)
+  })
+
+  it('offers no first scenario and no import line once the workspace has content', () => {
+    show(base)
+    expect(within(start()).queryByRole('button', { name: 'Create your first scenario' })).not.toBeInTheDocument()
+    expect(within(start()).queryByRole('button', { name: 'Import it as requests' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['Create your first scenario', 'new-scenario'], ['Browse templates', 'templates'],
+    ['Check Conformance', 'conformance'], ['Send a request', 'request'], ['Import it as requests', 'import'],
+  ])('reports "%s" in an empty workspace', (name, action) => {
+    show(empty)
+    click(name)
+    expect(handlers.onStart).toHaveBeenCalledWith(action)
+  })
+
+  it('says what an empty workspace lacks', () => {
+    show(empty)
+    expect(start()).toHaveTextContent('No scenarios yet.')
+    expect(start()).toHaveTextContent('You need its OpenAPI spec and a running API.')
+    expect(within(start()).queryByRole('button', { name: 'Open Scenarios' })).not.toBeInTheDocument()
+  })
+
+  it('offers a first scenario, without the import line, when there are requests only', () => {
+    show({ ...empty, requests: 3 })
+    expect(within(start()).getByRole('button', { name: 'Create your first scenario' })).toBeInTheDocument()
+    expect(within(start()).queryByRole('button', { name: 'Import it as requests' })).not.toBeInTheDocument()
+  })
+
+  it('counts one scenario and one spec in the singular', () => {
+    show({ ...base, scenarios: 1, specs: base.specs.slice(0, 1) })
+    expect(start()).toHaveTextContent('1 scenario')
+    expect(start()).not.toHaveTextContent('1 scenarios')
+    expect(start()).toHaveTextContent('1 spec named by scenarios')
   })
 })

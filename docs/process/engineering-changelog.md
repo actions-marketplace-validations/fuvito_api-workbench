@@ -1513,3 +1513,13 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Found in the screenshots and fixed:** at 160 pixels “Check Conformance” was cut off and “CLI Command Builder” wrapped, so the bar is 184 pixels. At the smallest window (900 pixels) the wider bar clipped the request URL field; its minimum width now gives way to the column. Two new browser tests in `app-shell.spec.ts` failed before these fixes. Browser tests now find the rail buttons by `aria-label`, because a bar with names has no tooltips.
 - **Still tight at 900 pixels:** the “Query Params” tab wraps onto two lines and “Auth” reaches the edge of the editor. Collapsing the bar avoids it.
 - **Not done:** the actions on the Workspace page (phase 2) and the new-user test (phase 3).
+
+### 2026-11-30 — B-190 phase 2: what to do, on the Workspace page
+
+- Built, not released: **What do you want to do?** at the top of the Workspace page (`WorkspaceStart.tsx`), with the two purposes as equal cards and a smaller **Send a request**; other buttons in an empty workspace. No button runs, sends or imports anything.
+- The new-scenario name box, the template gallery and the import menu stay where they were, inside the sidebars. The page asks for them with a one-time `SidebarRequest`, cleared by whoever acts on it, so it does not repeat when the sidebar is shown again. These buttons never hide the sidebar, unlike a click on a lit rail icon.
+- The empty Contracts sidebar now says what Contracts shows, and that scenarios without a spec do not appear there and that this is not a problem (found because the owner ran Contract Validation scenarios and expected coverage).
+- The page header wraps in a narrow window.
+- **Guards:** `WorkspaceTab.test.tsx` and `App.test.tsx` (the 20 new tests failed before the change); `workspace.spec.ts` checks that both main buttons are in view at 900 × 600, with content and empty.
+- **Limits:** lint has two new set-state-in-effect warnings (`WorkspacePanelHeader.tsx`, `WorkspaceScenarioSection.tsx`), from consuming the one-time request. In an empty workspace at 900 × 600 the import line is partly below the fold. Browser tests use a test double; not tried in the running app.
+- **Not done:** the new-user test (phase 3). Website, course and Learn cards not checked for this page. The new text in the Contracts sidebar has no test of its wording.

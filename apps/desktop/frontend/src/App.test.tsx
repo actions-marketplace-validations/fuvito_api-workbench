@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import App from './App'
 import { APP_VERSION } from '@/components/AboutDialog'
 import * as bridge from '@/lib/bridge'
@@ -270,5 +270,92 @@ describe('App — menus and dialogs', () => {
     render(<App />)
     fireEvent.click(await screen.findByRole('button', { name: /Try the demo/ }))
     await waitFor(() => expect(b.startDemo).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('App — first steps on the Workspace page', () => {
+  const overview = {
+    open: true, path: '/ws', name: 'ws', temporary: false, requests: 1, scenarios: 1, environments: 1,
+    environmentName: 'local', environmentPath: '', environmentSource: 'none', envVars: [], specs: [], attention: [],
+    snapshotAt: '2026-11-21T10:00:00Z',
+  }
+
+  async function openPage(over: Partial<typeof overview> = {}) {
+    primeBackend('/ws')
+    if (over.scenarios === 0) b.listScenarios.mockResolvedValue([])
+    b.getWorkspaceOverview.mockResolvedValue({ ...overview, ...over } as never)
+    b.listTemplates.mockResolvedValue([])
+    b.getConformContext.mockResolvedValue({ workspace: '/ws', specs: [], environments: [], activeEnvironment: '' } as never)
+    b.inspectConformSpec.mockResolvedValue({} as never)
+    render(<App />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Workspace' }))
+    return within(await screen.findByRole('region', { name: 'What do you want to do?' }))
+  }
+  const sidebar = () => within(screen.getByTestId('sidebar'))
+  const nothingSent = () => {
+    expect(b.executeRequest).not.toHaveBeenCalled()
+    expect(b.runScenario).not.toHaveBeenCalled()
+    expect(b.runConformance).not.toHaveBeenCalled()
+    expect(b.importOpenAPISpec).not.toHaveBeenCalled()
+  }
+
+  it('shows the Scenarios sidebar and does not hide it when pressed again', async () => {
+    const start = await openPage()
+    fireEvent.click(start.getByRole('button', { name: 'Open Scenarios' }))
+    expect(await sidebar().findByText('Smoke')).toBeInTheDocument()
+    fireEvent.click(start.getByRole('button', { name: 'Open Scenarios' }))
+    expect(sidebar().getByText('Smoke')).toBeInTheDocument()
+    nothingSent()
+  })
+
+  it('asks for the name of the first scenario, also from the Run Log view', async () => {
+    const start = await openPage({ scenarios: 0 })
+    fireEvent.click(screen.getByRole('button', { name: 'Scenarios' }))
+    fireEvent.click(sidebar().getByRole('button', { name: 'Run Log' }))
+    fireEvent.click(start.getByRole('button', { name: 'Create your first scenario' }))
+    expect(await sidebar().findByRole('textbox')).toHaveFocus()
+    nothingSent()
+  })
+
+  it('opens the template gallery', async () => {
+    const start = await openPage({ scenarios: 0 })
+    fireEvent.click(start.getByRole('button', { name: 'Browse templates' }))
+    expect(await screen.findByText('Scenario templates')).toBeInTheDocument()
+    nothingSent()
+  })
+
+  it('does not ask for a name again after the sidebar was left', async () => {
+    const start = await openPage({ scenarios: 0 })
+    fireEvent.click(start.getByRole('button', { name: 'Create your first scenario' }))
+    fireEvent.keyDown(await sidebar().findByRole('textbox'), { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Contracts' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Scenarios' }))
+    expect(sidebar().queryByRole('textbox')).not.toBeInTheDocument()
+  })
+
+  it('opens the Check Conformance page without running it', async () => {
+    const start = await openPage()
+    fireEvent.click(start.getByRole('button', { name: 'Check Conformance' }))
+    expect(await screen.findByRole('tab', { name: /Check Conformance/ })).toBeInTheDocument()
+    nothingSent()
+  })
+
+  it('opens a new unsaved request beside the requests list, even from History', async () => {
+    localStorage.setItem('ui.requestsView', 'history')
+    const start = await openPage()
+    fireEvent.click(start.getByRole('button', { name: 'Send a request' }))
+    expect(await screen.findByPlaceholderText('https://api.example.com/endpoint')).toBeInTheDocument()
+    expect(await sidebar().findByText('health')).toBeInTheDocument()
+    nothingSent()
+  })
+
+  it('shows the import choices and imports nothing by itself', async () => {
+    localStorage.setItem('ui.requestsView', 'history')
+    const start = await openPage({ requests: 0, scenarios: 0 })
+    fireEvent.click(start.getByRole('button', { name: 'Import it as requests' }))
+    for (const name of ['OpenAPI spec', 'Postman collection', 'Insomnia export']) {
+      expect(await sidebar().findByRole('button', { name })).toBeInTheDocument()
+    }
+    nothingSent()
   })
 })

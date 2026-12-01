@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { PlayCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ScenarioInfo, TemplateInfo } from '@/lib/bridge'
@@ -36,6 +36,8 @@ type ScenariosPanelProps = {
   runLogTrigger?: number
   activeScenarioPath?: string | null
   dirtyScenarioPaths?: Set<string>
+  request?: 'new-scenario' | 'templates' | null
+  onRequestHandled?: () => void
 }
 
 export function ScenariosPanel({
@@ -45,7 +47,7 @@ export function ScenariosPanel({
   onDuplicateScenario, onDeleteScenario, onRenameScenario,
   onNewFolder, onDeleteScenarioFolder, onRenameScenarioFolder, onRunFolder,
   onRefresh, onMoveScenario, clipboard, onCopyScenario, onCutScenario, onPasteToScenarioFolder,
-  runLogTrigger, activeScenarioPath, dirtyScenarioPaths,
+  runLogTrigger, activeScenarioPath, dirtyScenarioPaths, request, onRequestHandled,
 }: ScenariosPanelProps) {
   const [activeTab, setActiveTab] = useState<'scenarios' | 'log'>('scenarios')
   const [renamingScenarioPath, setRenamingScenarioPath] = useState<string | null>(null)
@@ -70,6 +72,16 @@ export function ScenariosPanel({
       setTemplatesLoading(false)
     }
   }
+
+  useEffect(() => {
+    if (!request) return
+    setActiveTab('scenarios')
+    // the list below consumes "new-scenario": it is only there once this view shows
+    if (request !== 'templates') return
+    onRequestHandled?.()
+    void openTemplateGallery()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request])
 
   async function handleUseTemplate(templateID: string, name: string) {
     setShowTemplates(false)
@@ -146,6 +158,8 @@ export function ScenariosPanel({
           onRunFolder={onRunFolder}
           activeScenarioPath={activeScenarioPath}
           dirtyScenarioPaths={dirtyScenarioPaths}
+          startCreating={request === 'new-scenario'}
+          onCreatingStarted={onRequestHandled}
           onOpenTemplateGallery={openTemplateGallery}
           onRefresh={onRefresh}
           onMoveScenario={onMoveScenario}

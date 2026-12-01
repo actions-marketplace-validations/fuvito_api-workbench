@@ -4,6 +4,7 @@ import { cn } from '@/lib/utils'
 import { openInExplorer } from '@/lib/bridge'
 import type { AttentionItem, DashEnvResult, DashSpec, EnvironmentSource, WorkspaceOverview } from '@/lib/bridge'
 import { COMBINED_ENVIRONMENTS_NOTE, RUN_STATUS_LABEL, runEnvironmentLabel } from '@/lib/runEnvironment'
+import { WorkspaceStart, type StartAction } from '@/components/WorkspaceStart'
 
 type Props = {
   // The snapshot is read by the app (useWorkspaceOverview) and shared with the Workspace sidebar.
@@ -17,6 +18,7 @@ type Props = {
   onOpenContracts: (specRef: string) => void
   onShowPanel: (panel: 'explorer' | 'scenarios') => void
   onCloseWorkspace: () => void
+  onStart: (action: StartAction) => void
 }
 
 export const ENV_SOURCE_LABEL: Record<EnvironmentSource, string> = {
@@ -83,7 +85,7 @@ function EnvResultLine({ item }: { item: DashEnvResult }) {
   )
 }
 
-export function WorkspaceTab({ overview, error, loading, onRefresh, focusAttention, onOpenScenario, onOpenContracts, onShowPanel, onCloseWorkspace }: Props) {
+export function WorkspaceTab({ overview, error, loading, onRefresh, focusAttention, onOpenScenario, onOpenContracts, onShowPanel, onCloseWorkspace, onStart }: Props) {
   const [, setDismissals] = useState(0)
   const page = useRef<HTMLDivElement>(null)
 
@@ -117,8 +119,8 @@ export function WorkspaceTab({ overview, error, loading, onRefresh, focusAttenti
           </div>
         )}
 
-        <header className="flex items-start gap-3">
-          <div className="flex-1 min-w-0">
+        <header className="flex flex-wrap items-start gap-x-3 gap-y-2">
+          <div className="flex-1 min-w-[12rem]">
             <h1 className="text-lg font-semibold truncate">
               {overview.name || 'Workspace'}
               {overview.temporary && (
@@ -139,6 +141,8 @@ export function WorkspaceTab({ overview, error, loading, onRefresh, focusAttenti
         </header>
 
         {error && <p role="alert" className="text-xs text-red-400">{error}</p>}
+
+        <WorkspaceStart requests={overview.requests} scenarios={overview.scenarios} specs={overview.specs.length} onStart={onStart} />
 
         <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(360px,38%)]">
           <div className="flex flex-col gap-4 min-w-0">

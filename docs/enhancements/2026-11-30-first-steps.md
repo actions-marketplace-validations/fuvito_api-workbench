@@ -1,6 +1,6 @@
 # First steps: a Workspace page that says what to do (B-190)
 
-**Status:** In progress (accepted 2026-11-30; phase 1 built, not released)
+**Status:** In progress (accepted 2026-11-30; phases 1 and 2 built, not released)
 
 ## Summary
 
@@ -176,3 +176,4 @@ User guide (the left bar and Workspace page), screenshots and demo GIF, engineer
 |---|---|---|
 | 2026-11-30 | Raised that users get stuck on the Workspace page; asked for thoughts, then this proposal | Owner |
 | 2026-11-30 | Accepted with all seven recommendations; start phase 1 | Owner |
+| 2026-11-30 | Start phase 2, and with it say in the empty Contracts sidebar that scenarios without a spec do not appear there | Owner |

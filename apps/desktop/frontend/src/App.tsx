@@ -18,6 +18,8 @@ import {ScenarioViewer} from '@/components/ScenarioViewer'
 import {CoverageTab} from '@/components/CoverageTab'
 import {ConformanceTab} from '@/components/ConformanceTab'
 import {WorkspaceTab} from '@/components/WorkspaceTab'
+import type {StartAction} from '@/components/WorkspaceStart'
+import type {SidebarRequest} from '@/types'
 import {WorkspaceSidebarPanel} from '@/components/WorkspaceSidebarPanel'
 import {ConformanceSidebarPanel} from '@/components/ConformanceSidebarPanel'
 import type {ConformSummary} from '@/components/ConformanceSidebarPanel'
@@ -178,6 +180,11 @@ export default function App() {
       localStorage.setItem('ui.sidebarOpen', 'false')
       return
     }
+    showRailIcon(icon)
+  }
+
+  // Shows an icon's sidebar and its last tab. Unlike a click on the lit icon, it never hides anything.
+  function showRailIcon(icon: RailTab) {
     setRailTab(icon)
     localStorage.setItem('ui.railTab', icon)
     setSidebarOpen(true)
@@ -196,6 +203,25 @@ export default function App() {
       localStorage.setItem('ui.railExpanded', String(next))
       return next
     })
+  }
+
+  const [sidebarRequest, setSidebarRequest] = useState<SidebarRequest | null>(null)
+
+  // The Workspace page's buttons only open things: nothing is run, sent or imported from here
+  function handleStart(action: StartAction) {
+    if (action === 'conformance') {
+      showRailIcon('conformance')
+    } else if (action === 'request') {
+      showRailIcon('explorer')
+      tabs.handleNewTab()
+      setSidebarRequest('requests')
+    } else if (action === 'import') {
+      showRailIcon('explorer')
+      setSidebarRequest('import')
+    } else {
+      showRailIcon('scenarios')
+      if (action !== 'scenarios') setSidebarRequest(action)
+    }
   }
 
   // Modal / overlay state
@@ -684,6 +710,8 @@ export default function App() {
                 >
                   <Sidebar
                     tab={railTab}
+                    request={sidebarRequest}
+                    onRequestHandled={() => setSidebarRequest(null)}
                     workspacePath={workspace.workspacePath}
                     fileTree={workspace.fileTree}
                     history={workspace.history}
@@ -856,6 +884,7 @@ export default function App() {
                       }}
                       onShowPanel={handleRailTabClick}
                       onCloseWorkspace={requestCloseWorkspace}
+                      onStart={handleStart}
                     />
                   </div>
                 ))}

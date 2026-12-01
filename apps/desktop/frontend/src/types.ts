@@ -1,5 +1,9 @@
 import type { FolderRunItem } from '@/lib/bridge'
 
+// Something the Workspace page asks a sidebar to open: a one-time request, cleared by whoever acts on it
+// so that it is not repeated when the sidebar is shown again.
+export type SidebarRequest = 'new-scenario' | 'templates' | 'requests' | 'import'
+
 export type FileClipboard = {
   op: 'copy' | 'cut'
   kind: 'request' | 'scenario'

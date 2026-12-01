@@ -49,6 +49,8 @@ type WorkspacePanelProps = {
   onRefresh?: () => void
   importing?: boolean
   importError?: string
+  openImportMenu?: boolean
+  onImportMenuOpened?: () => void
   activeFilePath?: string
   dirtyFilePaths?: Set<string>
   onRunFolder?: (folderPath: string) => void
@@ -84,6 +86,8 @@ export function WorkspacePanel({
   onRefresh,
   importing,
   importError,
+  openImportMenu,
+  onImportMenuOpened,
   activeFilePath,
   dirtyFilePaths,
   onRunFolder,
@@ -125,6 +129,8 @@ export function WorkspacePanel({
         <>
           <WorkspacePanelHeader
             importing={importing}
+            openImportMenu={openImportMenu}
+            onImportMenuOpened={onImportMenuOpened}
             onCreateFolder={onCreateFolder}
             onImportOpenAPI={onImportOpenAPI}
             onImportPostman={onImportPostman}
