@@ -1550,3 +1550,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Found:** B-193, a hard-to-read failed assertion in the light theme.
 - **Not done:** not tried in the running app; the owner has not reviewed the wording; the website, course and release notes.
 
+### 2026-12-01 — B-193: pale text in the light theme
+
+- **Cause:** `index.css` gives Tailwind's 400 text shades darker colors in the light theme, not the 300 shades, which are paler still. Measured before: the failed assertion in a scenario result was **1.56:1** (4.5:1 is the WCAG AA minimum). The same class is used in the Run Log and the step result; other 300 shades were in the response comparison, the workspace import dialog and several hover states.
+- **Fix:** a light-theme color for each 300 shade in use (six rules). Measured on a probe element: 5.75 to 7.49 as text, 8.09 to 9.88 on hover. The dark theme is unchanged.
+- **Guards:** `lightTheme.test.ts` fails for a 100 to 300 text shade in the source without a light-theme rule; `light-contrast.spec.ts` measures the failed assertion in both themes. Both failed before the fix.
+- **Limits:** only the failed assertion is measured in a real page; the guard checks that a rule exists, not its contrast. Other shades and see-through variants were not measured (B-194). Not tried in the running app.
+
