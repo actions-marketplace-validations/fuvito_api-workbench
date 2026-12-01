@@ -72,10 +72,8 @@ func TestScenarioRunThatSendsNothingIsNotAPass(t *testing.T) {
 	if out := ss.ExportRunReport("text", []string{path}); !strings.Contains(out.Content, "NOTHING CHECKED") {
 		t.Errorf("export: %q %s", out.Error, out.Content)
 	}
-	for _, entry := range ss.GetScenarioRunHistory(10) {
-		if entry.ScenarioPath == path {
-			t.Errorf("a run that sent nothing must not be in the run log: %+v", entry)
-		}
+	if log := ss.GetScenarioRunHistory(10); len(log) != 1 || log[0].Status != "not-run" || log[0].Passed || len(log[0].Targets) != 0 {
+		t.Errorf("a run that sent nothing is logged as not run, never as a pass: %+v", log)
 	}
 }
 

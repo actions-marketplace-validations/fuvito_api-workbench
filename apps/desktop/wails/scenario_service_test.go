@@ -328,8 +328,8 @@ func TestRunScenario_EndToEnd(t *testing.T) {
 	if got := skipped.Steps[0].SkipReason; got != "the run started at a later step" {
 		t.Errorf("the app is not told why the step was skipped: %q", got)
 	}
-	// a run that sent nothing is not logged, so the log still ends with the run above
-	if h := ss.GetScenarioRunHistory(1); len(h) != 1 || h[0].StepSkipped != 0 || !h[0].Passed {
+	// a run that sent nothing is logged as not run, never as a pass
+	if h := ss.GetScenarioRunHistory(1); len(h) != 1 || h[0].StepSkipped != 1 || h[0].Passed || h[0].Status != "not-run" {
 		t.Errorf("run log after a run that sent nothing: %+v", h)
 	}
 

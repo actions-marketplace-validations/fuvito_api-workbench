@@ -52,7 +52,7 @@ The page shows, at a glance:
 - **A reminder line** at the top: which environment is active and where that choice came from (*remembered for this workspace*, *chosen this session*, *temporary workspace, not remembered* or *none chosen*), and how many things need attention. Dismiss it with the cross.
 - **Needs attention:** things that would make a run fail or mislead. Each says what is wrong, where, why it matters and how to fix it, with a button that goes there. The items are: no environment selected although scenarios use placeholders only an environment can supply; a placeholder that a scenario uses but the selected environment does not define (and nothing in the scenario defines either); an environment value that refers to a process variable (`${NAME}`) that is not set; a scenario that cannot be parsed or fails validation; a `requestRef` whose request file is missing; a `specFile` that does not exist (or lies outside the workspace, shown as information); and a spec whose last recorded run had failing operations. The page informs; it never blocks a run.
 - **Specs** that scenarios name, whether each file is found, missing, outside the workspace or a URL (URLs are never fetched here), and the Contracts totals recorded for it.
-- **Last results:** the most recent scenario run in this workspace and how many scenarios failed the last time they ran. This comes from the run log kept on disk, so it survives a restart.
+- **Last results:** the latest scenario run, then one line for each environment with how many scenarios it has and how many failed there (see [which run counts](#which-run-counts)). This comes from the run log kept on disk, so it survives a restart.
 - **Contents and Environment:** counts of requests, scenarios, environments and specs, and the environment's variables as *set* or *unset*. A secret value is never shown.
 
 Only what is sent counts as a use of a placeholder (URL, headers, query, body, auth and assertions, including the request files a step points at); notes, labels and descriptions do not. The page reads the workspace when it opens, whenever you come back to its tab, after a scenario run, when you change the environment, and when you press **Refresh**. It only reads; it never changes a file.
@@ -319,7 +319,7 @@ Scenarios are the main tool for **Contract Validation**. With a `specFile:` (or 
 
 **No spec is information, not a problem.** When a scenario runs without a spec, the app and every report say so (**Spec: none used**), and the verdict and exit code do not change. When a spec **is** named or asked for and cannot be loaded, that is a problem: nothing is sent.
 
-**A run that sends nothing is not a pass.** A scenario with no steps, or with every step disabled or skipped, is shown as **NOTHING CHECKED**, here, in **Run All** and in every report; the exit code of `clrsig run` stays `0`. It is not added to coverage or the run log. In reports, JSON has `outcome` (`passed`, `failed`, `nothing-checked`) after `reportVersion` and `clrsigVersion`; use it to gate a script. Reports in every format also say which responses were not compared with the spec, or that no spec was used (`specUsed` in JSON).
+**A run that sends nothing is not a pass.** A scenario with no steps, or with every step disabled or skipped, is shown as **NOTHING CHECKED**, here, in **Run All** and in every report; the exit code of `clrsig run` stays `0`. It is not added to coverage; the run log shows it as **Not run**. In reports, JSON has `outcome` (`passed`, `failed`, `nothing-checked`) after `reportVersion` and `clrsigVersion`; use it to gate a script. Reports in every format also say which responses were not compared with the spec, or that no spec was used (`specUsed` in JSON).
 
 **A spec that cannot be loaded stops the run.** When a scenario names a `specFile:` that is missing, cannot be reached or does not parse, the app sends nothing and says so under the header (**Scenario could not start**), as `clrsig run` does. **Run All** counts it as failed, shows the reason, and an exported report holds it as a failure. Releases up to 0.16.1 ran it without the check, with a separate warning, and could show it as passed.
 
@@ -500,6 +500,24 @@ Keep the client secret out of the file: in the environment, give `clientSecret` 
 Open a scenario tab and click **Run** in the scenario header bar. While the scenario is running the button changes to **Stop** (amber square icon) — click it at any time to cancel the in-flight run. Steps that have already completed are preserved in the results view; the remaining steps are marked cancelled.
 
 After a run, select a step to see exactly what happened: a blue **Request** section shows the request as it was sent (the URL with its query parameters, the headers and the body, with variables and dynamic values filled in) and a green **Response** section shows the status, time, headers and body that came back. Credentials are masked in the request: `Authorization`, cookies, API keys, tokens and any value of a secret variable appear as `***`. In the run log, the same two sections appear only for a run whose result is still saved, which is the latest run of that scenario; other rows show a summary and say so. If the environment you chose cannot be read, nothing is sent and the result says which file and why.
+
+#### Which run counts
+
+The same scenario often runs against several environments, so the app keeps a current result **for each scenario in each environment**. A pass in one never replaces a failure in another.
+
+| Latest run | What happens to the current result in that environment |
+|---|---|
+| A run from the first step, passed or failed | It replaces it. This is how a failure is cleared; the failure stays in the run log |
+| A run from a later step, or a cancelled run, in which something failed | It becomes failed. The request that **Cancel** cut off does not count as a failure |
+| A run from a later step, or a cancelled run, in which nothing failed | A failure **stays**. A scenario with only such runs is **not fully run** |
+| A run that sent nothing | Nothing is cleared. The log shows **Not run** and why |
+
+- Runs are grouped by **environment file**, not by server address. If you point one file at another system, the results stay in one group. Each run log row shows where its requests went when you expand it.
+- **Notes after a run.** When a run passes, a note above the scenario can say that its current result in another environment is a failure, that a partial run left a failure standing, or that a changed scenario or spec replaced a failure. The notes state what ran; they do not say whether anything is fixed. **Run All** does not show them: read the Workspace page.
+- **Runs logged by earlier releases** are shown as **Environment not recorded** until the scenario has a run from the first step in any environment. After that they are only in the run log. That run may have used another environment than the old failure.
+- An environment whose file is gone keeps its line, marked **environment file not found**. Scenarios that no longer exist are not counted.
+- **Contracts Passing and Failing combine all environments:** each is an operation's last result, wherever it ran. Runs of `clrsig` are not in the run log.
+- **What the log keeps:** the environment's file and name, `scheme://host:port` of the requests (`[redacted]` if it holds a known secret value), the first step, whether the run was cancelled, the seed of random values, and a keyed mark that says whether the scenario or spec changed. It keeps **no environment or variable values**, and for a run that sent nothing a fixed reason instead of the error text. The mark's key is `~/.clrsig/history.key`; it does not protect against someone who can read that folder.
 
 ### Running all scenarios (Run All)
 

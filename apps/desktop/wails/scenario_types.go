@@ -138,7 +138,10 @@ type CoverageIO struct {
 type ScenarioResultIO struct {
 	// RunID is the run log entry of this run, 0 when it was not logged. The saved result of a
 	// scenario holds only its latest run, so a log row must match it before showing its steps.
-	RunID               int64                  `json:"runId,omitempty"`
+	RunID int64 `json:"runId,omitempty"`
+	// RunNotes say what this run means beside earlier failures. They describe the moment of the
+	// run, so they are not saved with the result.
+	RunNotes            []string               `json:"runNotes,omitempty"`
 	Title               string                 `json:"title"`
 	Passed              bool                   `json:"passed"`
 	NothingChecked      bool                   `json:"nothingChecked,omitempty"`
@@ -165,11 +168,19 @@ type StepRunEntryIO struct {
 }
 
 type ScenarioRunEntryIO struct {
-	ID           int64            `json:"id"`
-	ExecutedAt   string           `json:"executedAt"`
-	ScenarioPath string           `json:"scenarioPath"`
-	Title        string           `json:"title"`
-	Passed       bool             `json:"passed"`
+	ID           int64  `json:"id"`
+	ExecutedAt   string `json:"executedAt"`
+	ScenarioPath string `json:"scenarioPath"`
+	Title        string `json:"title"`
+	Passed       bool   `json:"passed"`
+	// Status is passed, failed, stopped (cancelled, nothing failed) or not-run (nothing sent).
+	Status       string           `json:"status"`
+	NotRunReason string           `json:"notRunReason,omitempty"`
+	Environment  RunEnvironmentIO `json:"environment"`
+	Targets      []string         `json:"targets,omitempty"`
+	FromStep     int              `json:"fromStep,omitempty"`
+	Cancelled    bool             `json:"cancelled,omitempty"`
+	Seed         *int64           `json:"seed,omitempty"`
 	DurationMs   int64            `json:"durationMs"`
 	StepTotal    int              `json:"stepTotal"`
 	StepPassed   int              `json:"stepPassed"`

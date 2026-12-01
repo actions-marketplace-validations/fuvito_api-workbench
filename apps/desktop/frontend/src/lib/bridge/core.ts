@@ -61,12 +61,35 @@ export interface DashEnvVar {
   unsetRef?: string
 }
 
+export type RunStatus = 'passed' | 'failed' | 'stopped' | 'not-run'
+
+export interface RunEnvironment {
+  // empty: the run was logged before environments were recorded
+  state: 'file' | 'none' | ''
+  path?: string
+  name?: string
+  temporary?: boolean
+}
+
+export interface DashEnvResult {
+  environment: RunEnvironment
+  // the environment file is no longer there
+  missing?: boolean
+  scenarios: number
+  passed: number
+  failed: number
+  // only partial runs, or runs that sent nothing
+  incomplete: number
+  lastNotRun: number
+  latestAt: string
+}
+
 export interface DashLastRun {
   at: string
   scenario: string
-  passed: boolean
-  scenarios: number
-  failingNow: number
+  status: RunStatus
+  environment: RunEnvironment
+  environments: DashEnvResult[]
 }
 
 export interface OperationResult {

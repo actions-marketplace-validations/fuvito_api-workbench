@@ -59,7 +59,8 @@ var docOnly = map[string]bool{
 	"CS-RUN-040":   true, // MCP ping, unreadable messages and missing arguments
 	"CS-RUN-041":   true, // the app runs only with the chosen environment
 	"CS-RUN-042":   true, // a run log row shows its own run
-	"CS-RUN-043":   true, // a later pass can hide an earlier failure
+	"CS-RUN-043":   true, // a later pass does not hide an earlier failure in the run log summary
+	"CS-RUN-044":   true, // a later pass can hide an earlier failure in coverage
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,

@@ -19,6 +19,25 @@ const overview = {
 }
 
 test.describe('Workspace page', () => {
+  test('keeps the results of each environment apart', async ({ page }) => {
+    await gotoApp(page)
+    const line = (name: string, failed: number) => ({
+      environment: { state: 'file', name, path: `environments/${name}.yaml` },
+      scenarios: 1, passed: 1 - failed, failed, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-21T10:00:00Z',
+    })
+    await page.evaluate(o => { (window as any).__bridge.workspaceOverview = o }, {
+      ...overview,
+      lastRun: { at: '2026-11-21T10:00:00Z', scenario: 'Users', status: 'passed', environment: line('before', 0).environment, environments: [line('after', 1), line('before', 0)] },
+    })
+    await page.getByRole('navigation', { name: 'Activity' }).getByRole('button', { name: 'Workspace' }).click()
+
+    const results = page.getByRole('list', { name: 'Results by environment' }).getByRole('listitem')
+    await expect(results).toHaveCount(2)
+    await expect(results.nth(0)).toContainText('after: 1 scenario, 1 failed')
+    await expect(results.nth(1)).toContainText('before: 1 scenario, none failed')
+    await expect(page.getByTestId('last-run')).toContainText('Latest: PASSED Users · before')
+  })
+
   test('is the first rail item and shows the state of the workspace', async ({ page }) => {
     await gotoApp(page)
     await page.evaluate(o => { (window as any).__bridge.workspaceOverview = o }, overview)

@@ -1,6 +1,6 @@
 # A later pass must not hide an earlier failure (B-188)
 
-**Status:** In progress (accepted 2026-11-30; phase 1 released in 0.20.2)
+**Status:** In progress (accepted 2026-11-30; phase 1 released in 0.20.2; phase 2 built, not released)
 
 ## Summary
 
@@ -141,3 +141,5 @@ On decision 3: this is the one place where a run in one environment removes an o
 |---|---|---|
 | 2026-11-30 | B-188 is next; proposal written | Owner, Claude |
 | 2026-11-30 | Accepted with all seven recommendations; start phase 1 | Owner |
+| 2026-11-30 | Start phase 2 | Owner |
+| 2026-11-30 | While building phase 2: the request that Cancel cuts off is not counted as a failure, or every cancel would make one. A run that sent nothing is logged with a fixed reason, because an error text can quote a file. Known secret values are also masked in logged step errors, labels and titles | Claude; confirmed by the owner |

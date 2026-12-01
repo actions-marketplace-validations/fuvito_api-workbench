@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { AlertTriangle, Info, RefreshCw, FolderOpen, X, Lock } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { openInExplorer } from '@/lib/bridge'
-import type { AttentionItem, DashSpec, EnvironmentSource, WorkspaceOverview } from '@/lib/bridge'
+import type { AttentionItem, DashEnvResult, DashSpec, EnvironmentSource, WorkspaceOverview } from '@/lib/bridge'
+import { COMBINED_ENVIRONMENTS_NOTE, RUN_STATUS_LABEL, runEnvironmentLabel } from '@/lib/runEnvironment'
 
 type Props = {
   // The snapshot is read by the app (useWorkspaceOverview) and shared with the Workspace sidebar.
@@ -60,6 +61,27 @@ function formatTime(iso?: string): string {
 // Workspaces whose opening reminder was dismissed in this session. Kept outside the component so closing
 // and reopening the Workspace tab does not bring the reminder back.
 const dismissedReminders = new Set<string>()
+
+// One environment's current results. Numbers are never added across environments.
+function EnvResultLine({ item }: { item: DashEnvResult }) {
+  const parts = [
+    `${item.scenarios} ${item.scenarios === 1 ? 'scenario' : 'scenarios'}`,
+    item.failed > 0 ? `${item.failed} failed` : 'none failed',
+  ]
+  if (item.incomplete > 0) parts.push(`${item.incomplete} not fully run`)
+  if (item.lastNotRun > 0) parts.push(`latest attempt of ${item.lastNotRun} not run`)
+  const clean = item.failed === 0 && item.incomplete === 0 && item.lastNotRun === 0
+  return (
+    <li>
+      <span className="font-medium" title={item.environment.path}>{runEnvironmentLabel(item.environment)}</span>
+      {': '}
+      <span className={item.failed > 0 ? 'text-red-400' : clean ? 'text-emerald-400' : 'text-amber-400'}>{parts.join(', ')}</span>
+      <span className="text-[var(--color-muted-foreground)]">
+        {' '}· {formatTime(item.latestAt)}{item.missing ? ' · environment file not found' : ''}
+      </span>
+    </li>
+  )
+}
 
 export function WorkspaceTab({ overview, error, loading, onRefresh, focusAttention, onOpenScenario, onOpenContracts, onShowPanel, onCloseWorkspace }: Props) {
   const [, setDismissals] = useState(0)
@@ -165,18 +187,26 @@ export function WorkspaceTab({ overview, error, loading, onRefresh, focusAttenti
                   ))}
                 </ul>
               )}
+              {overview.specs.some(sp => sp.coverage.length > 0) && (
+                <p className="px-3 py-2 text-[11px] text-[var(--color-muted-foreground)] border-t border-[var(--color-border)]">{COMBINED_ENVIRONMENTS_NOTE}</p>
+              )}
             </section>
 
             <section aria-label="Last results" className="rounded border border-[var(--color-border)] bg-[var(--color-card)]">
               <h2 className="px-3 py-2 text-xs font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)] border-b border-[var(--color-border)]">Last results</h2>
               {overview.lastRun ? (
-                <p className="px-3 py-3 text-xs" data-testid="last-run">
-                  <span className={overview.lastRun.passed ? 'text-emerald-400' : 'text-red-400'}>{overview.lastRun.passed ? 'PASSED' : 'FAILED'}</span>
-                  {' '}{overview.lastRun.scenario} · {formatTime(overview.lastRun.at)}
-                  <span className="block mt-1 text-[var(--color-muted-foreground)]">
-                    {overview.lastRun.scenarios} {overview.lastRun.scenarios === 1 ? 'scenario has' : 'scenarios have'} run here; {overview.lastRun.failingNow === 0 ? 'none failed' : `${overview.lastRun.failingNow} failed`} the last time. Kept on disk, so it survives a restart.
-                  </span>
-                </p>
+                <div className="px-3 py-3 text-xs flex flex-col gap-2" data-testid="last-run">
+                  <p>
+                    Latest: <span className={overview.lastRun.status === 'passed' ? 'text-emerald-400' : overview.lastRun.status === 'failed' ? 'text-red-400' : 'text-amber-400'}>{RUN_STATUS_LABEL[overview.lastRun.status]}</span>
+                    {' '}{overview.lastRun.scenario} · {runEnvironmentLabel(overview.lastRun.environment)} · {formatTime(overview.lastRun.at)}
+                  </p>
+                  <ul aria-label="Results by environment" className="flex flex-col gap-1.5">
+                    {overview.lastRun.environments.map(e => <EnvResultLine key={`${e.environment.state}:${e.environment.path ?? ''}`} item={e} />)}
+                  </ul>
+                  <p className="text-[var(--color-muted-foreground)]">
+                    Each environment is counted on its own. A failure stays until a full run of that scenario in the same environment replaces it. Only app runs are counted. Kept on disk, so it survives a restart.
+                  </p>
+                </div>
               ) : (
                 <p className="px-3 py-3 text-xs text-[var(--color-muted-foreground)]">No scenario has run in this workspace yet.</p>
               )}

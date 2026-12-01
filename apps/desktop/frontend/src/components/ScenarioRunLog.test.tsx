@@ -18,6 +18,8 @@ function run(over: Partial<ScenarioRunEntry> = {}): ScenarioRunEntry {
     scenarioPath: '/ws/scenarios/login-flow.yaml',
     title: 'Login flow',
     passed: true,
+    status: over.passed === false ? 'failed' : 'passed',
+    environment: { state: 'file', name: 'before', path: 'environments/before.yaml' },
     durationMs: 250,
     stepTotal: 2,
     stepPassed: 2,
@@ -116,6 +118,24 @@ describe('ScenarioRunLog', () => {
     await waitFor(() => expect(b.getScenarioRunHistory).toHaveBeenCalledTimes(3))
   })
 
+  it('says what each run ran against, and that a run which sent nothing was not run', async () => {
+    b.getScenarioRunHistory.mockResolvedValue([
+      run({ id: 3, status: 'not-run', passed: false, stepPassed: 0, notRunReason: 'the spec could not be used', environment: { state: 'none' } }),
+      run({ id: 2, status: 'stopped', passed: false, cancelled: true, fromStep: 1 }),
+      run({ id: 1, environment: { state: '' } }),
+    ])
+    render(<ScenarioRunLog workspacePath="/ws" />)
+    expect(await screen.findByText('Not run, nothing was sent: the spec could not be used.')).toBeInTheDocument()
+    expect(screen.getByText('No environment')).toBeInTheDocument()
+    expect(screen.getByText('Environment not recorded')).toBeInTheDocument()
+    expect(screen.getByText('before')).toBeInTheDocument()
+    expect(screen.getByText('from step 2')).toBeInTheDocument()
+    expect(screen.getByText('cancelled')).toBeInTheDocument()
+    expect(screen.getByLabelText('Not run')).toBeInTheDocument()
+    expect(screen.getByLabelText('Stopped')).toBeInTheDocument()
+    expect(screen.getAllByText('2 passed')).toHaveLength(2)
+  })
+
   describe('expanded run detail', () => {
     async function expand(runs = [run()]) {
       b.getScenarioRunHistory.mockResolvedValue(runs)
@@ -144,6 +164,13 @@ describe('ScenarioRunLog', () => {
       expect(await screen.findByText('Old failed step')).toBeInTheDocument()
       expect(screen.queryByText('Newer run step')).not.toBeInTheDocument()
       expect(screen.getByText(/^Summary only/)).toBeInTheDocument()
+    })
+
+    it('shows where the requests went and the seed', async () => {
+      b.loadScenarioResult.mockResolvedValue(null)
+      await expand([run({ targets: ['http://localhost:8080', 'https://auth.example.test'], seed: 42 })])
+      expect(await screen.findByText('Sent to http://localhost:8080, https://auth.example.test')).toBeInTheDocument()
+      expect(screen.getByText('42')).toBeInTheDocument()
     })
 
     it('falls back to the summary rows when no cached result exists', async () => {

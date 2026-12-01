@@ -34,7 +34,13 @@ const OVERVIEW = {
       scenarios: ['f'], coverage: [],
     },
   ],
-  lastRun: { at: '2026-11-21T09:42:00Z', scenario: 'Checkout flow', passed: false, scenarios: 8, failingNow: 1 },
+  lastRun: {
+    at: '2026-11-21T09:42:00Z', scenario: 'Checkout flow', status: 'failed', environment: { state: 'file', name: 'Staging', path: 'environments/staging.yaml' },
+    environments: [
+      { environment: { state: 'file', name: 'Staging', path: 'environments/staging.yaml' }, scenarios: 8, passed: 7, failed: 1, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-21T09:42:00Z' },
+      { environment: { state: 'file', name: 'Local', path: 'environments/local.yaml' }, scenarios: 8, passed: 8, failed: 0, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-20T16:10:00Z' },
+    ],
+  },
   attention: [
     {
       id: 'unset-env-var', severity: 'warning',

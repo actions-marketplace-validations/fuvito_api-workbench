@@ -1,3 +1,4 @@
+import { COMBINED_ENVIRONMENTS_NOTE } from '@/lib/runEnvironment'
 import { methodClass } from '@/lib/methodColors'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { RotateCcw, RefreshCw, BarChart2, AlertCircle, ChevronDown, ChevronRight, Download, ChevronDown as ChevronDownSm } from 'lucide-react'
@@ -156,6 +157,7 @@ function SpecDetailPanel({
             <StatTile label="Failing" count={out.failing} total={out.total} hint="covered, last result failed" tone="fail" />
           </div>
         </div>
+        <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">{COMBINED_ENVIRONMENTS_NOTE}</p>
         {out.noResult > 0 && (
           <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
             {out.noResult} covered operation{out.noResult === 1 ? ' has' : 's have'} no recorded result yet; run the scenarios again.

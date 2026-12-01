@@ -20,7 +20,14 @@ const base: WorkspaceOverview = {
     { ref: '../specs/api.yaml', refs: ['../specs/api.yaml'], path: '/ws/shop/specs/api.yaml', state: 'found', scenarios: ['/ws/shop/scenarios/a.yaml'], coverage: [{ ref: '../specs/api.yaml', total: 10, covered: 6, notCovered: 4, passing: 5, failing: 1 }] },
     { ref: 'https://example.com/openapi.yaml', refs: ['https://example.com/openapi.yaml'], state: 'url', scenarios: ['/ws/shop/scenarios/b.yaml'], coverage: [] },
   ],
-  lastRun: { at: '2026-11-21T10:00:00Z', scenario: 'Checkout', passed: false, scenarios: 5, failingNow: 1 },
+  lastRun: {
+    at: '2026-11-21T10:00:00Z', scenario: 'Checkout', status: 'passed', environment: { state: 'file', name: 'before', path: 'environments/before.yaml' },
+    environments: [
+      { environment: { state: 'file', name: 'after', path: 'environments/after.yaml' }, missing: true, scenarios: 5, passed: 4, failed: 1, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-21T09:00:00Z' },
+      { environment: { state: 'file', name: 'before', path: 'environments/before.yaml' }, scenarios: 6, passed: 6, failed: 0, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-21T10:00:00Z' },
+      { environment: { state: 'none' }, scenarios: 2, passed: 0, failed: 0, incomplete: 1, lastNotRun: 1, latestAt: '2026-11-20T10:00:00Z' },
+    ],
+  },
   attention: [],
   snapshotAt: '2026-11-21T10:05:00Z',
 }
@@ -127,9 +134,16 @@ describe('WorkspaceTab', () => {
 
   it('shows the last run, and an empty message when there is none', async () => {
     const { unmount } = show(base)
-    expect(await screen.findByTestId('last-run')).toHaveTextContent('FAILED')
+    expect(await screen.findByTestId('last-run')).toBeInTheDocument()
     expect(screen.getByTestId('last-run')).toHaveTextContent('Checkout')
-    expect(screen.getByTestId('last-run')).toHaveTextContent('1 failed the last time')
+    expect(screen.getByTestId('last-run')).toHaveTextContent('Latest: PASSED Checkout · before')
+    // a pass in one environment never takes the failure of another off the page
+    const lines = within(screen.getByRole('list', { name: 'Results by environment' })).getAllByRole('listitem')
+    expect(lines[0]).toHaveTextContent('after: 5 scenarios, 1 failed')
+    expect(lines[0]).toHaveTextContent('environment file not found')
+    expect(lines[1]).toHaveTextContent('before: 6 scenarios, none failed')
+    expect(lines[2]).toHaveTextContent('No environment: 2 scenarios, none failed, 1 not fully run, latest attempt of 1 not run')
+    expect(screen.getByText(/Passing and Failing combine all environments/)).toBeInTheDocument()
     unmount()
     show({ ...base, lastRun: undefined })
     expect(await screen.findByText('No scenario has run in this workspace yet.')).toBeInTheDocument()

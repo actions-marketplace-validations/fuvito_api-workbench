@@ -462,6 +462,11 @@ export function ScenarioViewer({
             style={{ animation: 'slide 1.4s ease-in-out infinite' }} />
         </div>
       )}
+      {!!result?.runNotes?.length && !running && (
+        <div role="status" aria-label="Earlier results" className="shrink-0 px-4 py-1.5 text-xs text-amber-400 bg-amber-500/10 border-b border-amber-500/20 flex flex-col gap-0.5">
+          {result.runNotes.map(note => <p key={note}>{note}</p>)}
+        </div>
+      )}
       {result?.error && !running && (
         <div role="alert" className="shrink-0 px-4 py-1.5 text-xs text-red-400 bg-red-500/10 border-b border-red-500/20 flex items-center gap-2">
           <span className="font-semibold">Scenario could not start.</span>

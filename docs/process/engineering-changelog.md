@@ -1482,3 +1482,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 - All 59 Learn cards matched. Website pushed (`715cfe0`; the owner deploys). Course notes updated (`8f54bf7`).
 - One browser test was flaky while preparing the release (B-189).
 - **Not checked:** the released desktop apps were not started, so the two app fixes were not tried on them.
+
+### 2026-11-30 — B-188 phase 2: a current result for each scenario in each environment (CS-RUN-043)
+
+- Built, not released: the run log records the environment actually used, where requests went, the first step, cancel, the seed and keyed marks of the scenario and spec. The rule for the current result is in `packages/core/history`. The Workspace page counts each environment on its own over all runs; the Run Log shows what each run ran against; a note after a run names an earlier failure. Runs that send nothing are now logged as **Not run**.
+- Decided while building and confirmed by the owner: the request cut off by Cancel is not a failure; a not-run entry holds a fixed reason, not the error; known secret values are masked in logged step errors, labels and titles, which were stored unmasked before except for passwords in addresses.
+- The history database gains columns with defaults. A test writes and reads it with the column list of 0.20.2. In 0.20.2, a **Not run** entry written by the new version would count as a failed run.
+- Limits: where requests went is the address asked for, not one reached through a redirect. Only values of variables marked secret are masked. Results saved before this change are not rewritten.
+- **Guards:** `packages/core/history` tests, `apps/desktop/wails/scenario_log_test.go`, screen tests and a browser test with two environments. The browser test and screenshots use a test double, not the Go code. Not tried in the running app.
+- **Not done:** coverage per environment (phase 3, CS-RUN-044).

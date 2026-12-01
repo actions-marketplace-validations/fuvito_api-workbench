@@ -521,6 +521,16 @@ describe('ScenarioViewer — running', () => {
     expect(await screen.findByTitle('View run statistics')).toBeInTheDocument()
   })
 
+  it('says what a pass means beside an earlier failure', async () => {
+    const note = 'Passed in "before". This scenario’s current result in "after" is a failure.'
+    b.runScenario.mockResolvedValue(resultOf([{ passed: true }], { runNotes: [note] }))
+    mount()
+    await loaded()
+    expect(screen.queryByRole('status', { name: 'Earlier results' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Run/ }))
+    expect(await screen.findByRole('status', { name: 'Earlier results' })).toHaveTextContent('in "after" is a failure')
+  })
+
   it('lets the user change the environment before running', async () => {
     b.runScenario.mockResolvedValue(resultOf([{ passed: true }]))
     mount({ environments: [{ name: 'local', path: '/e/local.yaml' }, { name: 'prod', path: '/e/prod.yaml' }] })

@@ -55,7 +55,7 @@ func TestScenarioResultCarriesItsRunLogID(t *testing.T) {
 	if saved := ss.LoadScenarioResult(path); saved == nil || saved.RunID != second.RunID {
 		t.Errorf("saved result: %+v", saved)
 	}
-	if skipped := ss.RunScenario(path, "", 99); skipped.RunID != 0 {
-		t.Errorf("a run that is not logged has no ID: %+v", skipped)
+	if skipped := ss.RunScenario(path, "", 99); skipped.RunID <= second.RunID {
+		t.Errorf("a run that sent nothing is logged too: %+v", skipped)
 	}
 }

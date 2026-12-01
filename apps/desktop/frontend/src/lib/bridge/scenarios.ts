@@ -1,3 +1,4 @@
+import type { RunEnvironment, RunStatus } from './core'
 import type { Explanation } from './core'
 // Scenarios: files, runs, reports and templates.
 // Part of lib/bridge.ts, which is what the rest of the app imports.
@@ -183,6 +184,8 @@ export interface AccumulatedCoverage {
 export interface ScenarioResult {
   // the run log entry of this run; absent when it was not logged
   runId?: number
+  // what this run means beside earlier failures; not saved with the result
+  runNotes?: string[]
   // no step was sent, so the run proves nothing; passed is false
   nothingChecked?: boolean
   title: string
@@ -355,6 +358,14 @@ export interface ScenarioRunEntry {
   scenarioPath: string
   title: string
   passed: boolean
+  status: RunStatus
+  notRunReason?: string
+  environment: RunEnvironment
+  // scheme://host:port the requests were sent to
+  targets?: string[]
+  fromStep?: number
+  cancelled?: boolean
+  seed?: number
   durationMs: number
   stepTotal: number
   stepPassed: number

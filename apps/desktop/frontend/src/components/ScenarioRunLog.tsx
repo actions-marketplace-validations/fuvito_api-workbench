@@ -1,4 +1,5 @@
 import { skippedText } from '@/lib/skippedText'
+import { runEnvironmentLabel } from '@/lib/runEnvironment'
 import { useState, useEffect, useCallback } from 'react'
 import { CheckCircle2, XCircle, MinusCircle, ChevronDown, ChevronRight, RefreshCw, ScrollText, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -201,9 +202,11 @@ function RunRow({ run, onSelectScenario }: { run: ScenarioRunEntry; onSelectScen
           className="flex-1 min-w-0 text-left py-2 pr-3"
         >
           <div className="flex items-center gap-2">
-            {run.passed
-              ? <CheckCircle2 size={13} className="text-emerald-400 shrink-0" />
-              : <XCircle size={13} className="text-red-400 shrink-0" />
+            {run.status === 'passed'
+              ? <CheckCircle2 size={13} className="text-emerald-400 shrink-0" aria-label="Passed" />
+              : run.status === 'failed'
+                ? <XCircle size={13} className="text-red-400 shrink-0" aria-label="Failed" />
+                : <MinusCircle size={13} className="text-amber-400 shrink-0" aria-label={run.status === 'stopped' ? 'Stopped' : 'Not run'} />
             }
             <span className="text-xs font-medium text-[var(--color-foreground)] flex-1 truncate">{name}</span>
             <span className="text-[10px] text-[var(--color-muted-foreground)] tabular-nums shrink-0">
@@ -214,7 +217,7 @@ function RunRow({ run, onSelectScenario }: { run: ScenarioRunEntry; onSelectScen
             <span className="text-[10px] text-[var(--color-muted-foreground)]">
               {formatTime(run.executedAt)}
             </span>
-            <span className="text-[10px] text-emerald-400">{run.stepPassed} passed</span>
+            {run.status !== 'not-run' && <span className="text-[10px] text-emerald-400">{run.stepPassed} passed</span>}
             {run.stepFailed > 0 && (
               <span className="text-[10px] text-red-400">{run.stepFailed} failed</span>
             )}
@@ -222,11 +225,25 @@ function RunRow({ run, onSelectScenario }: { run: ScenarioRunEntry; onSelectScen
               <span className="text-[10px] text-[var(--color-muted-foreground)]">{run.stepSkipped} skipped</span>
             )}
           </div>
+          <div className="flex flex-wrap items-center gap-x-2 mt-0.5 pl-5 text-[10px] text-[var(--color-muted-foreground)]">
+            <span className="font-medium text-[var(--color-foreground)] truncate" title={run.environment.path}>{runEnvironmentLabel(run.environment)}</span>
+            {!!run.fromStep && run.status !== 'not-run' && <span className="text-amber-400">from step {run.fromStep + 1}</span>}
+            {run.cancelled && <span className="text-amber-400">cancelled</span>}
+          </div>
+          {run.status === 'not-run' && (
+            <p className="mt-0.5 pl-5 text-[10px] text-amber-400">Not run, nothing was sent: {run.notRunReason}.</p>
+          )}
         </button>
       </div>
 
       {open && (
         <div className="bg-[var(--color-card)] pb-1">
+          {!!run.targets?.length && (
+            <p className="pl-4 pr-3 pt-1 text-[10px] text-[var(--color-muted-foreground)] break-all">Sent to {run.targets.join(', ')}</p>
+          )}
+          {run.seed !== undefined && (
+            <p className="pl-4 pr-3 pt-1 text-[10px] text-[var(--color-muted-foreground)]">Random values used seed <span className="font-mono">{run.seed}</span></p>
+          )}
           {fullResult === 'loading' && (
             <p className="pl-4 py-2 text-[10px] text-[var(--color-muted-foreground)]">Loading…</p>
           )}

@@ -38,6 +38,7 @@ func (s *ScenarioService) SaveScenarioResult(scenarioPath string, result Scenari
 	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err.Error()
 	}
+	result.RunNotes = nil
 	data, err := json.Marshal(result)
 	if err != nil {
 		return err.Error()

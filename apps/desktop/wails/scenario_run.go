@@ -7,7 +7,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/fuvito/api-workbench/packages/core/conformance"
 	"github.com/fuvito/api-workbench/packages/core/domain"
@@ -122,14 +121,28 @@ func (s *ScenarioService) RunFolder(folderPath string) []FolderRunItemIO {
 func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) ScenarioResultIO {
 	// An export must never show an earlier result for a run that did not happen.
 	s.forgetRun(path)
+	// What the run ran against, for the log. A run that sends nothing is logged too.
+	var envUsed *domain.Environment
+	if envPath == "" {
+		envUsed = s.workspace.ActiveEnvironment()
+	}
+	entry := history.ScenarioRunRecord{
+		ScenarioPath: path, Title: strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)),
+		Environment: s.runEnvironment(envPath, envUsed), FromStep: fromStep,
+	}
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return ScenarioResultIO{Error: fmt.Sprintf("read file: %v", err)}
+		return s.notRun(entry, notRunUnreadableScenario, ScenarioResultIO{Error: fmt.Sprintf("read file: %v", err)})
 	}
 	sc, err := serialization.ParseScenarioFile(data, filepath.Base(path))
 	if err != nil {
-		return ScenarioResultIO{Error: fmt.Sprintf("parse: %v", err)}
+		return s.notRun(entry, notRunUnreadableScenario, ScenarioResultIO{Error: fmt.Sprintf("parse: %v", err)})
 	}
+	if sc.Title != "" {
+		entry.Title = sc.Title
+	}
+	// the files that make up the scenario, to say later whether it changed
+	parts := [][]byte{data}
 
 	// Resolve requestRef steps against the scenario's directory, then workspace requests/.
 	scenDir := filepath.Dir(path)
@@ -154,6 +167,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 			req, err := serialization.ParseRequestFile(refData, filepath.Base(refPath))
 			if err == nil {
 				step.Request = req
+				parts = append(parts, refData)
 				break
 			}
 		}
@@ -166,6 +180,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 	// be used stops the run before anything is sent, as clrsig run does: a pass must not come from
 	// a check that did not happen.
 	var loadedSpec *openapi.Spec
+	var specParts [][]byte
 	if sc.SpecFile != "" {
 		specData, specExt, err := loadSpecBytes(sc.SpecFile, filepath.Dir(path))
 		if err == nil {
@@ -173,8 +188,9 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		}
 		if err != nil {
 			msg := fmt.Sprintf("nothing was sent, because responses could not be checked against the spec: specFile %q: %v. Fix the spec file in Setup, or remove it to run without the check", sc.SpecFile, err)
-			return s.refuseRun(path, sc, msg)
+			return s.refuseRun(entry, sc, notRunUnusableSpec, msg)
 		}
+		specParts = [][]byte{specData}
 	}
 
 	var runner *scenario.Runner
@@ -190,10 +206,13 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		// the one chosen.
 		loaded, err := loadChosenEnvironment(envPath)
 		if err != nil {
-			return s.refuseRun(path, sc, fmt.Sprintf("nothing was sent, because the chosen environment %s cannot be used: %v. Fix the file, or choose another environment", envPath, err))
+			return s.refuseRun(entry, sc, notRunUnusableEnv, fmt.Sprintf("nothing was sent, because the chosen environment %s cannot be used: %v. Fix the file, or choose another environment", envPath, err))
 		}
 		env = loaded
+		entry.Environment = s.runEnvironment(envPath, env)
 	}
+	marker := runMarker()
+	entry.ScenarioMark, entry.SpecMark = marker.Mark(parts...), marker.Mark(specParts...)
 
 	ctx, cancel := context.WithCancel(s.ctx)
 	s.mu.Lock()
@@ -207,6 +226,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 	}()
 
 	result := runner.RunFrom(ctx, sc, env, fromStep)
+	entry.Cancelled = ctx.Err() != nil
 	s.rememberRun(path, result)
 
 	out := ScenarioResultIO{
@@ -323,20 +343,52 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		}
 	}
 
-	// Record this run in the scenario run log (silently — a broken db never blocks results). A run
-	// that sent nothing is left out: the log knows only passed and failed.
-	if !out.NothingChecked {
-		out.RunID = s.recordScenarioRun(path, out)
-	}
+	entry.Title, entry.DurationMs, entry.Seed = out.Title, out.DurationMs, out.Seed
+	entry.Status, entry.NotRunReason = runOutcome(result, entry.Cancelled)
+	entry.Targets = runTargets(result)
+	logSteps(&entry, out.Steps, result.Secrets)
+	out.RunID, out.RunNotes = s.logRun(entry)
 
 	return out
 }
 
 // refuseRun ends a run before anything is sent. It is remembered as failed, so that an exported
 // report holds this scenario and says why.
-func (s *ScenarioService) refuseRun(path string, sc *domain.Scenario, msg string) ScenarioResultIO {
-	s.rememberRun(path, &scenario.Result{Scenario: sc, SetupError: msg})
-	return ScenarioResultIO{Title: sc.Title, Error: redact.Credentials(msg)}
+func (s *ScenarioService) refuseRun(entry history.ScenarioRunRecord, sc *domain.Scenario, reason, msg string) ScenarioResultIO {
+	s.rememberRun(entry.ScenarioPath, &scenario.Result{Scenario: sc, SetupError: msg})
+	return s.notRun(entry, reason, ScenarioResultIO{Title: sc.Title, Error: redact.Credentials(msg)})
+}
+
+// notRun logs a run that ended before anything was sent.
+func (s *ScenarioService) notRun(entry history.ScenarioRunRecord, reason string, out ScenarioResultIO) ScenarioResultIO {
+	entry.Status, entry.NotRunReason = history.RunNotRun, reason
+	out.RunID, _ = s.logRun(entry)
+	return out
+}
+
+// logSteps summarises the steps for the log, with the known secret values masked.
+func logSteps(entry *history.ScenarioRunRecord, steps []StepResultIO, secrets []string) {
+	entry.Title = hideSecretValues(entry.Title, secrets)
+	entry.StepTotal = len(steps)
+	entry.Steps = make([]history.ScenarioStepSummary, len(steps))
+	for i, sr := range steps {
+		entry.Steps[i] = history.ScenarioStepSummary{
+			Label:      hideSecretValues(sr.Label, secrets),
+			Passed:     sr.Passed,
+			Skipped:    sr.Skipped,
+			StatusCode: sr.StatusCode,
+			DurationMs: sr.DurationMs,
+			Error:      hideSecretValues(sr.Error, secrets),
+		}
+		switch {
+		case sr.Skipped:
+			entry.StepSkipped++
+		case sr.Passed:
+			entry.StepPassed++
+		default:
+			entry.StepFailed++
+		}
+	}
 }
 
 func loadChosenEnvironment(path string) (*domain.Environment, error) {
@@ -364,106 +416,6 @@ func (s *ScenarioService) CancelScenario() {
 		s.cancelRun()
 		s.cancelRun = nil
 	}
-}
-
-// recordScenarioRun opens the history database and appends a run record.
-// It returns the entry's ID, or 0: errors are silently discarded so a broken database never blocks
-// scenario output.
-func (s *ScenarioService) recordScenarioRun(scenarioPath string, out ScenarioResultIO) int64 {
-	dbPath, err := history.DefaultPath()
-	if err != nil {
-		return 0
-	}
-	store, err := history.Open(dbPath)
-	if err != nil {
-		return 0
-	}
-	defer store.Close()
-
-	counts := result{passed: 0, failed: 0, skipped: 0}
-	steps := make([]history.ScenarioStepSummary, len(out.Steps))
-	for i, sr := range out.Steps {
-		steps[i] = history.ScenarioStepSummary{
-			Label:      sr.Label,
-			Passed:     sr.Passed,
-			Skipped:    sr.Skipped,
-			StatusCode: sr.StatusCode,
-			DurationMs: sr.DurationMs,
-			Error:      sr.Error,
-		}
-		if sr.Skipped {
-			counts.skipped++
-		} else if sr.Passed {
-			counts.passed++
-		} else {
-			counts.failed++
-		}
-	}
-
-	id, _ := store.RecordScenarioRun(history.ScenarioRunRecord{
-		WorkspacePath: s.workspace.workspacePath,
-		ScenarioPath:  scenarioPath,
-		Title:         out.Title,
-		Passed:        out.Passed,
-		DurationMs:    out.DurationMs,
-		StepTotal:     len(out.Steps),
-		StepPassed:    counts.passed,
-		StepFailed:    counts.failed,
-		StepSkipped:   counts.skipped,
-		Steps:         steps,
-	})
-	return id
-}
-
-type result struct{ passed, failed, skipped int }
-
-// GetScenarioRunHistory returns recent scenario runs for the current workspace.
-func (s *ScenarioService) GetScenarioRunHistory(limit int) []ScenarioRunEntryIO {
-	if limit <= 0 {
-		limit = 100
-	}
-	dbPath, err := history.DefaultPath()
-	if err != nil {
-		return nil
-	}
-	store, err := history.Open(dbPath)
-	if err != nil {
-		return nil
-	}
-	defer store.Close()
-
-	records, err := store.RecentScenarioRuns(s.workspace.workspacePath, limit)
-	if err != nil {
-		return nil
-	}
-	out := make([]ScenarioRunEntryIO, len(records))
-	for i, r := range records {
-		steps := make([]StepRunEntryIO, len(r.Steps))
-		for j, sr := range r.Steps {
-			steps[j] = StepRunEntryIO{
-				Label:      sr.Label,
-				Passed:     sr.Passed,
-				Skipped:    sr.Skipped,
-				StatusCode: sr.StatusCode,
-				DurationMs: sr.DurationMs,
-				Error:      sr.Error,
-			}
-		}
-		out[i] = ScenarioRunEntryIO{
-			ID:           r.ID,
-			ExecutedAt:   r.ExecutedAt.Format(time.RFC3339),
-			ScenarioPath: r.ScenarioPath,
-			Title:        r.Title,
-			Passed:       r.Passed,
-			DurationMs:   r.DurationMs,
-			StepTotal:    r.StepTotal,
-			StepPassed:   r.StepPassed,
-			StepFailed:   r.StepFailed,
-			StepSkipped:  r.StepSkipped,
-			Steps:        steps,
-		}
-	}
-	return out
 }
 
 func (s *ScenarioService) forgetRun(path string) {
