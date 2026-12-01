@@ -9,7 +9,7 @@ Can a person who never saw the app find where to start, with no explanation? Abo
 ## Prepare (before they arrive)
 
 - [ ] Build the current `main`: `wails build` in `apps/desktop/wails`, then run `build/bin/clrsig.exe`. Release 0.21.0 does **not** have these changes.
-- [ ] Use a computer or user account that never ran the app, so the left bar, theme and recent workspaces start fresh. If you cannot, write that down, and check that the left bar shows names.
+- [ ] Use a computer or user account that never ran the app, so the left bar, theme, tips and recent workspaces start fresh. If you cannot, write that down, check that the left bar shows names, and check that the **Tips** window appears at start (**Help → Tips…**: the box must be clear).
 - [ ] Make an empty folder for task A.
 - [ ] Try all three tasks yourself once, and compare with the answer key. Then close the app, and remove your traces if you used the same account (or write down what stayed).
 
@@ -21,6 +21,10 @@ Can a person who never saw the app find where to start, with no explanation? Abo
 - Do not defend the design, during or after.
 
 **Read to them:** “We are testing the app, not you. If something is unclear, that is the app's fault, and it is what we want to find. Please say what you are thinking as you go. I will not be able to help. You can stop at any time.” Ask before recording anything.
+
+## The tips window
+
+A new user sees **Tips** first, starting with the two purposes. Say nothing about it. Write down: closed at once, or read (which tips, how long), whether the box was ticked, and whether they opened it again. It explains what some questions ask, so an answer after reading a tip does not show that the screens explain it by themselves.
 
 ## Tasks
 
@@ -66,6 +70,8 @@ Do not write the person's name or anything that identifies them or their employe
 
 **Date:** ______  **Build (commit):** ______  **Role, in general words:** ______  **Fresh account:** yes / no
 
+**Tips window:** closed at once / read: which, how long ______  **Box ticked:** yes / no  **Opened again:** yes / no
+
 | Task | First thing clicked | Used a Workspace page button? Which? | Where they stopped or went wrong (their words) | Hint given | Result: alone / with help / not done | Minutes |
 |---|---|---|---|---|---|---|
 | A | | | | | | |
@@ -90,6 +96,8 @@ Do not write the person's name or anything that identifies them or their employe
 |---|---|---|
 | 1. Starts the right task from the first page (A, B and C, without help) | yes / no, per task | |
 | 2. Can say what the Workspace page is for (“where I see how the project stands and start a task”, in any words) | yes / partly / no | |
+
+For each “yes”, say whether the person had read a tip about it.
 
 **Top three problems,** each as what happened, where, and why we think so (mark a guess as a guess):
 

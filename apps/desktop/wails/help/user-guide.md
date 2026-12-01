@@ -41,6 +41,12 @@ The app always starts on the landing page; recent workspaces are listed there. T
 
 **Recent workspaces:** The landing page (shown when no workspace is open) lists your recently used workspaces. If you have opened a workspace before, a **Resume** button appears at the top — it reopens the most recent workspace in one click. The File menu → Recent Workspaces submenu lists up to ten recent paths from anywhere in the app.
 
+### Tips
+
+When the app starts, a **Tips** window shows short highlights: what Contract Validation and Spec Conformance are, and things the app and `clrsig` can do, each with a command to copy or a picture of the app (with sample data) where one helps. The first time, the two purposes come first; after that the order is random. Move with **Previous** and **Next** or the arrow keys, and close it with **Close** or Escape.
+
+Tick **Don't show tips when the app starts** to stop it. **Help → Tips…** opens the tips at any time, with or without a workspace; clear the box there to see them at start again.
+
 ### The Workspace page
 
 Opening a workspace (File → Open or New Workspace, a recent entry, or Help → Dev Servers) opens the **Workspace** page as the leftmost tab, followed by the workspace's first request (if it has one), and leaves the Workspace page active. It is the first item in the Activity Rail, so you can come back to it at any time; the tabs you already had open stay open behind it. Its icon opens the Workspace sidebar (see below).

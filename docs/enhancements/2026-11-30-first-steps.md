@@ -176,4 +176,5 @@ User guide (the left bar and Workspace page), screenshots and demo GIF, engineer
 |---|---|---|
 | 2026-11-30 | Raised that users get stuck on the Workspace page; asked for thoughts, then this proposal | Owner |
 | 2026-11-30 | Accepted with all seven recommendations; start phase 1 | Owner |
+| 2026-12-01 | The non-goal “pop-up tips” is changed for one window at start, which can be switched off ([tips at start](2026-12-01-startup-tips.md)). No tips appear during work | Owner |
 | 2026-11-30 | Start phase 2, and with it say in the empty Contracts sidebar that scenarios without a spec do not appear there | Owner |

@@ -1540,3 +1540,13 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Guards:** `sandbox_service_test.go` (a stand-in program), `SandboxPanel.test.tsx`, `App.test.tsx`, `sandbox.spec.ts`. The screenshots were checked by eye in both themes and at 900 × 600.
 - **Not done:** not tried in the running app (`wails dev` was already running on this computer and was left alone), so that it reports `dev` there rests on the Wails source. No `wails build` was run to see that the entry is absent. Not run on macOS or Linux. Phases 2 to 4.
 
+### 2026-12-01 — B-192: tips at start
+
+- **Built, not released:** a Tips window at start (`TipsDialog.tsx`) with 10 tips, Help → Tips…, and “Don't show tips when the app starts”. The first time the two purposes come first, then the order is random. The choice and “seen” are in local storage (`ui.tipsAtStart`, `ui.tipsSeen`); unreadable storage shows the tips.
+- **Behaviour change:** every user sees the window at the first start after the upgrade. This changes a non-goal of B-190 (no pop-up tips).
+- **Keeping it true:** commands live in `lib/tips.json`; `apps/cli/tips_test.go` parses each with the real command tree (flags, arguments, required flags), without running it. Pictures are cut from page elements by the screenshot tests (`fixtures/tipImage.ts`) into `public/tips/`; rerun them when the interface changes. **The wording has no such guard:** check it at each release.
+- **Fixed while building:** the first read-only picture showed writes switched on, the opposite of its tip; an editor picture showed an unrelated warning; the intro picture was too small to read.
+- **Tests:** the browser test double starts with tips off. `tips.spec.ts` walks all tips at 900 × 600 in both themes and checks that each picture loads.
+- **Found:** B-193, a hard-to-read failed assertion in the light theme.
+- **Not done:** not tried in the running app; the owner has not reviewed the wording; the website, course and release notes.
+

@@ -7,6 +7,7 @@
  * Run with: pnpm test -- --grep @screenshot-conformance
  */
 import { test, gotoApp } from '../../fixtures/test.js'
+import { tipImage } from '../../fixtures/tipImage.js'
 import type { Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -357,6 +358,10 @@ for (const theme of ['dark', 'light'] as const) {
   test(`${tag} check conformance page`, async ({ page }) => {
     await openConformance(page, theme)
     await page.screenshot({ path: shot(`15-conformance-results${suffix}.png`), animations: 'disabled' })
+    await tipImage(page.getByTestId('finding-where').first().locator('xpath=ancestor::div[1]'), 'finding', theme)
+    // the tip shows the choice as it is until someone changes it
+    await page.getByRole('checkbox', { name: /Also send write requests/ }).uncheck()
+    await tipImage(page.getByTestId('conform-send-note').locator('xpath=..'), 'read-only', theme)
   })
 
   test(`${tag} scenario spec conformance`, async ({ page }) => {

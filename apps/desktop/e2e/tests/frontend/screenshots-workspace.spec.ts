@@ -6,6 +6,7 @@
  * Run with: pnpm test -- --grep @screenshot-workspace
  */
 import { test, gotoApp } from '../../fixtures/test.js'
+import { tipImage } from '../../fixtures/tipImage.js'
 import type { Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -89,6 +90,11 @@ for (const theme of ['dark', 'light'] as const) {
   test(`${tag} workspace page`, async ({ page }) => {
     await openWorkspacePage(page, theme)
     await page.screenshot({ path: path.join(IMAGES_DIR, `17-workspace-page${suffix}.png`), animations: 'disabled' })
+    // narrower, so that the picture needs little shrinking in the tips window and stays readable
+    await page.setViewportSize({ width: 1090, height: 900 })
+    await tipImage(page.getByRole('region', { name: 'What do you want to do?' }), 'purposes', theme)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await tipImage(page.getByRole('region', { name: 'Environment', exact: true }), 'environment', theme)
   })
 }
 

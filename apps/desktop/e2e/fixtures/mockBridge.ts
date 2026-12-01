@@ -31,6 +31,9 @@ export function setupMockBridge() {
     timing: { dnsMs: 1, connectMs: 5, tlsMs: 0, ttfbMs: 100, transferMs: 17 },
   }
 
+  // The tips window would cover the app. A test of the tips sets this key itself before the page loads.
+  if (localStorage.getItem('ui.tipsAtStart') === null) localStorage.setItem('ui.tipsAtStart', 'false')
+
   // Mutable bridge state: tests can overwrite fields after goto()
   ;(window as unknown as Record<string, unknown>)['__bridge'] = {
     settings: { ...DEFAULT_SETTINGS },

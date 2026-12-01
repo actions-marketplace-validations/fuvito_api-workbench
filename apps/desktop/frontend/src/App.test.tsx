@@ -36,6 +36,8 @@ function primeBackend(workspace: string) {
 beforeEach(() => {
   vi.clearAllMocks()
   localStorage.clear()
+  // the tips window would cover the app; the tests about it switch it back on
+  localStorage.setItem('ui.tipsAtStart', 'false')
   Element.prototype.scrollIntoView = vi.fn()
   vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} })
   primeBackend('')
@@ -379,5 +381,34 @@ describe('App — local test projects', () => {
     await helpMenu()
     expect(await screen.findByText('Local Test Projects')).toBeInTheDocument()
     expect(screen.getByText('Dev Servers')).toBeInTheDocument()
+  })
+})
+
+describe('App — tips', () => {
+  const dialog = () => screen.queryByRole('dialog', { name: 'Tips' })
+
+  it('shows them when the app starts, until they are switched off', async () => {
+    localStorage.removeItem('ui.tipsAtStart')
+    const first = render(<App />)
+    expect(await screen.findByRole('dialog', { name: 'Tips' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('checkbox', { name: /show tips when the app starts/ }))
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(dialog()).not.toBeInTheDocument()
+    first.unmount()
+    render(<App />)
+    await screen.findByRole('button', { name: /New Workspace/ })
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it.each(['without a workspace', 'with a workspace'])('opens them from Help %s', async state => {
+    if (state === 'with a workspace') primeBackend('/ws')
+    render(<App />)
+    if (state === 'with a workspace') await screen.findByRole('navigation', { name: 'Activity' })
+    else await screen.findByRole('button', { name: /New Workspace/ })
+    expect(dialog()).not.toBeInTheDocument()
+    fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Help' }))
+    fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Tips…' }))
+    expect(dialog()).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /show tips when the app starts/ })).toBeChecked()
   })
 })

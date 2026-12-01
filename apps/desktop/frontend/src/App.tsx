@@ -10,6 +10,8 @@ import {LandingPage} from '@/components/LandingPage'
 import {SettingsPanel} from '@/components/SettingsPanel'
 import {HelpPanel} from '@/components/HelpPanel'
 import {SandboxPanel} from '@/components/SandboxPanel'
+import {TipsDialog} from '@/components/TipsDialog'
+import {tipsAtStart} from '@/lib/tips'
 import type {HelpTab} from '@/components/HelpPanel'
 import {EnvironmentEditor} from '@/components/EnvironmentEditor'
 import {RequestEditor} from '@/components/RequestEditor'
@@ -229,6 +231,7 @@ export default function App() {
   // Modal / overlay state
   const [showAbout, setShowAbout] = useState(false)
   const [showSandbox, setShowSandbox] = useState(false)
+  const [showTips, setShowTips] = useState(tipsAtStart)
   // Local test projects are shown only when the Go side says this is a development run
   const [localProjects, setLocalProjects] = useState(false)
   useEffect(() => {
@@ -466,6 +469,7 @@ export default function App() {
     handleExportWorkspace, handleImportWorkspace, handleExportBundle,
     showHelp: tab => { setHelpInitialTab(tab); setShowHelp(true) },
     showAbout: () => setShowAbout(true),
+    showTips: () => setShowTips(true),
     showBundleImport: () => setShowBundleImport(true),
     localProjects,
     showSandbox: () => setShowSandbox(true),
@@ -528,6 +532,7 @@ export default function App() {
       {showAbout && <AboutDialog onClose={() => setShowAbout(false)} />}
       {showHelp && <HelpPanel onClose={() => setShowHelp(false)} initialTab={helpInitialTab} />}
       {showSandbox && <SandboxPanel onClose={() => setShowSandbox(false)} />}
+      {showTips && <TipsDialog theme={settings.settings.theme} onClose={() => setShowTips(false)} />}
       {workspace.importReport && (
         <ImportReportDialog report={workspace.importReport} onClose={() => workspace.setImportReport(null)} />
       )}

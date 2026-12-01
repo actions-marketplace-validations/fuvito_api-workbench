@@ -7,6 +7,11 @@
 import { test, expect } from '@playwright/test'
 
 test.describe('App launch (smoke)', () => {
+  // the tips window would cover the app
+  test.beforeEach(async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('ui.tipsAtStart', 'false'))
+  })
+
   test('renders at the wails dev URL', async ({ page }) => {
     await page.goto('/')
     // Wait up to 15s for the Vite bundle to load — wails dev is slower to start

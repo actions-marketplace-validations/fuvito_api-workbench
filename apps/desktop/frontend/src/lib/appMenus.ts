@@ -23,6 +23,7 @@ export type AppMenuContext = {
   handleExportBundle: () => void
   showHelp: (tab: HelpTab) => void
   showAbout: () => void
+  showTips: () => void
   showBundleImport: () => void
   // true only in a development run of the app
   localProjects?: boolean
@@ -35,7 +36,7 @@ export function buildAppMenus({
   contractPort, contractStarting, handleStartContractServer, handleStopContractServer,
   requestWorkspaceSwitch, requestCloseWorkspace,
   handleExportWorkspace, handleImportWorkspace, handleExportBundle,
-  showHelp, showAbout, showBundleImport, localProjects, showSandbox,
+  showHelp, showAbout, showTips, showBundleImport, localProjects, showSandbox,
 }: AppMenuContext): MenuDef[] {
   // Menus — context-sensitive: landing (no workspace) vs full (workspace open)
   const helpMenu: MenuDef = {
@@ -94,6 +95,7 @@ export function buildAppMenus({
         items: [{ kind: 'action' as const, label: 'API Sandbox…', onClick: showSandbox }],
       }] : []),
       { kind: 'separator' },
+      { kind: 'action', label: 'Tips…', onClick: showTips },
       { kind: 'action', label: 'User Guide',   onClick: () => showHelp('guide') },
       { kind: 'action', label: 'Format Spec…', onClick: () => showHelp('spec') },
       { kind: 'action', label: 'Example Scenario…', onClick: () => showHelp('example') },
