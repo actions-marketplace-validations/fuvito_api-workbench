@@ -139,7 +139,7 @@ Real buttons, reachable with the keyboard in reading order, each with a name tha
 |---|---|---|
 | 1 | Left bar: new order, names by default | The order and names are as drawn. A saved "collapsed" choice is kept. Keyboard use and the highlighted icon work as before |
 | 2 | The three actions, filled and empty states | Each button does what the table says and sends nothing. The cards stack in a narrow window. At 900 × 600 both main buttons are visible without scrolling |
-| 3 | The new-user test with these changes | A person who never saw the app gets a task and no explanation. We write down where they stop, and compare with the questions below |
+| 3 | The new-user test with these changes ([script](../process/new-user-test.md)) | A person who never saw the app gets a task and no explanation. We write down where they stop, and compare with the questions below |
 
 **How we know it helped:** in phase 3, without help, the person (1) starts the right task from the first page, and (2) can say what the Workspace page is for. One person shows problems; it does not prove the page is intuitive.
 
