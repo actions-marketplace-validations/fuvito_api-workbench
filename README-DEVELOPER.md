@@ -62,7 +62,7 @@ docker run --rm \
 ### GitHub Actions
 
 ```yaml
-- uses: fuvito/api-workbench@v0.20.1
+- uses: fuvito/api-workbench@v0.20.2
   with:
     command: conform
     spec: openapi.yaml

@@ -3,6 +3,14 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.20.2 — 2026-11-30
+
+- Fix, in the app: a scenario run with a chosen environment file that could not be parsed used the active environment instead, without saying so, and could pass against another system. Now nothing is sent and the result says which file and why
+- Read before upgrading (user guide, Troubleshooting, Upgrading to 0.20.2): such a run, which could pass before, now stops
+- Fix, in the app: the Run Log showed a scenario's latest saved steps under its older runs. Older rows now show their own summary; so do rows of results saved by earlier versions
+- Fix: clrsig mcp now answers ping, answers a message it cannot read with an error, and names the argument a tool call is missing
+- Still true: in the app, a later pass, also in another environment, replaces an earlier failure on the Workspace page and in Contracts Passing and Failing
+
 ## 0.20.1 — 2026-11-30
 
 - Security fix, please upgrade if you use clrsig mcp: through it, a scenario step could attach any file the server's user could read, also with a GET and writes not allowed, and send it to any address. Affects 0.4.0 to 0.20.0

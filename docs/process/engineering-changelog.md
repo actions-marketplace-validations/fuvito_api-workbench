@@ -1469,3 +1469,7 @@ Reorganised only; no behaviour change intended. One commit per file.
 - Behaviour change: a run that passed with a broken environment file now stops.
 - **Guards:** `apps/desktop/wails/scenario_env_test.go`, `ScenarioRunLog.test.tsx`; both bug tests failed before the fix. Not tried by hand in the running app.
 - **Not done:** phases 2 and 3 (CS-RUN-043).
+
+### 2026-11-30 — Prepared v0.20.2
+
+- A patch release: CS-RUN-040, CS-RUN-041 and CS-RUN-042.

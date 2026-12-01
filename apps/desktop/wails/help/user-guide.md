@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.20.1
+**Version:** 0.20.2
 
 ---
 
@@ -999,7 +999,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.20.1
+- uses: fuvito/api-workbench@v0.20.2
   with:
     command: conform
     spec: openapi.yaml
@@ -1237,6 +1237,15 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 ---
 
 ## 16. Troubleshooting
+
+### Upgrading to 0.20.2
+
+No file format version, report format or exit code changed. `clrsig run` is unchanged.
+
+| If | Now | What to do |
+|---|---|---|
+| In the app, the environment you choose for a scenario **cannot be parsed** | **Nothing is sent.** Before, the run used the workspace’s active environment without saying so | Fix the file or choose another environment. Run again any scenario that passed while the file was broken: it may have run against another system |
+| You open an **older row** in the Run Log | It shows a summary. Before, it could show a newer run’s steps | Nothing. Rows of results saved by earlier versions show a summary too |
 
 ### Upgrading to 0.20.1
 
