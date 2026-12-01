@@ -1491,3 +1491,7 @@ Reorganised only; no behaviour change intended. One commit per file.
 - Limits: where requests went is the address asked for, not one reached through a redirect. Only values of variables marked secret are masked. Results saved before this change are not rewritten.
 - **Guards:** `packages/core/history` tests, `apps/desktop/wails/scenario_log_test.go`, screen tests and a browser test with two environments. The browser test and screenshots use a test double, not the Go code. Not tried in the running app.
 - **Not done:** coverage per environment (phase 3, CS-RUN-044).
+
+### 2026-11-30 — Prepared v0.21.0
+
+- A minor release: B-188 phase 2 changes what the app records and shows.

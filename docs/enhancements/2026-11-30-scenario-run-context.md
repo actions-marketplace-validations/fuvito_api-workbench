@@ -1,6 +1,6 @@
 # A later pass must not hide an earlier failure (B-188)
 
-**Status:** In progress (accepted 2026-11-30; phase 1 released in 0.20.2; phase 2 built, not released)
+**Status:** In progress (accepted 2026-11-30; phase 1 released in 0.20.2; phase 2 released in 0.21.0)
 
 ## Summary
 

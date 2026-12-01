@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.20.2
+**Version:** 0.21.0
 
 ---
 
@@ -1017,7 +1017,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.20.2
+- uses: fuvito/api-workbench@v0.21.0
   with:
     command: conform
     spec: openapi.yaml
@@ -1255,6 +1255,17 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 ---
 
 ## 16. Troubleshooting
+
+### Upgrading to 0.21.0
+
+No project file format, report format or exit code changed, and `clrsig` commands are unchanged. The app adds columns to its run history in `~/.clrsig/` and creates a key file there, `history.key`.
+
+| If | Now | What to do |
+|---|---|---|
+| You read **Last results** on the Workspace page | There is one line for each environment, and a pass in one does not replace a failure in another ([which run counts](#which-run-counts)) | Run a scenario again from the first step in the environment where it failed |
+| You have runs from an earlier release | They show as **Environment not recorded** until the scenario has a run from the first step in any environment; then they are only in the run log. That run may use another environment than an old failure | Check the run log for old failures you still care about, and run those scenarios in the same environment as before |
+| A run sends nothing | The run log now shows it as **Not run** | Nothing |
+| You go back to 0.20.2 or earlier | It shows **Not run** entries as failed runs | Nothing is lost; upgrade again to read them correctly |
 
 ### Upgrading to 0.20.2
 

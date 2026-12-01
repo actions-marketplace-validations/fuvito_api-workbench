@@ -3,6 +3,14 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.21.0 — 2026-11-30
+
+- Changed, in the app: the Workspace page keeps a current result for each scenario in each environment. A pass in one environment no longer replaces a failure in another, and neither does a partial or cancelled run with nothing failed, or a run that sends nothing. It counts all logged runs, not the newest 500
+- Read before upgrading (user guide, Troubleshooting, Upgrading to 0.21.0): older runs have no environment, and an older release shows a Not run entry as failed
+- New, in the app: the Run Log shows each run's environment, a later starting step, cancel and Not run; opening a row shows where its requests went. A note after a run names an earlier failure, and says when the scenario or spec changed
+- The run log now also hides the values of variables marked secret in the step errors, labels and titles it saves from now on
+- Still true: Contracts Passing and Failing combine all environments, and both pages now say so
+
 ## 0.20.2 — 2026-11-30
 
 - Fix, in the app: a scenario run with a chosen environment file that could not be parsed used the active environment instead, without saying so, and could pass against another system. Now nothing is sent and the result says which file and why
