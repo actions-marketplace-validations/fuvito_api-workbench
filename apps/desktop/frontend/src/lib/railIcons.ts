@@ -1,6 +1,6 @@
 export type RailIcon = 'workspace' | 'explorer' | 'scenarios' | 'coverage' | 'conformance' | 'cli'
 
-export const RAIL_ICONS: RailIcon[] = ['workspace', 'explorer', 'scenarios', 'coverage', 'conformance', 'cli']
+export const RAIL_ICONS: RailIcon[] = ['workspace', 'explorer', 'scenarios', 'conformance', 'coverage', 'cli']
 
 // The icons that are one page: clicking one with no tab open opens the page. The others (Requests,
 // Scenarios, Contracts) need the user to pick something in the sidebar.

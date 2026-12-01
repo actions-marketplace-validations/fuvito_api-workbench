@@ -342,7 +342,7 @@ async function openScenarioResult(page: Page, theme: 'dark' | 'light') {
     { theme },
   )
   await gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
   await page.locator('aside').getByRole('button', { name: 'Product lifecycle' }).click()
   await page.getByRole('button', { name: /^Run$/ }).click()
   await page.getByRole('button', { name: 'Setup' }).click()

@@ -158,7 +158,8 @@ export default function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabs.activeTabId])
   const [railExpanded, setRailExpanded] = useState(() => {
-    return localStorage.getItem('ui.railExpanded') === 'true'
+    // names show until someone collapses the rail: icons alone did not say where to go
+    return localStorage.getItem('ui.railExpanded') !== 'false'
   })
 
   const [appError, setAppError] = useState<string | null>(null)

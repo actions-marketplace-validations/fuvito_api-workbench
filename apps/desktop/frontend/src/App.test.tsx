@@ -116,11 +116,22 @@ describe('App — workspace shell', () => {
     expect(await screen.findByText('health')).toBeInTheDocument()
   })
 
-  it('expands and collapses the rail', async () => {
+  it('shows the rail names by default, and collapses and expands it', async () => {
     await ready()
+    expect(screen.getByText('Collapse')).toBeInTheDocument()
+    fireEvent.click(screen.getByTitle('Collapse rail'))
+    expect(localStorage.getItem('ui.railExpanded')).toBe('false')
+    expect(screen.queryByText('Collapse')).not.toBeInTheDocument()
     fireEvent.click(screen.getByTitle('Expand rail'))
     expect(localStorage.getItem('ui.railExpanded')).toBe('true')
     expect(screen.getByText('Collapse')).toBeInTheDocument()
+  })
+
+  it('keeps the rail collapsed for someone who collapsed it', async () => {
+    localStorage.setItem('ui.railExpanded', 'false')
+    await ready()
+    expect(screen.getByTitle('Expand rail')).toBeInTheDocument()
+    expect(screen.queryByText('Collapse')).not.toBeInTheDocument()
   })
 
   it('restores layout preferences from storage', async () => {

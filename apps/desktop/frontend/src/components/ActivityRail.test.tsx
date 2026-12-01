@@ -34,6 +34,14 @@ describe('ActivityRail', () => {
     expect(first).toHaveAttribute('aria-label', 'Workspace')
   })
 
+  it('keeps both purposes together above Contracts, with the tools below', () => {
+    setup()
+    const names = (el: Element) => Array.from(el.querySelectorAll('button'), b => b.getAttribute('aria-label') ?? b.textContent)
+    const nav = screen.getByRole('navigation', { name: 'Activity' })
+    expect(names(nav)).toEqual(['Workspace', 'Requests', 'Scenarios', 'Check Conformance', 'Contracts'])
+    expect(names(nav.nextElementSibling!).slice(0, 3)).toEqual(['CLI Command Builder', 'Settings', 'Help'])
+  })
+
   it('lights exactly the icon the app names, whatever kind it is', () => {
     for (const [tab, name] of [['workspace', 'Workspace'], ['explorer', 'Requests'], ['scenarios', 'Scenarios'], ['coverage', 'Contracts'], ['conformance', 'Check Conformance'], ['cli', 'CLI Command Builder']] as const) {
       const { unmount } = setup({ activeTab: tab })
@@ -82,7 +90,7 @@ describe('ActivityRail', () => {
 
   it('shows labels and no tooltips when expanded', () => {
     const { container } = setup({ expanded: true })
-    expect((container.firstChild as HTMLElement).style.width).toBe('160px')
+    expect((container.firstChild as HTMLElement).style.width).toBe('184px')
     expect(screen.getByText('Requests')).toBeInTheDocument()
     expect(screen.getByText('Contracts')).toBeInTheDocument()
     expect(screen.getByText('Collapse')).toBeInTheDocument()

@@ -30,15 +30,15 @@ test.describe('App launch (smoke)', () => {
   test('activity rail shows Requests and Scenarios buttons, with History in the requests panel', async ({ page }) => {
     await page.goto('/')
     await page.getByPlaceholder('https://api.example.com/endpoint').waitFor({ timeout: 15_000 })
-    await expect(page.getByTitle('Requests')).toBeVisible()
-    await expect(page.getByTitle('Scenarios')).toBeVisible()
+    await expect(page.locator('button[aria-label="Requests"]')).toBeVisible()
+    await expect(page.locator('button[aria-label="Scenarios"]')).toBeVisible()
     await expect(page.getByRole('button', { name: 'History' })).toBeVisible()
   })
 
   test('settings panel opens from gear button', async ({ page }) => {
     await page.goto('/')
     await page.getByPlaceholder('https://api.example.com/endpoint').waitFor({ timeout: 15_000 })
-    await page.getByTitle('Settings', { exact: true }).click()
+    await page.locator('button[aria-label="Settings"]').click()
     await expect(page.getByText(/font size|theme|timeout/i).first()).toBeVisible({ timeout: 5_000 })
   })
 })

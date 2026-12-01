@@ -101,7 +101,7 @@ async function openContracts(page: Page, theme: 'dark' | 'light') {
     { coverage: COVERAGE, theme },
   )
   await gotoApp(page)
-  await page.getByTitle('Contracts', { exact: true }).click()
+  await page.locator('button[aria-label="Contracts"]').click()
   await page.getByRole('group', { name: 'Covered', exact: true }).waitFor({ timeout: 5_000 })
 }
 

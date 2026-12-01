@@ -96,7 +96,7 @@ export function RequestEditor({
           className={cn(inputCls, 'font-mono px-3 py-1')}
           // The URL is the most important field: it keeps a usable width and the timeout and redirect
           // options wrap to a second line when the window is narrow, instead of squeezing it.
-          wrapperClassName="min-w-[16rem]"
+          wrapperClassName="min-w-[min(16rem,100%)]"
           envVarNames={envVarNames}
         />
 

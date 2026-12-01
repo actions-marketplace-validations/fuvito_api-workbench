@@ -5,7 +5,7 @@ import type { Page } from '@playwright/test'
 // This local wrapper navigates to the app and then opens the Scenarios panel.
 async function gotoApp(page: Page) {
   await _gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
 }
 
 const SCENARIO = { title: 'User flow', path: '/ws/scenarios/user-flow.yaml', stepCount: 2 }

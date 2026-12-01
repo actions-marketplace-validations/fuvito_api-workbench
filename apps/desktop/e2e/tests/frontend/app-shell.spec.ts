@@ -11,8 +11,8 @@ test.describe('App shell', () => {
 
   test('activity rail shows Requests and Scenarios buttons, and History sits next to the requests list', async ({ page }) => {
     await gotoApp(page)
-    await expect(page.getByTitle('Requests')).toBeVisible()
-    await expect(page.getByTitle('Scenarios')).toBeVisible()
+    await expect(page.locator('button[aria-label="Requests"]')).toBeVisible()
+    await expect(page.locator('button[aria-label="Scenarios"]')).toBeVisible()
     await expect(page.getByTitle('History')).toHaveCount(0)
     await expect(page.getByRole('button', { name: 'History' })).toBeVisible()
   })
@@ -46,7 +46,27 @@ test.describe('App shell', () => {
 
   test('settings gear button is present in toolbar', async ({ page }) => {
     await gotoApp(page)
-    await expect(page.getByTitle('Settings', { exact: true })).toBeVisible()
+    await expect(page.locator('button[aria-label="Settings"]')).toBeVisible()
+  })
+
+  // Names are shown so people know where to go: a cut-off or wrapped name does not do that
+  test('every rail name fits on one line', async ({ page }) => {
+    await gotoApp(page)
+    const names = page.locator('button[aria-label] > span.text-xs')
+    await expect(names).toHaveCount(8)
+    const broken = await names.evaluateAll(spans => spans
+      .filter(s => s.scrollWidth > s.clientWidth && getComputedStyle(s).overflow === 'hidden'
+        || s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5)
+      .map(s => s.textContent))
+    expect(broken).toEqual([])
+  })
+
+  test('the request URL field is not clipped at the smallest window, 900 px', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 600 })
+    await gotoApp(page)
+    const url = await page.getByPlaceholder('https://api.example.com/endpoint').boundingBox()
+    const response = await page.getByText('Send a request to see the response.').boundingBox()
+    expect(url!.x + url!.width).toBeLessThan(response!.x - 12)
   })
 
   // The URL is the most important field of the request screen: at 1280 px it must stay usable, with

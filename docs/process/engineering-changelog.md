@@ -1503,3 +1503,13 @@ Reorganised only; no behaviour change intended. One commit per file.
 - Sandbox pinned (`db53aea`), the Action smoke test passed, every expectation file and 60 fuzzed specs were as expected on the first try, started after the server answered its health check.
 - All 59 Learn cards matched. Website pushed (`b2a6184`; the owner deploys). Course notes updated (`86e8d91`).
 - **Not checked:** the desktop app was not started, by Claude, from the release or from the source. The per-environment results rest on automated tests; the browser test and screenshots use test data.
+
+### 2026-11-30 — B-190 phase 1: the left bar
+
+- Proposal accepted: [first steps](../enhancements/2026-11-30-first-steps.md).
+- Built, not released: Check Conformance moved up beside Scenarios, above Contracts. The bar shows names unless the user collapsed it (`ui.railExpanded` is now off only when saved as `false`).
+- Behaviour change: someone who never pressed Expand or Collapse now sees the wider bar.
+- **Guards:** `ActivityRail.test.tsx`, `App.test.tsx`; the order and default tests failed before the change. Browser and screenshot tests use a test double. Not tried in the running app.
+- **Found in the screenshots and fixed:** at 160 pixels “Check Conformance” was cut off and “CLI Command Builder” wrapped, so the bar is 184 pixels. At the smallest window (900 pixels) the wider bar clipped the request URL field; its minimum width now gives way to the column. Two new browser tests in `app-shell.spec.ts` failed before these fixes. Browser tests now find the rail buttons by `aria-label`, because a bar with names has no tooltips.
+- **Still tight at 900 pixels:** the “Query Params” tab wraps onto two lines and “Auth” reaches the edge of the editor. Collapsing the bar avoids it.
+- **Not done:** the actions on the Workspace page (phase 2) and the new-user test (phase 3).

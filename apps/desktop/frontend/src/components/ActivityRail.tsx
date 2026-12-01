@@ -16,6 +16,8 @@ type NavItem = {
 const NAV_ITEMS: NavItem[] = [
   { tab: 'explorer',  icon: FolderOpen, label: 'Requests',  title: 'Requests',  activeColor: 'text-sky-400' },
   { tab: 'scenarios', icon: Play,       label: 'Scenarios', title: 'Scenarios', activeColor: 'text-violet-400' },
+  // beside Scenarios: the two purposes are equal, and Contracts shows what their runs covered
+  { tab: 'conformance', icon: ShieldCheck, label: 'Check Conformance', title: 'Check Conformance', activeColor: 'text-sky-400' },
   { tab: 'coverage',  icon: BarChart2,  label: 'Contracts', title: 'Contracts', activeColor: 'text-emerald-400' },
 ]
 
@@ -38,7 +40,7 @@ export function ActivityRail({
   return (
     <div
       className="shrink-0 flex flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden transition-[width] duration-150"
-      style={{ width: expanded ? 160 : 44 }}
+      style={{ width: expanded ? 184 : 44 }}
     >
       {/* Primary nav */}
       <nav role="navigation" aria-label="Activity" className="flex flex-col py-1 mt-1">
@@ -117,7 +119,6 @@ export function ActivityRail({
         )}
 
         {([
-          { icon: ShieldCheck, label: 'Check Conformance', title: 'Check Conformance', onClick: () => onTabClick('conformance'), active: activeTab === 'conformance' },
           { icon: Terminal, label: 'CLI Command Builder', title: 'CLI Command Builder', onClick: () => onTabClick('cli'), active: activeTab === 'cli' },
           { icon: Settings,   label: 'Settings', title: 'Settings', onClick: onShowSettings },
           { icon: HelpCircle, label: 'Help',     title: 'Help',     onClick: onShowHelp },
@@ -139,7 +140,7 @@ export function ActivityRail({
           >
             {active && <span className="absolute left-0 inset-y-1 w-[3px] rounded-r-full bg-current opacity-70" aria-hidden />}
             <Icon size={16} className="shrink-0" aria-hidden />
-            {expanded && <span className="text-xs font-medium">{label}</span>}
+            {expanded && <span className="text-xs font-medium truncate">{label}</span>}
           </button>
         ))}
 

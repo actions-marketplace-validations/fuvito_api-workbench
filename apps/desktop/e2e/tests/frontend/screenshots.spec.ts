@@ -207,7 +207,7 @@ test('@screenshot scenario — view mode with steps', async ({ page }) => {
     })();
   `)
   await gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
   await page.locator('aside').getByRole('button', { name: 'User flow' }).click()
   await page.getByText('Login').first().waitFor()
 
@@ -227,7 +227,7 @@ test('@screenshot scenario — run result PASSED', async ({ page }) => {
     })();
   `)
   await gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
   await page.locator('aside').getByRole('button', { name: 'User flow' }).click()
   await page.getByText('Login').first().waitFor()
   await page.getByRole('button', { name: 'Run', exact: true }).click()
@@ -248,7 +248,7 @@ test('@screenshot scenario — visual editor', async ({ page }) => {
     })();
   `)
   await gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
   await page.locator('aside').getByRole('button', { name: 'User flow' }).click()
   await page.getByText('Login').first().waitFor()
   await page.getByPlaceholder('Step label').first().waitFor()
@@ -261,7 +261,7 @@ test('@screenshot scenario — visual editor', async ({ page }) => {
 test('@screenshot settings panel', async ({ page }) => {
   await page.setViewportSize(VIEWPORT)
   await gotoApp(page)
-  await page.getByTitle('Settings', { exact: true }).click()
+  await page.locator('button[aria-label="Settings"]').click()
   // Wait for the settings panel to appear
   await page.getByText('Appearance').waitFor({ timeout: 3_000 })
 
