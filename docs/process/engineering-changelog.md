@@ -1473,3 +1473,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 ### 2026-11-30 — Prepared v0.20.2
 
 - A patch release: CS-RUN-040, CS-RUN-041 and CS-RUN-042.
+
+### 2026-11-30 — Released v0.20.2
+
+- Tag `v0.20.2` on `731e60c`, after CI, the vulnerability scan and the sandbox with `clrsig` from `main` passed on it. All release and post-release smoke jobs passed.
+- Checked: 13 files, the four checksums, the Homebrew and Scoop hashes; the released Windows CLI answers `ping`, an unreadable message and a call without arguments.
+- Sandbox pinned (`729ca18`), the Action smoke test passed, every expectation file and 60 fuzzed specs were as expected. `ok` first stopped on a dropped connection at its first reset, right after the container started; it then passed three times.
+- All 59 Learn cards matched. Website pushed (`715cfe0`; the owner deploys). Course notes updated (`8f54bf7`).
+- One browser test was flaky while preparing the release (B-189).
+- **Not checked:** the released desktop apps were not started, so the two app fixes were not tried on them.
