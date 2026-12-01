@@ -136,6 +136,9 @@ type CoverageIO struct {
 }
 
 type ScenarioResultIO struct {
+	// RunID is the run log entry of this run, 0 when it was not logged. The saved result of a
+	// scenario holds only its latest run, so a log row must match it before showing its steps.
+	RunID               int64                  `json:"runId,omitempty"`
 	Title               string                 `json:"title"`
 	Passed              bool                   `json:"passed"`
 	NothingChecked      bool                   `json:"nothingChecked,omitempty"`

@@ -153,7 +153,7 @@ func (s *Store) migrate() error {
 		}
 	}
 
-	// scenario_runs: one row per scenario execution from desktop or CLI.
+	// scenario_runs: one row per scenario execution in the desktop app.
 	if _, err := s.db.Exec(`
 		CREATE TABLE IF NOT EXISTS scenario_runs (
 			id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -206,8 +206,8 @@ type ScenarioRunRecord struct {
 	Steps         []ScenarioStepSummary
 }
 
-// RecordScenarioRun appends a scenario execution to the run log.
-func (s *Store) RecordScenarioRun(rec ScenarioRunRecord) error {
+// RecordScenarioRun appends a scenario execution to the run log and returns the new entry's ID.
+func (s *Store) RecordScenarioRun(rec ScenarioRunRecord) (int64, error) {
 	stepsJSON, err := json.Marshal(rec.Steps)
 	if err != nil {
 		stepsJSON = []byte("[]")
@@ -216,7 +216,7 @@ func (s *Store) RecordScenarioRun(rec ScenarioRunRecord) error {
 	if rec.Passed {
 		passed = 1
 	}
-	_, err = s.db.Exec(
+	res, err := s.db.Exec(
 		`INSERT INTO scenario_runs
 		 (executed_at, workspace_path, scenario_path, title, passed, duration_ms,
 		  step_total, step_passed, step_failed, step_skipped, steps_json)
@@ -227,7 +227,10 @@ func (s *Store) RecordScenarioRun(rec ScenarioRunRecord) error {
 		rec.StepTotal, rec.StepPassed, rec.StepFailed, rec.StepSkipped,
 		string(stepsJSON),
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
 }
 
 // RecentScenarioRuns returns up to limit scenario run records for workspacePath, most recent first.

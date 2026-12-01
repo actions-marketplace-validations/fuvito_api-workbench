@@ -57,6 +57,9 @@ var docOnly = map[string]bool{
 	"CS-RUN-038":   true, // MCP run_scenario sends writes only when allowed twice
 	"CS-RUN-039":   true, // MCP attaches files only from the folders the server was given
 	"CS-RUN-040":   true, // MCP ping, unreadable messages and missing arguments
+	"CS-RUN-041":   true, // the app runs only with the chosen environment
+	"CS-RUN-042":   true, // a run log row shows its own run
+	"CS-RUN-043":   true, // a later pass can hide an earlier failure
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,

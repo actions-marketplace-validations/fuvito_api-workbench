@@ -235,7 +235,7 @@ func TestScenarioRuns_RecordAndRecent(t *testing.T) {
 	defer store.Close()
 
 	for _, title := range []string{"first", "second"} {
-		err := store.RecordScenarioRun(history.ScenarioRunRecord{
+		_, err := store.RecordScenarioRun(history.ScenarioRunRecord{
 			WorkspacePath: "/ws/a", ScenarioPath: title + ".yaml", Title: title,
 			Passed: title == "first", DurationMs: 42,
 			StepTotal: 2, StepPassed: 1, StepFailed: 1,
@@ -245,7 +245,7 @@ func TestScenarioRuns_RecordAndRecent(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if err := store.RecordScenarioRun(history.ScenarioRunRecord{WorkspacePath: "/ws/b", Title: "other"}); err != nil {
+	if _, err := store.RecordScenarioRun(history.ScenarioRunRecord{WorkspacePath: "/ws/b", Title: "other"}); err != nil {
 		t.Fatal(err)
 	}
 

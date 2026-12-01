@@ -1460,3 +1460,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 - The error reply omits `id`. JSON-RPC 2.0 asks for `null`, but the schemas of `@modelcontextprotocol/core` 2.4.0 reject `null` and accept an omitted `id`.
 - **Guards:** `apps/cli/mcp_protocol_test.go`; the three fix tests failed before the change.
 - **Not done:** the `2026-07-28` protocol (needs a proposal; revisit when an app people use requires it). Claude Desktop, Cursor and other agents, macOS, Linux and the official conformance suite (it documents testing a server by URL) were not tried.
+
+### 2026-11-30 — B-188 phase 1: the chosen environment, and the Run Log's own steps (CS-RUN-041, CS-RUN-042)
+
+- Proposal accepted: [scenario run context](../enhancements/2026-11-30-scenario-run-context.md).
+- Fixed, not yet released: the app ran a scenario with the active environment when the chosen file could not be parsed. A test showed the request reaching the active environment's server and a PASSED result. Now nothing is sent. A missing file is refused the same way, and both appear as failed in an export.
+- Fixed, not yet released: every Run Log row showed the scenario's latest saved result. A saved result now carries its run log ID; other rows show their stored summary. Results saved by earlier versions carry no ID, so their rows show the summary.
+- Behaviour change: a run that passed with a broken environment file now stops.
+- **Guards:** `apps/desktop/wails/scenario_env_test.go`, `ScenarioRunLog.test.tsx`; both bug tests failed before the fix. Not tried by hand in the running app.
+- **Not done:** phases 2 and 3 (CS-RUN-043).

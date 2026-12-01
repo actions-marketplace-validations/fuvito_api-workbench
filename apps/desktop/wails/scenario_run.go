@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fuvito/api-workbench/packages/core/conformance"
+	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/fuvito/api-workbench/packages/core/history"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
 	"github.com/fuvito/api-workbench/packages/core/redact"
@@ -172,9 +173,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		}
 		if err != nil {
 			msg := fmt.Sprintf("nothing was sent, because responses could not be checked against the spec: specFile %q: %v. Fix the spec file in Setup, or remove it to run without the check", sc.SpecFile, err)
-			// Remembered as failed, so that an exported report holds this scenario and says why.
-			s.rememberRun(path, &scenario.Result{Scenario: sc, SetupError: msg})
-			return ScenarioResultIO{Title: sc.Title, Error: redact.Credentials(msg)}
+			return s.refuseRun(path, sc, msg)
 		}
 	}
 
@@ -187,13 +186,13 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 
 	env := s.workspace.ActiveEnvironment()
 	if envPath != "" {
-		envData, err := os.ReadFile(envPath)
+		// Never fall back to the active environment: the run could pass against another system than
+		// the one chosen.
+		loaded, err := loadChosenEnvironment(envPath)
 		if err != nil {
-			return ScenarioResultIO{Error: fmt.Sprintf("read env file: %v", err)}
+			return s.refuseRun(path, sc, fmt.Sprintf("nothing was sent, because the chosen environment %s cannot be used: %v. Fix the file, or choose another environment", envPath, err))
 		}
-		if loaded, err := serialization.ParseEnvironmentFile(envData, filepath.Base(envPath)); err == nil {
-			env = loaded
-		}
+		env = loaded
 	}
 
 	ctx, cancel := context.WithCancel(s.ctx)
@@ -327,10 +326,25 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 	// Record this run in the scenario run log (silently — a broken db never blocks results). A run
 	// that sent nothing is left out: the log knows only passed and failed.
 	if !out.NothingChecked {
-		s.recordScenarioRun(path, out)
+		out.RunID = s.recordScenarioRun(path, out)
 	}
 
 	return out
+}
+
+// refuseRun ends a run before anything is sent. It is remembered as failed, so that an exported
+// report holds this scenario and says why.
+func (s *ScenarioService) refuseRun(path string, sc *domain.Scenario, msg string) ScenarioResultIO {
+	s.rememberRun(path, &scenario.Result{Scenario: sc, SetupError: msg})
+	return ScenarioResultIO{Title: sc.Title, Error: redact.Credentials(msg)}
+}
+
+func loadChosenEnvironment(path string) (*domain.Environment, error) {
+	data, err := os.ReadFile(path)
+	if err != nil {
+		return nil, err
+	}
+	return serialization.ParseEnvironmentFile(data, filepath.Base(path))
 }
 
 // CancelFolderRun stops the RunFolder call in progress, if any.
@@ -353,15 +367,16 @@ func (s *ScenarioService) CancelScenario() {
 }
 
 // recordScenarioRun opens the history database and appends a run record.
-// Errors are silently discarded so a broken database never blocks scenario output.
-func (s *ScenarioService) recordScenarioRun(scenarioPath string, out ScenarioResultIO) {
+// It returns the entry's ID, or 0: errors are silently discarded so a broken database never blocks
+// scenario output.
+func (s *ScenarioService) recordScenarioRun(scenarioPath string, out ScenarioResultIO) int64 {
 	dbPath, err := history.DefaultPath()
 	if err != nil {
-		return
+		return 0
 	}
 	store, err := history.Open(dbPath)
 	if err != nil {
-		return
+		return 0
 	}
 	defer store.Close()
 
@@ -385,7 +400,7 @@ func (s *ScenarioService) recordScenarioRun(scenarioPath string, out ScenarioRes
 		}
 	}
 
-	_ = store.RecordScenarioRun(history.ScenarioRunRecord{
+	id, _ := store.RecordScenarioRun(history.ScenarioRunRecord{
 		WorkspacePath: s.workspace.workspacePath,
 		ScenarioPath:  scenarioPath,
 		Title:         out.Title,
@@ -397,6 +412,7 @@ func (s *ScenarioService) recordScenarioRun(scenarioPath string, out ScenarioRes
 		StepSkipped:   counts.skipped,
 		Steps:         steps,
 	})
+	return id
 }
 
 type result struct{ passed, failed, skipped int }

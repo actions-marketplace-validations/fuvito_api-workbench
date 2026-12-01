@@ -181,6 +181,8 @@ export interface AccumulatedCoverage {
 }
 
 export interface ScenarioResult {
+  // the run log entry of this run; absent when it was not logged
+  runId?: number
   // no step was sent, so the run proves nothing; passed is false
   nothingChecked?: boolean
   title: string

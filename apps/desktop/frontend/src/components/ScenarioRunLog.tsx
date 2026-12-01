@@ -178,7 +178,8 @@ function RunRow({ run, onSelectScenario }: { run: ScenarioRunEntry; onSelectScen
     }
   }
 
-  const steps = fullResult !== null && fullResult !== 'loading' ? fullResult.steps : null
+  // The saved result is the scenario's latest run only. Another row must not borrow its steps.
+  const steps = fullResult !== null && fullResult !== 'loading' && fullResult.runId === run.id ? fullResult.steps : null
 
   return (
     <div className="border-b border-[var(--color-border)] last:border-0">
@@ -233,8 +234,13 @@ function RunRow({ run, onSelectScenario }: { run: ScenarioRunEntry; onSelectScen
             steps.length > 0
               ? steps.map((step, i) => <FullStepRow key={i} step={step} index={i} />)
               : <p className="pl-4 py-2 text-[10px] text-[var(--color-muted-foreground)]">No step detail available.</p>
-          ) : fullResult === null && (
-            run.steps.map((step, i) => <SummaryStepRow key={i} step={step} index={i} />)
+          ) : fullResult !== 'loading' && (
+            <>
+              <p className="pl-4 pr-3 py-1 text-[10px] text-[var(--color-muted-foreground)]">
+                Summary only. Full request and response detail is not saved for this run.
+              </p>
+              {run.steps.map((step, i) => <SummaryStepRow key={i} step={step} index={i} />)}
+            </>
           )}
         </div>
       )}

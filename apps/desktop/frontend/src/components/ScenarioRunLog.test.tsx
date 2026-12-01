@@ -39,7 +39,7 @@ function step(over: Partial<StepResult> = {}): StepResult {
 }
 
 function result(steps: StepResult[]): ScenarioResult {
-  return { title: 'Login flow', passed: true, durationMs: 1, steps }
+  return { runId: 1, title: 'Login flow', passed: true, durationMs: 1, steps }
 }
 
 beforeEach(() => {
@@ -132,6 +132,18 @@ describe('ScenarioRunLog', () => {
       release(result([step({ label: 'Full step' })]))
       expect(await screen.findByText('Full step')).toBeInTheDocument()
       expect(b.loadScenarioResult).toHaveBeenCalledWith('/ws/scenarios/login-flow.yaml')
+    })
+
+    // B-188: the app keeps full detail for the latest run only, so an older row must not borrow it.
+    it("never shows another run's steps in an old row", async () => {
+      b.loadScenarioResult.mockResolvedValue({ ...result([step({ label: 'Newer run step' })]), runId: 2 } as ScenarioResult)
+      await expand([run({
+        id: 1, passed: false,
+        steps: [{ label: 'Old failed step', passed: false, skipped: false, statusCode: 500, error: 'boom' }],
+      })])
+      expect(await screen.findByText('Old failed step')).toBeInTheDocument()
+      expect(screen.queryByText('Newer run step')).not.toBeInTheDocument()
+      expect(screen.getByText(/^Summary only/)).toBeInTheDocument()
     })
 
     it('falls back to the summary rows when no cached result exists', async () => {

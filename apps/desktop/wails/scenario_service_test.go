@@ -362,7 +362,7 @@ func TestRunScenario_Errors(t *testing.T) {
 		t.Errorf("bad: %+v", r)
 	}
 	ok := writeFile(t, filepath.Join(dir, "ok.yaml"), pingScenario("http://127.0.0.1:1", ""))
-	if r := ss.RunScenario(ok, filepath.Join(dir, "noenv.yaml"), 0); !strings.Contains(r.Error, "read env file") {
+	if r := ss.RunScenario(ok, filepath.Join(dir, "noenv.yaml"), 0); !strings.Contains(r.Error, "chosen environment") {
 		t.Errorf("env: %+v", r)
 	}
 	if r := ss.RunScenario(ok, "", 0); r.Passed || r.Steps[0].Error == "" {
