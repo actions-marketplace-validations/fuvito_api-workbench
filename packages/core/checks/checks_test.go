@@ -56,6 +56,7 @@ var docOnly = map[string]bool{
 	"CS-RUN-037":   true, // a setup extraction is never read as a reference
 	"CS-RUN-038":   true, // MCP run_scenario sends writes only when allowed twice
 	"CS-RUN-039":   true, // MCP attaches files only from the folders the server was given
+	"CS-RUN-040":   true, // MCP ping, unreadable messages and missing arguments
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,

@@ -74,6 +74,18 @@ This limits attached files only. A file **inside** those folders can still be se
 
 Where that file is depends on the agent: see its documentation. Use the full path of `clrsig` if the agent does not find it. Relative file names the agent passes are read from the folder `mcp` was started in, so full paths are safest.
 
+## Which apps can connect
+
+`clrsig mcp` uses the **older MCP connection method** (`initialize`, protocol version `2024-11-05`) over stdio. An app that supports both that method and the newer `2026-07-28` one can fall back to it. **An app that only speaks `2026-07-28` cannot connect.**
+
+| Tried on 2026-11-30, Windows, with v0.20.1 | Result |
+|---|---|
+| Claude Code 2.1.333 | Connected; `diff` and `coverage` worked, and a scenario with a `DELETE` was refused |
+| Official MCP Inspector 2.17.0, `--protocol-era legacy` (its command line’s default) and `auto` | Connected. In legacy mode all four tools were called |
+| The same with `--protocol-era modern` | Did **not** connect: `Version negotiation failed` |
+
+Other apps, and macOS and Linux, were not tried. Releases up to 0.20.1 answer `ping` with an error, which an app that uses it to check the connection may read as a failed server.
+
 ## The tools
 
 | Tool | What it does | Arguments (**required**) |

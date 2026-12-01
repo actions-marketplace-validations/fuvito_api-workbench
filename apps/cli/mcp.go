@@ -171,7 +171,8 @@ func (s *mcpServer) serve() error {
 		}
 		var req rpcRequest
 		if err := json.Unmarshal(line, &req); err != nil {
-			continue // skip malformed messages
+			_ = s.enc.Encode(unreadable(line))
+			continue
 		}
 		// Notifications (no id) expect no response.
 		if req.ID == nil {
@@ -180,6 +181,16 @@ func (s *mcpServer) serve() error {
 		_ = s.enc.Encode(s.dispatch(req))
 	}
 	return s.scanner.Err()
+}
+
+// unreadable answers a message that cannot be understood. It carries no id: the id could not be
+// read, and the official MCP library rejects "id": null.
+func unreadable(line []byte) rpcResponse {
+	failure := &rpcError{Code: -32700, Message: "parse error: the message is not valid JSON"}
+	if json.Valid(line) {
+		failure = &rpcError{Code: -32600, Message: "invalid request: the message is not a JSON-RPC request object"}
+	}
+	return rpcResponse{JSONRPC: "2.0", Error: failure}
 }
 
 func (s *mcpServer) dispatch(req rpcRequest) rpcResponse {
@@ -194,6 +205,9 @@ func (s *mcpServer) dispatch(req rpcRequest) rpcResponse {
 				"serverInfo":      map[string]interface{}{"name": "clrsig", "version": version},
 			},
 		}
+
+	case "ping":
+		return rpcResponse{JSONRPC: "2.0", ID: req.ID, Result: map[string]interface{}{}}
 
 	case "tools/list":
 		return rpcResponse{
@@ -222,6 +236,11 @@ func (s *mcpServer) toolCall(req rpcRequest) rpcResponse {
 	if err := json.Unmarshal(req.Params, &params); err != nil {
 		return rpcResponse{JSONRPC: "2.0", ID: req.ID,
 			Error: &rpcError{Code: -32602, Message: "invalid params"}}
+	}
+
+	// a client may leave arguments out: the tool then says which one it needs
+	if len(params.Arguments) == 0 || string(params.Arguments) == "null" {
+		params.Arguments = json.RawMessage("{}")
 	}
 
 	var text string

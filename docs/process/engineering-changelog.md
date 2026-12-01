@@ -1452,3 +1452,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - The website moved to v0.20.1 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output. The course was updated.
 - The affected range (0.4.0 to 0.20.0) comes from the tags that first carried each feature; only 0.20.0 was run.
 - Not done: no real AI agent was tried; the desktop apps of the release were not started.
+
+### 2026-11-30 — MCP compatibility check and three protocol fixes (CS-RUN-040)
+
+- Checked the released v0.20.1 on Windows: Claude Code 2.1.333 and the official Inspector 2.17.0 (legacy and auto) connect through the `initialize` fallback; the Inspector’s modern-only mode does not.
+- Fixed, not yet released: `ping` is answered; an unreadable message gets `-32700` or `-32600`; a tool call without arguments names the missing one.
+- The error reply omits `id`. JSON-RPC 2.0 asks for `null`, but the schemas of `@modelcontextprotocol/core` 2.4.0 reject `null` and accept an omitted `id`.
+- **Guards:** `apps/cli/mcp_protocol_test.go`; the three fix tests failed before the change.
+- **Not done:** the `2026-07-28` protocol (needs a proposal; revisit when an app people use requires it). Claude Desktop, Cursor and other agents, macOS, Linux and the official conformance suite (it documents testing a server by URL) were not tried.

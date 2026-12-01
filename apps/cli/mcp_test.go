@@ -64,8 +64,11 @@ func TestMCP_Protocol(t *testing.T) {
 		`{"jsonrpc":"2.0","id":4,"method":"tools/call","params":"oops"}`,
 		callTool("nope", map[string]any{}),
 	)
-	if len(replies) != 5 {
-		t.Fatalf("notifications and malformed lines must not get replies; got %d replies", len(replies))
+	if len(replies) != 6 {
+		t.Fatalf("notifications and blank lines must not get replies, a malformed line must; got %d replies", len(replies))
+	}
+	if code := replies[1]["error"].(map[string]any)["code"].(float64); code != -32700 {
+		t.Errorf("malformed line code %v", code)
 	}
 
 	info := replies[0]["result"].(map[string]any)["serverInfo"].(map[string]any)
@@ -73,7 +76,7 @@ func TestMCP_Protocol(t *testing.T) {
 		t.Errorf("serverInfo: %v", info)
 	}
 
-	tools := replies[1]["result"].(map[string]any)["tools"].([]any)
+	tools := replies[2]["result"].(map[string]any)["tools"].([]any)
 	var names []string
 	for _, tl := range tools {
 		names = append(names, tl.(map[string]any)["name"].(string))
@@ -82,13 +85,13 @@ func TestMCP_Protocol(t *testing.T) {
 		t.Errorf("tools: %v", names)
 	}
 
-	if code := replies[2]["error"].(map[string]any)["code"].(float64); code != -32601 {
+	if code := replies[3]["error"].(map[string]any)["code"].(float64); code != -32601 {
 		t.Errorf("unknown method code %v", code)
 	}
-	if code := replies[3]["error"].(map[string]any)["code"].(float64); code != -32602 {
+	if code := replies[4]["error"].(map[string]any)["code"].(float64); code != -32602 {
 		t.Errorf("invalid params code %v", code)
 	}
-	if msg := replies[4]["error"].(map[string]any)["message"].(string); !strings.Contains(msg, "unknown tool") {
+	if msg := replies[5]["error"].(map[string]any)["message"].(string); !strings.Contains(msg, "unknown tool") {
 		t.Errorf("unknown tool message %q", msg)
 	}
 }
