@@ -1442,3 +1442,13 @@ Reorganised only; no behaviour change intended. One commit per file.
 ### 2026-11-30 — Prepared 0.20.1
 
 - A security patch for CS-RUN-039. The owner confirmed the stricter folder rule.
+
+### 2026-11-30 — Released 0.20.1
+
+- Security patch for CS-RUN-039. Tag `v0.20.1` on `5c48feb`, with CI (the new tests on Linux too), the vulnerability scan and the sandbox against `main` green on that commit.
+- All release and post-release smoke jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published checksums.
+- The released Windows CLI over MCP stdio: the file attack that succeeded on 0.20.0 sent nothing; the write rule behaves as before.
+- The sandbox pins v0.20.1: all expectation files and 60 fuzzed specs passed with the released binary; its Action smoke test passed.
+- The website moved to v0.20.1 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output. The course was updated.
+- The affected range (0.4.0 to 0.20.0) comes from the tags that first carried each feature; only 0.20.0 was run.
+- Not done: no real AI agent was tried; the desktop apps of the release were not started.
