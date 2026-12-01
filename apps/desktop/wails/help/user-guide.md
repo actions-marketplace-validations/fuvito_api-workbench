@@ -74,6 +74,20 @@ Only what is sent counts as a use of a placeholder (URL, headers, query, body, a
 
 When you close or switch workspaces and have unsaved tabs, the confirmation also tells you what will be remembered (for example *The environment "Staging" will be remembered for this workspace.*).
 
+### Dev Servers
+
+**Help → Dev Servers** starts a sample API on your computer and opens a temporary workspace for it.
+
+**Demo Server** is a well-behaved sample API; its temporary workspace includes its spec as `specs/openapi.yaml` (which its scenarios use too, so scenario runs and conformance runs share one Contracts card) and an environment that supplies every value the spec needs, so **Check Conformance** can choose that spec and run (reads only, all of which pass).
+
+**Conformance Server** is a deliberately imperfect one for trying Spec Conformance: its spec (**Help → Dev Servers → Conformance Server API Spec**) is correct, but six operations break it, one for each kind of problem the check finds: `GET /products/{id}` returns `price` as a string, `GET /categories` omits the required `name`, `GET /orders` returns `id` as a string, `GET /widgets` is served as `text/plain` although the spec says JSON, `GET /inventory` never sends the required `X-Total-Count` header, and `GET /status` answers `503`, which the spec does not declare. Download `/openapi.yaml` and `/environment.yaml` from the server's address (shown in the status bar) and run `clrsig conform openapi.yaml --env environment.yaml --base-url http://localhost:PORT`: exactly those six fail. The environment sets `id` and `name`, which the generated requests use as placeholders. For the desktop, choose **Help → Dev Servers → Start Conformance Server**: like the Demo Server, it starts the server and opens a temporary workspace with the spec and a `local` environment, with a sample scenario and requests, so **Check Conformance** and the Scenarios panel work at once (stopping the server removes that workspace and reopens your previous one; stop the Demo Server first, since only one temporary workspace can be open).
+
+Both temporary workspaces hold a `clrsig.yaml` (spec, environment, the server's port, read-only), so in that folder `clrsig conform` and `clrsig run` need no arguments; the Demo Server's `run` covers its full-coverage scenarios, which pass. If a server's usual port is taken, **Settings → Dev servers** lets you set a fixed port for each (0 picks a free one automatically); a fixed port that is already in use stops the server and says so.
+
+To see the app wait, open **6-misc** in the Demo Server’s workspace: **Slow Request** is answered after 2 seconds, and **Timeout Request** gives up after 3 seconds of a 5 second wait, so it fails on purpose.
+
+**Contract Validation Server:** a shop API with **no spec**, for trying Contract Validation. Its temporary workspace has scenarios for an API you **use** and one you **serve**, and two environments: `before`, selected when it opens, where everything passes, and `after`, a later release. Switch the environment and run again: a renamed field, a number sent as text, a changed status value and status code, a renamed token (the step that needs it is not sent) and a changed error body are caught. A new field is harmless and passes. A changed currency also passes, because nothing asserts it: add the assertion the last scenario describes to catch it. Reports say **Spec: none used**. Only one dev server workspace can be open at a time.
+
 ---
 
 ## 2. Working with requests
@@ -581,6 +595,8 @@ Click the **Contracts** icon (bar chart) in the Activity Rail to open the sideba
 
 Click a spec card to view its full detail in the main area.
 
+Contracts shows how much of an OpenAPI spec your runs cover, so a scenario without a `specFile` does not appear here. This is not a problem: Contract Validation needs no spec. See those results on the scenario itself and under **Last results** on the [Workspace page](#the-workspace-page).
+
 A spec file is one card however its path was written, named by its path from the workspace root. A spec given as a web address has a card of its own, apart from a file of the same name, and each card says which it is.
 
 ### The Contracts tab (main area)
@@ -634,6 +650,20 @@ The command line produces the same reports, and its `coverage list` and `coverag
 ### Auto-refresh
 
 The tab refreshes automatically whenever you switch to it and after any scenario run completes (individual or run-all).
+
+### The Check Conformance page
+
+Open it from **Check Conformance** (shield icon) in the Activity Rail. Spec Conformance without a terminal: choose a spec, a base URL (it starts as the spec's first server) and an environment, then **Run conformance check**. Every operation is called once and its response is checked against the spec. The Summary panel on the right holds **Export report** and the four totals (Covered, Not covered, Passing, Failing). An operation whose request still has a `{{placeholder}}` with no value is not sent: it shows as **NOT SENT**, is counted under Not covered, never as Passing, the headline says "N could not be checked", and a **Missing values** box lists every name once with a button that adds them to *Variable overrides*.
+
+The report lists the operations that break the spec first, each with what the spec expected, what the server sent, why that fails and a suggested fix (the validator's own message is under *Technical detail*), then the passing operations, then those that were not run.
+
+By default only read requests (GET, HEAD) are sent; tick **Also send write requests** to include POST, PUT, PATCH and DELETE, and the page tells you how many writes that is first. The spec and the environment must be files inside the open workspace (the page lists only those; to use another spec, copy it into the workspace, for example into `specs/`). A base URL that is not on your computer needs an explicit confirmation. While it runs, a progress bar shows how many operations are done and which one is current.
+
+Under **Options** you can limit the run to tags or path prefixes, set the request timeout, override environment variables for this run (one `name=value` per line, never saved, not part of Get CLI command), add negative probes (malformed or unauthorized requests the server should refuse; the page lists any it accepted), stop after the first failure, and add the run to Contracts coverage (only offered when no tag or path filter is set, so a partial run cannot skew the totals).
+
+**Export report** saves the latest result as HTML, JUnit XML, JSON or Markdown, made by the same code as `clrsig conform`. **Get CLI command** opens the CLI Command Builder with this page's choices already filled in (spec, base URL, environment, filters, probes, timeout, and `--read-only` unless you ticked writes), so the command it shows does what the page just did.
+
+**Baseline** (Options): choose a baseline file in the workspace and the violations recorded in it are accepted, only new ones fail the run, and the result shows how many are known, new and fixed against it; after a run, **Record as baseline** saves its violations (version 2, replacing a file only after you confirm; not available while tags or path prefixes limit the run, as with `--write-baseline`). A baseline from clrsig 0.8.9 or earlier still works and is flagged as old.
 
 ---
 
@@ -1206,18 +1236,15 @@ See [Section 8](#8-scenarios-and-contract-validation) for the full scenario form
 
 ## 14. Creating files with AI assistance
 
-The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help** menu) has four tabs:
+The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help** menu) has five tabs:
 
 | Tab | What it is |
 |---|---|
 | **User Guide** | This guide. |
 | **Format Spec** | The complete file format specification, including the bundle format. **Copy Format Spec** and **Download** put it on your clipboard or save it as a Markdown file. |
-| **Check Conformance** (Activity Rail, shield icon) | Spec Conformance without a terminal: choose a spec, a base URL (it starts as the spec's first server) and an environment, then **Run conformance check**. Every operation is called once and its response is checked against the spec. The Summary panel on the right holds **Export report** and the four totals (Covered, Not covered, Passing, Failing). An operation whose request still has a `{{placeholder}}` with no value is not sent: it shows as **NOT SENT**, is counted under Not covered, never as Passing, the headline says "N could not be checked", and a **Missing values** box lists every name once with a button that adds them to *Variable overrides*. The report lists the operations that break the spec first, each with what the spec expected, what the server sent, why that fails and a suggested fix (the validator's own message is under *Technical detail*), then the passing operations, then those that were not run. By default only read requests (GET, HEAD) are sent; tick **Also send write requests** to include POST, PUT, PATCH and DELETE, and the page tells you how many writes that is first. The spec and the environment must be files inside the open workspace (the page lists only those; to use another spec, copy it into the workspace, for example into `specs/`). A base URL that is not on your computer needs an explicit confirmation. While it runs, a progress bar shows how many operations are done and which one is current. Under **Options** you can limit the run to tags or path prefixes, set the request timeout, override environment variables for this run (one `name=value` per line, never saved, not part of Get CLI command), add negative probes (malformed or unauthorized requests the server should refuse; the page lists any it accepted), stop after the first failure, and add the run to Contracts coverage (only offered when no tag or path filter is set, so a partial run cannot skew the totals). **Export report** saves the latest result as HTML, JUnit XML, JSON or Markdown, made by the same code as `clrsig conform`. **Get CLI command** opens the CLI Command Builder with this page's choices already filled in (spec, base URL, environment, filters, probes, timeout, and `--read-only` unless you ticked writes), so the command it shows does what the page just did. **Baseline** (Options): choose a baseline file in the workspace and the violations recorded in it are accepted, only new ones fail the run, and the result shows how many are known, new and fixed against it; after a run, **Record as baseline** saves its violations (version 2, replacing a file only after you confirm; not available while tags or path prefixes limit the run, as with `--write-baseline`). A baseline from clrsig 0.8.9 or earlier still works and is flagged as old. |
-| **Troubleshooting examples** | In the Demo Server’s workspace, `scenarios/5-troubleshooting/` and `requests/9-troubleshooting/` fail on purpose to show each explanation of a failed request. For a timeout on the request screen, use `6-misc/Timeout Request`. |
-| **Dev Servers** (Help menu) | **Demo Server** is a well-behaved sample API; its temporary workspace includes its spec as `specs/openapi.yaml` (which its scenarios use too, so scenario runs and conformance runs share one Contracts card) and an environment that supplies every value the spec needs, so **Check Conformance** can choose that spec and run (reads only, all of which pass). **Conformance Server** is a deliberately imperfect one for trying Spec Conformance: its spec (`View API Spec`) is correct, but six operations break it, one for each kind of problem the check finds: `GET /products/{id}` returns `price` as a string, `GET /categories` omits the required `name`, `GET /orders` returns `id` as a string, `GET /widgets` is served as `text/plain` although the spec says JSON, `GET /inventory` never sends the required `X-Total-Count` header, and `GET /status` answers `503`, which the spec does not declare. Download `/openapi.yaml` and `/environment.yaml` from the server's address (shown in the status bar) and run `clrsig conform openapi.yaml --env environment.yaml --base-url http://localhost:PORT`: exactly those six fail. The environment sets `id` and `name`, which the generated requests use as placeholders. For the desktop, choose **Help → Dev Servers → Start Conformance Server**: like the Demo Server, it starts the server and opens a temporary workspace with the spec and a `local` environment, with a sample scenario and requests, so **Check Conformance** and the Scenarios panel work at once (stopping the server removes that workspace and reopens your previous one; stop the Demo Server first, since only one temporary workspace can be open). Both temporary workspaces hold a `clrsig.yaml` (spec, environment, the server's port, read-only), so in that folder `clrsig conform` and `clrsig run` need no arguments; the Demo Server's `run` covers its full-coverage scenarios, which pass. If a server's usual port is taken, **Settings → Dev servers** lets you set a fixed port for each (0 picks a free one automatically); a fixed port that is already in use stops the server and says so. To see the app wait, open **6-misc** in the Demo Server’s workspace: **Slow Request** is answered after 2 seconds, and **Timeout Request** gives up after 3 seconds of a 5 second wait, so it fails on purpose. |
-| **Contract Validation Server** (Help menu → Dev Servers) | A shop API with **no spec**, for trying Contract Validation. Its temporary workspace has scenarios for an API you **use** and one you **serve**, and two environments: `before`, selected when it opens, where everything passes, and `after`, a later release. Switch the environment and run again: a renamed field, a number sent as text, a changed status value and status code, a renamed token (the step that needs it is not sent) and a changed error body are caught. A new field is harmless and passes. A changed currency also passes, because nothing asserts it: add the assertion the last scenario describes to catch it. Reports say **Spec: none used**. Only one dev server workspace can be open at a time. |
 | **Example Scenario** | A complete, runnable scenario that uses every feature of the format, with its environment and a reusable request. It runs against the built-in Demo Server. **Copy scenario** and **Download** give you just the scenario YAML. |
 | **AI Prompt** | Instructions for an AI assistant that turns an OpenAPI or Swagger document into a ready-to-import bundle. **Copy AI Prompt** and **Download** give you the complete prompt (instructions + format spec + example scenario). |
+| **What We Check** | Every failure, warning and "not checked" outcome Clear Signal reports, and the failures it cannot catch. Search the table by ID or by any word, or read it as a document. **Copy** and **Download** give you the list. |
 
 ### Generating tests from an OpenAPI document
 
@@ -1270,6 +1297,8 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 ---
 
 ## 16. Troubleshooting
+
+**Examples to try:** in the Demo Server’s workspace, `scenarios/5-troubleshooting/` and `requests/9-troubleshooting/` fail on purpose to show each explanation of a failed request. For a timeout on the request screen, use `6-misc/Timeout Request`.
 
 ### Upgrading to 0.21.0
 

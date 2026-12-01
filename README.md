@@ -49,7 +49,7 @@ One command. No test files to write. The spec is the source of truth.
 
 **Check Conformance, without a terminal** — pick an OpenAPI spec in the desktop app, press run, and see which operations match it and which do not. Read requests only by default. [See below.](#check-conformance-from-the-desktop)
 
-**Know the state of your workspace** — the Workspace page opens with every workspace and says which environment is active and why, which specs your scenarios use and how well they are covered, the last results, and a short *Needs attention* list (an unset `${NAME}`, a missing spec or request file, a placeholder the environment does not define), each with how to fix it. [See below.](#the-workspace-page)
+**Know where to start, and how things stand** — the Workspace page opens with every workspace. It starts with **What do you want to do?** and says which environment is active and why, which specs your scenarios use and how well they are covered, the last results, and a short *Needs attention* list (an unset `${NAME}`, a missing spec or request file, a placeholder the environment does not define), each with how to fix it. [See below.](#the-workspace-page)
 
 **Nothing left to guess** — [what we check, and what we do not](apps/desktop/wails/help/what-we-check.md): every failure Clear Signal reports, with an ID, an example and the test that proves it, and the failures it cannot catch yet.
 
@@ -144,10 +144,11 @@ Spec Conformance does not need a terminal. The **Check Conformance** page (the s
 
 ## The Workspace page
 
-When you open a workspace, the **Workspace** page (the first icon in the left rail) tells you what state it is in, so you do not have to find out by running something and watching it fail.
+When you open a workspace, the **Workspace** page (the first item in the left bar) shows what you can do and what state the workspace is in, so you do not have to find out by running something and watching it fail.
 
 ![The Workspace page: what needs attention, the specs in use and the active environment](docs/images/17-workspace-page.png)
 
+- **What do you want to do?** offers the two purposes as equal cards: **Contract Validation** (no spec needed) opens your scenarios, or helps you create the first one, and **Spec Conformance** opens the Check Conformance page. Below them you can send a single request, and an empty workspace also offers an import. These buttons only open things: nothing is run, sent or imported until you do it there.
 - **Needs attention** lists things that would make a run fail or mislead, each as *what, where, why, how to fix*, with a button that goes there: an environment value that refers to a process variable (`${NAME}`) that is not set, a placeholder a scenario uses but the selected environment does not define, a scenario that does not parse, a missing request or spec file. It informs; it never blocks a run.
 - **Environment** shows which one is active and where that choice came from (remembered for this workspace, chosen this session, or none). Secret values are never shown, only whether they are set.
 - **Specs** shows the spec files your scenarios name, whether each exists, and the four Contracts totals recorded for it. **Last results** shows the most recent scenario run.
