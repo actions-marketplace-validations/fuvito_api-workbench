@@ -1,6 +1,6 @@
 # Linux packages: install the desktop app like an app
 
-**Status:** Proposed (2026-12-02)
+**Status:** In progress (accepted 2026-12-02; phase 1 done; phase 2 built and tested in containers, not yet released; the first release with packages is to be a pre-release tag)
 
 ## Summary
 
@@ -107,3 +107,4 @@ README (download table and Linux note), the user guide's installation section, `
 | Date | Decision | Who |
 |---|---|---|
 | 2026-12-02 | Asked for a better way than a bare executable on Linux; runs Ubuntu; proposal requested | Owner |
+| 2026-12-02 | "Go with Linux" (the owner, on Ubuntu, after testing 0.23.0 on Windows): read as accepting the recommendations of all seven decisions; phase 2 built. Tested in clean containers with the released v0.23.0 binaries: Ubuntu 22.04 and 24.04 install the `.deb` with its dependencies, `clrsig` reports v0.23.0, the app stays running 12 seconds under a virtual display, and removal leaves no file; **Ubuntu 20.04 refuses the install** (`libwebkit2gtk-4.1-0` is not available there), so the minimum is Ubuntu 22.04 (decision 5). Not yet tried on a real Ubuntu desktop (launcher entry and icon) | Owner, Claude |

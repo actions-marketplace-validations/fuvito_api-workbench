@@ -237,6 +237,19 @@ jobs:
           test "${{ steps.failing.outputs.result }}" = "2"
           test -s reports/conform.xml
 
+  linux-packages:
+    name: Linux packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install the desktop file checker
+        run: sudo apt-get update && sudo apt-get install -y desktop-file-utils
+
+      # Stand-in programs: the packaging is checked on every push without a Wails build.
+      - name: Build the packages and check them
+        run: sh scripts/test-package-linux.sh
+
   quickstart:
     name: "60s quickstart (CI)"
     runs-on: ubuntu-latest

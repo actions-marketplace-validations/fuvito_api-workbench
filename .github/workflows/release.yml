@@ -194,6 +194,34 @@ jobs:
           name: clrsig-cli-${{ matrix.goos }}-${{ matrix.goarch }}
           path: apps/cli/clrsig-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}
 
+  package-linux:
+    name: Packages — Linux (.deb, .tar.gz)
+    runs-on: ubuntu-latest
+    needs: [release-linux, cli-binaries]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the Linux desktop app
+        uses: actions/download-artifact@v7
+        with:
+          name: clrsig-linux-amd64
+          path: in/desktop
+
+      - name: Download the Linux CLI
+        uses: actions/download-artifact@v7
+        with:
+          name: clrsig-cli-linux-amd64
+          path: in/cli
+
+      - name: Build the packages
+        run: sh scripts/package-linux.sh in/desktop/clrsig in/cli/clrsig-linux-amd64 "${{ github.ref_name }}" out
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-linux-packages
+          path: out/*
+
   docker:
     name: Docker — CLI image
     runs-on: ubuntu-latest
@@ -224,7 +252,7 @@ jobs:
   publish:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
-    needs: [release-windows, release-macos, release-linux, cli-binaries, docker]
+    needs: [release-windows, release-macos, release-linux, cli-binaries, package-linux, docker]
     steps:
       - uses: actions/checkout@v7
 
@@ -240,6 +268,9 @@ jobs:
           sha256sum dist/clrsig-cli-darwin-amd64/clrsig-darwin-amd64      | awk '{print $1}' > dist/clrsig-cli-darwin-amd64/clrsig-darwin-amd64.sha256
           sha256sum dist/clrsig-cli-linux-amd64/clrsig-linux-amd64        | awk '{print $1}' > dist/clrsig-cli-linux-amd64/clrsig-linux-amd64.sha256
           sha256sum dist/clrsig-cli-windows-amd64/clrsig-windows-amd64.exe | awk '{print $1}' > dist/clrsig-cli-windows-amd64/clrsig-windows-amd64.exe.sha256
+          for f in dist/clrsig-linux-packages/*.deb dist/clrsig-linux-packages/*.tar.gz; do
+            sha256sum "$f" | awk '{print $1}' > "$f.sha256"
+          done
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -254,6 +285,8 @@ jobs:
             dist/clrsig-darwin-arm64/clrsig-darwin-arm64.zip
             dist/clrsig-darwin-amd64/clrsig-darwin-amd64.zip
             dist/clrsig-linux-amd64/clrsig
+            dist/clrsig-linux-packages/*.deb
+            dist/clrsig-linux-packages/*.tar.gz
             dist/clrsig-cli-windows-amd64/clrsig-windows-amd64.exe
             dist/clrsig-cli-darwin-arm64/clrsig-darwin-arm64
             dist/clrsig-cli-darwin-amd64/clrsig-darwin-amd64
@@ -262,6 +295,8 @@ jobs:
             dist/clrsig-cli-darwin-amd64/clrsig-darwin-amd64.sha256
             dist/clrsig-cli-linux-amd64/clrsig-linux-amd64.sha256
             dist/clrsig-cli-windows-amd64/clrsig-windows-amd64.exe.sha256
+            dist/clrsig-linux-packages/*.deb.sha256
+            dist/clrsig-linux-packages/*.tar.gz.sha256
 
   update-tap:
     name: Update Homebrew formula and Scoop manifest

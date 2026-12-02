@@ -109,10 +109,11 @@ This triggers `release.yml`, which runs these jobs in order:
 2. `release-macos` — builds desktop app for macOS (arm64 + amd64)
 3. `release-linux` — builds desktop app for Linux
 4. `cli-binaries` — cross-compiles CLI for all platforms
-5. `docker` — builds and pushes to GHCR
-6. `publish` — downloads all artifacts, generates SHA256 sidecars, creates GitHub Release
-7. `update-tap` — runs `scripts/update-tap.py`, auto-commits updated `Formula/clrsig.rb` and `bucket/clrsig.json`
-8. `smoke` (`.github/workflows/smoke.yml`) — after publishing, checks as a user would: the Docker image reports the version and validates a mounted spec (no registry login); the Action from the tag installs and runs that release on Linux, macOS and Windows; `brew tap` + `brew install fuvito/api-workbench/clrsig` gives that version on macOS. **It cannot stop a release** (it is already out): a red `smoke` job means fix forward. To run it again for the newest release: Actions → *Post-release smoke* → Run workflow, with the tag. Not covered by it: the remote reference `uses: fuvito/api-workbench@<tag>` (`uses:` takes no variable), the Scoop install, and the desktop apps.
+5. `package-linux` — builds `clear-signal_<version>_amd64.deb` and `clear-signal-linux-amd64.tar.gz` from the Linux desktop app and the Linux CLI with `scripts/package-linux.sh` (a tag with `-` gives the `.deb` the version `x.y.z~rc.n`)
+6. `docker` — builds and pushes to GHCR
+7. `publish` — downloads all artifacts, generates SHA256 sidecars, creates GitHub Release
+8. `update-tap` — runs `scripts/update-tap.py`, auto-commits updated `Formula/clrsig.rb` and `bucket/clrsig.json`
+9. `smoke` (`.github/workflows/smoke.yml`) — after publishing, checks as a user would: the Docker image reports the version and validates a mounted spec (no registry login); the Action from the tag installs and runs that release on Linux, macOS and Windows; in clean Ubuntu 22.04 and 24.04 containers the published `.deb` (checked against its `.sha256`) installs with its dependencies, `clrsig --version` is the release, the app stays up for 10 seconds under a virtual display and removing the package leaves no file, and the `.tar.gz` installs for one user and uninstalls cleanly; `brew tap` + `brew install fuvito/api-workbench/clrsig` gives that version on macOS. **It cannot stop a release** (it is already out): a red `smoke` job means fix forward. To run it again for the newest release: Actions → *Post-release smoke* → Run workflow, with the tag. Not covered by it: the remote reference `uses: fuvito/api-workbench@<tag>` (`uses:` takes no variable), the Scoop install, and the desktop apps.
 
 Watch the run at `github.com/fuvito/api-workbench/actions` (or `gh run watch <id>`). The release job installs the pinned Wails CLI (`wails@v2.17.1`, matching `go.mod`); raise the pin together with the app, never to `@latest`.
 
@@ -128,7 +129,7 @@ Go to `github.com/fuvito/api-workbench/releases` and confirm:
 
 - [ ] Release exists and is not marked as draft
 - [ ] Pre-release flag is correct (should be set for tags containing `-`, e.g. `v0.2.0-beta.1`)
-- [ ] All 13 expected files are attached:
+- [ ] All 17 expected files are attached (13 below, plus the Linux packages from `package-linux`: `clear-signal_<version>_amd64.deb`, `clear-signal-linux-amd64.tar.gz` and their two `.sha256` files):
   - `clrsig-windows-amd64-setup.exe` (desktop installer, Windows)
   - `clrsig.exe` (desktop portable, Windows)
   - `clrsig-darwin-arm64.zip` (desktop, macOS Apple Silicon)
