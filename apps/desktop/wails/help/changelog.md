@@ -3,6 +3,16 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.22.0 — 2026-12-01
+
+- New, in the app: a Tips window opens when the app starts, with ten short highlights: what Contract Validation and Spec Conformance are, and things the app and clrsig can do, with commands to copy and parts of screenshots. The first time, the two purposes come first; after that the order is random. Tick "Don't show tips when the app starts" to stop it; Help → Tips… opens it at any time
+- New, in the app: the Workspace page starts with "What do you want to do?": Contract Validation (no spec needed) and Spec Conformance as two equal cards, and a smaller Send a request. In a workspace with no scenarios, the first card offers Create your first scenario and Browse templates; in an empty one there is also an import. These buttons only open things: nothing is run, sent or imported
+- Changed, in the app: the left bar shows names by default, with Check Conformance above Contracts, and Collapse leaves only the icons. A bar you collapsed stays collapsed
+- Changed, in the app: the empty Contracts sidebar says that a scenario without a spec does not appear there, and that this is not a problem
+- Fix, in the app: in the light theme, 19 text colors were too pale to read (for example a failed assertion in a scenario result, dismiss buttons, labels, and the Collapse label); all now have enough contrast. The dark theme is unchanged
+- Fix, in the app: in the smallest window, the request URL field was cut off beside the wider left bar, and the buttons at the top of the Workspace page did not wrap
+- Docs: the user guide lists the five tabs of the Help panel, and the Dev Servers, Check Conformance and troubleshooting text moved to their own sections
+
 ## 0.21.0 — 2026-11-30
 
 - Changed, in the app: the Workspace page keeps a current result for each scenario in each environment. A pass in one environment no longer replaces a failure in another, and neither does a partial or cancelled run with nothing failed, or a run that sends nothing. It counts all logged runs, not the newest 500

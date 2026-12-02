@@ -8,7 +8,7 @@ Can a person who never saw the app find where to start, with no explanation? Abo
 
 ## Prepare (before they arrive)
 
-- [ ] Build the current `main`: `wails build` in `apps/desktop/wails`, then run `build/bin/clrsig.exe`. Release 0.21.0 does **not** have these changes.
+- [ ] Build the current `main`: `wails build` in `apps/desktop/wails`, then run `build/bin/clrsig.exe`. Releases up to 0.21.0 do **not** have these changes; 0.22.0 and later do.
 - [ ] Use a computer or user account that never ran the app, so the left bar, theme, tips and recent workspaces start fresh. If you cannot, write that down, check that the left bar shows names, and check that the **Tips** window appears at start (**Help → Tips…**: the box must be clear).
 - [ ] Make an empty folder for task A.
 - [ ] Try all three tasks yourself once, and compare with the answer key. Then close the app, and remove your traces if you used the same account (or write down what stayed).
