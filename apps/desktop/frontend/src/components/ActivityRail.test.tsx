@@ -34,6 +34,18 @@ describe('ActivityRail', () => {
     expect(first).toHaveAttribute('aria-label', 'Workspace')
   })
 
+  it('lights each section in its own colour, so no two icons look the same when lit', () => {
+    const lit = (tab: React.ComponentProps<typeof ActivityRail>['activeTab'], name: string) => {
+      const { unmount } = setup({ activeTab: tab })
+      const cls = screen.getByRole('button', { name }).className
+      unmount()
+      return cls.split(/\s+/).find(c => /^text-[a-z]+-\d+$/.test(c))
+    }
+    const colours = [lit('explorer', 'Requests'), lit('scenarios', 'Scenarios'), lit('conformance', 'Check Conformance'), lit('coverage', 'Contracts')]
+    expect(colours.every(Boolean)).toBe(true)
+    expect(new Set(colours).size).toBe(colours.length)
+  })
+
   it('keeps both purposes together above Contracts, with the tools below', () => {
     setup()
     const names = (el: Element) => Array.from(el.querySelectorAll('button'), b => b.getAttribute('aria-label') ?? b.textContent)

@@ -1,4 +1,4 @@
-import { methodClass } from '@/lib/methodColors'
+import { methodClass, methodLabel } from '@/lib/methodColors'
 import { useState, useRef, useEffect } from 'react'
 import {
   ChevronRight, ChevronDown, Folder, FolderOpen,
@@ -243,7 +243,7 @@ export function TreeNode({
     >
       <span className="w-9 shrink-0 flex items-center">
         {node.method
-          ? <span className={cn('font-mono text-[9px] font-bold', methodClass(node.method))}>{node.method.slice(0, 4)}</span>
+          ? <span className={cn('font-mono text-[9px] font-bold', methodClass(node.method))}>{methodLabel(node.method)}</span>
           : <span className="text-[var(--color-muted-foreground)] text-[9px] font-mono">—</span>
         }
       </span>

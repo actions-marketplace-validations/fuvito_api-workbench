@@ -138,9 +138,13 @@ describe('TreeNode — directories', () => {
     expect(props.onToggleCollapse).toHaveBeenCalledWith('/ws/requests')
   })
 
-  it('shows a dash for files without a method and a 4-char badge otherwise', () => {
-    renderTree({}, { name: 'r', path: '/r', isDir: true, children: [file('a.yaml', 'DELETE'), file('b.yaml')] })
-    expect(screen.getByText('DELE')).toBeInTheDocument()
+  it('shows a dash for files without a method, and never a cut-off method name', () => {
+    renderTree({}, { name: 'r', path: '/r', isDir: true, children: [file('a.yaml', 'DELETE'), file('c.yaml', 'PATCH'), file('d.yaml', 'OPTIONS'), file('b.yaml')] })
+    expect(screen.getByText('DEL')).toBeInTheDocument()
+    expect(screen.getByText('PATCH')).toBeInTheDocument()
+    expect(screen.getByText('OPT')).toBeInTheDocument()
+    expect(screen.queryByText('DELE')).toBeNull()
+    expect(screen.queryByText('PATC')).toBeNull()
     expect(screen.getByText('—')).toBeInTheDocument()
   })
 

@@ -109,7 +109,7 @@ export function RequestEditor({
             onChange={e => onTimeoutChange(e.target.value === '' ? 0 : Number(e.target.value))}
             placeholder="default"
             className={cn(
-              'w-16 text-right',
+              'w-20 text-right',
               inputCls, 'px-2 py-1',
             )}
           />

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import colors from '../../../../../packages/core/httpmethod/colors.json'
 import { HTTP_METHODS } from './httpUtils'
-import { installMethodColors, methodClass, methodColorCss } from './methodColors'
+import { installMethodColors, methodClass, methodColorCss, methodLabel } from './methodColors'
 
 const sources = import.meta.glob(['../**/*.{ts,tsx,css}', '!../**/*.test.{ts,tsx}'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>
 
@@ -33,5 +33,13 @@ describe('method colours', () => {
     const table = /\b(GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\b['"]?\s*:\s*['"](text-|bg-|border-|#|rgb|oklch|hsl)/
     expect(Object.keys(sources).length).toBeGreaterThan(50)
     expect(Object.entries(sources).filter(([, text]) => table.test(text)).map(([file]) => file)).toEqual([])
+  })
+})
+
+describe('methodLabel', () => {
+  it('keeps the whole word except for DELETE and OPTIONS, whatever the case', () => {
+    expect(['get', 'POST', 'put', 'Patch', 'HEAD'].map(methodLabel)).toEqual(['GET', 'POST', 'PUT', 'PATCH', 'HEAD'])
+    expect(methodLabel('DELETE')).toBe('DEL')
+    expect(methodLabel('options')).toBe('OPT')
   })
 })

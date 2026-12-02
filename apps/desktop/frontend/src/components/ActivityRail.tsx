@@ -17,7 +17,7 @@ const NAV_ITEMS: NavItem[] = [
   { tab: 'explorer',  icon: FolderOpen, label: 'Requests',  title: 'Requests',  activeColor: 'text-sky-400' },
   { tab: 'scenarios', icon: Play,       label: 'Scenarios', title: 'Scenarios', activeColor: 'text-violet-400' },
   // beside Scenarios: the two purposes are equal, and Contracts shows what their runs covered
-  { tab: 'conformance', icon: ShieldCheck, label: 'Check Conformance', title: 'Check Conformance', activeColor: 'text-sky-400' },
+  { tab: 'conformance', icon: ShieldCheck, label: 'Check Conformance', title: 'Check Conformance', activeColor: 'text-orange-400' },
   { tab: 'coverage',  icon: BarChart2,  label: 'Contracts', title: 'Contracts', activeColor: 'text-emerald-400' },
 ]
 

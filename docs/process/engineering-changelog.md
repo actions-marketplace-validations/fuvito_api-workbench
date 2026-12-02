@@ -1660,3 +1660,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Fix forward (0.24.0-rc.2):** the file name keeps the tag's hyphen (`clear-signal_0.24.0-rc.2_amd64.deb`); the version inside the package stays `0.24.0~rc.2`. `TestTheSmokeJobAsksForTheDebTheScriptNames` fails if the script and the smoke job name the file differently, or if the smoke job uses a `~` in a file name. rc.1 stays published as it is, a pre-release whose `.deb` is named with dots; its release notes in the app name the file with a `~`, which is wrong for that release, and the rc.2 notes say so.
 - **Not done:** rc.2 is prepared and not tagged. The website is not updated. The release page of rc.1 was not edited to say it is superseded.
 - **Process lesson:** a file name or path that a later job constructs by itself is a contract with the job that creates the file, and a test of that contract was missing. Also: a re-run of a queued job cannot be restarted in place; I cancelled attempt 2 without looking at the clock first.
+
+### 2026-12-02 — Small UI fixes from the 2026-12-01 check (B-198)
+
+- **Changed:** the request tree shows the method as `DEL`, `PATCH` or `OPT` where it showed `DELE`, `PATC` and `OPTI` (`methodLabel`, shared); Check Conformance's lit rail icon is orange, where it had the same sky blue as Requests (my slip when I moved it in B-190); the per-request timeout box is `w-20` instead of `w-16`.
+- **What guards it:** Vitest for the labels and for the rail (no two lit icons share a colour; it fails if they do, checked by putting the sky blue back); the light-theme contrast spec already covers the orange (it has a light-theme rule).
+- **Not reproduced:** the cut-off word "default" in the timeout box. Measured here, the old box had 46 px of room for 40 px of text. The report saw it in screenshots from another machine (fonts differ); the wider box is a precaution, not a proven fix. A test I wrote for it passed with the old width too, so it was removed rather than kept as a test that cannot fail.
+- **Not done:** the status bar's pencil without a label (U12); the larger consistency pass over method labels, headers and accents (B-199, after the new-user test): the tabs still abbreviate `POST` as `PST`, the tree writes `POST`.
+- **No release:** the changes wait for the next release (0.24.0).
