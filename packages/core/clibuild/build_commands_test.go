@@ -174,3 +174,132 @@ func TestBuild_ReportSuggestionIsNamedAfterTheWholeCommand(t *testing.T) {
 		t.Errorf("want reports/coverage-quality-openapi.html, got %+v", r.Suggestions)
 	}
 }
+
+func warningsOf(r clibuild.Result) string {
+	var out []string
+	for _, m := range r.Messages {
+		if m.Severity == clibuild.Warning {
+			out = append(out, m.Text)
+		}
+	}
+	return strings.Join(out, "|")
+}
+
+func TestBuild_CoverageResetWarnsItDeletesButStaysValid(t *testing.T) {
+	root := repo(t)
+	if err := os.MkdirAll(filepath.Join(root, "ws"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	r := clibuild.Build(clibuild.Request{Command: "coverage reset", Values: map[string]string{"spec-file": "openapi.yaml", "workspace": "ws"}}, root)
+	if !r.Valid {
+		t.Fatalf("errors: %v", errorsOf(r))
+	}
+	if got := argvOf(r); got != "clrsig coverage reset openapi.yaml --workspace ws" {
+		t.Errorf("argv %s", got)
+	}
+	if !strings.Contains(warningsOf(r), "deletes the coverage") {
+		t.Errorf("want a warning that it deletes, got %v", r.Messages)
+	}
+}
+
+func TestBuild_CoverageListNeedsTheWorkspace(t *testing.T) {
+	root := repo(t)
+	r := clibuild.Build(clibuild.Request{Command: "coverage list", Values: map[string]string{}}, root)
+	if r.Valid || !strings.Contains(strings.Join(errorsOf(r), "|"), "workspace: Workspace folder is required") {
+		t.Errorf("want the workspace to be required, got %v", errorsOf(r))
+	}
+}
+
+func TestBuild_BundleCommands(t *testing.T) {
+	root := repo(t)
+	if err := os.WriteFile(filepath.Join(root, "bundle.yaml"), []byte("schemaVersion: \"1\"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(filepath.Join(root, "ws"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cases := []struct {
+		name   string
+		req    clibuild.Request
+		argv   string
+		warned string
+	}{
+		{"validate", clibuild.Request{Command: "bundle validate", Values: map[string]string{"bundle-file": "bundle.yaml", "spec": "openapi.yaml"}},
+			"clrsig bundle validate bundle.yaml --spec openapi.yaml", ""},
+		{"run warns it sends", clibuild.Request{Command: "bundle run", Values: map[string]string{"bundle-file": "bundle.yaml", "env": "ci", "seed": "7", "format": "github"}},
+			"clrsig bundle run bundle.yaml --env ci --format github --seed 7", "sends whatever it says"},
+		{"import", clibuild.Request{Command: "bundle import", Values: map[string]string{"bundle-file": "bundle.yaml", "workspace": "ws", "dry-run": "true"}},
+			"clrsig bundle import bundle.yaml --workspace ws --dry-run", ""},
+		{"import overwrite warns", clibuild.Request{Command: "bundle import", Values: map[string]string{"bundle-file": "bundle.yaml", "workspace": "ws", "on-conflict": "overwrite"}},
+			"clrsig bundle import bundle.yaml --workspace ws --on-conflict overwrite", "without keeping a copy"},
+		{"import rename is the default and not written", clibuild.Request{Command: "bundle import", Values: map[string]string{"bundle-file": "bundle.yaml", "workspace": "ws", "on-conflict": "rename"}},
+			"clrsig bundle import bundle.yaml --workspace ws", ""},
+		{"export", clibuild.Request{Command: "bundle export", Values: map[string]string{"workspace": "ws", "output": "out/bundle.yaml"}},
+			"clrsig bundle export --workspace ws --output out/bundle.yaml", ""},
+		{"export with secrets warns", clibuild.Request{Command: "bundle export", Values: map[string]string{"workspace": "ws", "keep-secrets": "true"}},
+			"clrsig bundle export --workspace ws --keep-secrets", "secret values"},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			r := clibuild.Build(c.req, root)
+			if !r.Valid {
+				t.Fatalf("errors: %v", errorsOf(r))
+			}
+			if got := argvOf(r); got != c.argv {
+				t.Errorf("argv\n got %s\nwant %s", got, c.argv)
+			}
+			if c.warned == "" && !strings.Contains(c.name, "run") && warningsOf(r) != "" {
+				t.Errorf("no warning expected, got %q", warningsOf(r))
+			}
+			if c.warned != "" && !strings.Contains(warningsOf(r), c.warned) {
+				t.Errorf("want a warning with %q, got %q", c.warned, warningsOf(r))
+			}
+		})
+	}
+}
+
+func TestBuild_GenerateOutputIsAFolderNotAReport(t *testing.T) {
+	root := repo(t)
+	r := clibuild.Build(clibuild.Request{Command: "generate", Values: map[string]string{
+		"spec-file": "openapi.yaml", "output": "requests-new", "format": "json", "force": "true",
+	}}, root)
+	if !r.Valid {
+		t.Fatalf("errors: %v", errorsOf(r))
+	}
+	if got := argvOf(r); got != "clrsig generate openapi.yaml --output requests-new --force --format json" {
+		t.Errorf("argv %s", got)
+	}
+	if len(r.Suggestions) != 0 {
+		t.Errorf("a folder of requests needs no report-file suggestion, got %+v", r.Suggestions)
+	}
+	if !strings.Contains(warningsOf(r), "replaces generated files") {
+		t.Errorf("want a warning for the replace option, got %q", warningsOf(r))
+	}
+
+	r = clibuild.Build(clibuild.Request{Command: "generate", Values: map[string]string{"spec-file": "openapi.yaml", "output": "openapi.yaml"}}, root)
+	if r.Valid || !strings.Contains(strings.Join(errorsOf(r), "|"), "must be a folder") {
+		t.Errorf("a file is not a folder, got %v", errorsOf(r))
+	}
+}
+
+func TestBuild_RequestWarnsItSendsAndTakesAnEnvironment(t *testing.T) {
+	root := repo(t)
+	if err := os.MkdirAll(filepath.Join(root, "requests"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(root, "requests", "ping.yaml"), []byte("method: GET\nurl: http://x\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := clibuild.Build(clibuild.Request{Command: "request", Values: map[string]string{
+		"request-file": "requests/ping.yaml", "env": "environments/ci.yaml", "timeout": "5000",
+	}}, root)
+	if !r.Valid {
+		t.Fatalf("errors: %v", errorsOf(r))
+	}
+	if got := argvOf(r); got != "clrsig request requests/ping.yaml --env environments/ci.yaml --timeout 5000" {
+		t.Errorf("argv %s", got)
+	}
+	if !strings.Contains(warningsOf(r), "sends the request for real") {
+		t.Errorf("want a warning that it sends, got %q", warningsOf(r))
+	}
+}

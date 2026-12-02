@@ -1596,3 +1596,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Fix:** fixtures given a section (`8ad49a9`); CI green on that commit, all 8 jobs.
 - **Guard:** the pre-release list and README-DEVELOPER already name `npx tsc --noEmit -p tsconfig.app.json`, which does check the files. Run that (or `npx tsc -b`) before a push, never the bare form.
 - **Not done:** nothing in CI changed; the checks there were right.
+
+### 2026-12-01 — CLI Command Builder, batch 2: coverage, bundle, generate, request
+
+- **What:** eight more catalog entries: `coverage list`, `coverage reset`, `bundle validate`, `bundle run`, `bundle import`, `bundle export`, `generate` and `request` (inputs, help and exit codes from the real `--help` and `docs/guides/cli`). The page now lists 14 commands under four headings; **Files and setup** is new.
+- **Core changes:** two input roles (`bundle`, `request`) and one kind (`outputDir`, for `generate`'s folder). `Command.Warning` and `Input.Warns` / `WarnsOn` give warnings for what deletes (`coverage reset`), replaces (`generate --force`, `bundle import --on-conflict overwrite`), writes secrets (`bundle export --keep-secrets`) or sends for real (`bundle run`, `request`); they never block building the command. The service lists the workspace's `requests/` files for `request`. A report-file suggestion is no longer made for `generate`, whose `--output` is a folder; `bundle run --format github` is not suggested a file.
+- **What guards it:** the parity test now covers all 14 commands against the real command tree (it accepts a repeatable flag stored as a slice, which `bundle run --scenario` is); the examples test parses each entry; build tests for each new command, including each warning and the folder-not-file check; the service test checks every command's heading and formats.
+- **Not done:** not released; batch 3 (`init`, `init github-actions`, `config show`, `import`, notes for `mcp` and `telemetry`); the repeatable flags (`--var`, `--report`, `--scenario`) are not offered; a bundle has no workspace picker (browse only); screenshots, tips and course still show three commands.
+- **Risk:** the warnings are text, not a lock; a copied `coverage reset` still deletes.

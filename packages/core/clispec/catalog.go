@@ -503,6 +503,35 @@ var catalog = []Command{
 		},
 	},
 	{
+		Name:    "coverage list",
+		Section: SectionCoverage,
+		Goal:    "See how much of each spec your tests have reached",
+		Summary: "One summary per spec in a workspace: how many operations were covered, how many not, and how they went. Nothing is sent.",
+		When:    "To see where coverage stands across your specs before looking at the gaps of one.",
+		Inputs: []Input{
+			{
+				Name: "workspace", Short: "w", Required: true,
+				Kind: KindDir, Role: RoleWorkspace,
+				Label: "Workspace folder", Help: "The folder where runs recorded their coverage.",
+				Example: ".", Group: GroupEssential,
+			},
+			{
+				Name: "format", Short: "f", Kind: KindEnum, Enum: []string{"text", "json", "csv", "markdown", "html"}, Default: "text",
+				Label: "Report format", Help: "text, json, csv, markdown or html.", Group: GroupEssential,
+			},
+			{
+				Name: "output", Short: "o", Kind: KindOutputFile,
+				Label: "Save report to", Help: outputHelp, Example: "reports/coverage-list.html",
+				Group: GroupEssential,
+			},
+		},
+		Outputs: []string{"One line per spec: Covered, Not covered, Passing and Failing, with the number of operations."},
+		ExitCodes: []ExitCode{
+			{0, "The report was made.", "The pipeline step succeeds."},
+			{2, "The command was wrong, or the workspace is not a folder.", "The pipeline step fails: fix the command first."},
+		},
+	},
+	{
 		Name:    "coverage quality",
 		Section: SectionCoverage,
 		Goal:    "Show what your tests have not proven about a spec",
@@ -548,6 +577,283 @@ var catalog = []Command{
 			{0, "The report was made (with Fail when there is a gap: there was data and no gap).", "The pipeline step succeeds."},
 			{1, "With Fail when there is a gap: a gap, or nothing was recorded.", "The pipeline step fails: add the missing tests, or record runs first."},
 			{2, "The spec or the command was wrong, or the workspace is not a folder.", "The pipeline step fails: fix the command first."},
+		},
+	},
+	{
+		Name:    "coverage reset",
+		Section: SectionCoverage,
+		Goal:    "Forget the coverage recorded for one spec",
+		Summary: "Deletes what runs recorded for one spec in a workspace, so the next runs start from nothing.",
+		When:    "After a big change to the API, when old results would mislead.",
+		Warning: "This deletes the coverage recorded for this spec in the workspace. There is no undo. The builder only writes the command; nothing is deleted until you run it.",
+		Inputs: []Input{
+			{
+				Name: "spec-file", Positional: true, Required: true,
+				Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label:   "Spec",
+				Help:    "Written as it was in the runs: a file by its path, a web address by its exact text.",
+				Example: "openapi.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "workspace", Short: "w", Required: true,
+				Kind: KindDir, Role: RoleWorkspace,
+				Label: "Workspace folder", Help: "The folder where runs recorded their coverage.",
+				Example: ".", Group: GroupEssential,
+			},
+		},
+		Outputs: []string{"A line saying the coverage was reset, or that nothing was stored for the spec."},
+		ExitCodes: []ExitCode{
+			{0, "The coverage was reset, or there was nothing to reset.", "The pipeline step succeeds."},
+			{2, "The spec or the command was wrong, or the workspace is not a folder.", "The pipeline step fails: fix the command first."},
+		},
+	},
+	{
+		Name:    "bundle validate",
+		Section: SectionFiles,
+		Goal:    "Check a bundle file for errors",
+		Summary: "Reads a bundle (environments, requests and scenarios in one file) and reports errors. Nothing is sent.",
+		When:    "Before running or importing a bundle you did not write, or one an AI assistant made.",
+		Inputs: []Input{
+			{
+				Name: "bundle-file", Positional: true, Required: true,
+				Kind: KindFile, Role: RoleBundle, Accepts: specExts,
+				Label: "Bundle file", Help: "The bundle to check.", Example: "bundle.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "spec", Short: "s", Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label: "OpenAPI spec", Help: "The spec you would give to run or import, so scenario checks against it are included.",
+				Example: "openapi.yaml", Group: GroupEssential,
+			},
+		},
+		Outputs: []string{"Bundle is valid, or one line per error. Warnings are printed and do not fail."},
+		ExitCodes: []ExitCode{
+			{0, "The bundle is valid (warnings are printed and do not fail).", "The pipeline step succeeds."},
+			{1, "The bundle has errors.", "The pipeline step fails: fix the bundle."},
+			{2, "The file could not be read or parsed.", "The pipeline step fails: fix the command or the file first."},
+		},
+	},
+	{
+		Name:    "bundle run",
+		Section: SectionFiles,
+		Sends:   true,
+		Goal:    "Run the scenarios inside a bundle",
+		Summary: "Validates a bundle, then runs its scenarios step by step as run does. Any error stops the run before anything is sent.",
+		When:    "To run what someone shared, or what an AI assistant wrote, without saving it first.",
+		Warning: "A bundle you did not write is like a script you did not write: it sends whatever it says, to whatever address it names, including DELETE. Read it first.",
+		Inputs: []Input{
+			{
+				Name: "bundle-file", Positional: true, Required: true,
+				Kind: KindFile, Role: RoleBundle, Accepts: specExts,
+				Label: "Bundle file", Help: "The bundle to run.", Example: "bundle.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "env", Short: "e", Kind: KindString,
+				Label:   "Bundle environment name",
+				Help:    "The name of one of the bundle's own environments. Needed when it has more than one.",
+				Example: "ci", Group: GroupEssential,
+			},
+			{
+				Name: "spec", Short: "s", Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label: "OpenAPI spec", Help: "Replaces the spec of every scenario.", Example: "openapi.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "format", Short: "f", Kind: KindEnum, Enum: []string{"text", "json", "junit", "html", "markdown", "github"}, Default: "text",
+				Label: "Report format", Help: formatHelp + " github writes workflow commands that annotate a pull request.", Group: GroupEssential,
+			},
+			{
+				Name: "output", Short: "o", Kind: KindOutputFile,
+				Label: "Save report to", Help: outputHelp, Example: "reports/bundle.html", Group: GroupEssential,
+			},
+			{
+				Name: "env-file", Kind: KindFile, Role: RoleEnvironment, Accepts: specExts,
+				Label: "Environment file", Help: "Use this environment file instead of the bundle's own.",
+				Example: "environments/ci.yaml", Group: GroupAdvanced,
+			},
+			{
+				Name: "workspace", Short: "w", Kind: KindDir, Role: RoleWorkspace,
+				Label: "Accumulate coverage in workspace", Help: "Add what each scenario reached to this workspace's coverage. Needs a spec.",
+				Example: ".", Group: GroupAdvanced,
+			},
+			{
+				Name: "seed", Kind: KindInt, Default: "0",
+				Label: "Random seed", Help: "Seed for random and dynamic values. Without it a random one is used and printed in the report.",
+				Group: GroupAdvanced,
+			},
+			{
+				Name: "show-extracted", Kind: KindBool, Default: "false",
+				Label: "Show extracted values", Help: "Also show extracted values whose names look secret. Secret environment values stay hidden.",
+				Group: GroupAdvanced,
+			},
+			{
+				Name: "scenario", Kind: KindString, Repeatable: true,
+				Label: "Only this scenario", Help: "Run only the scenario with this title or file name. Repeatable.",
+				Group: GroupAdvanced, Deferred: true,
+			},
+			{
+				Name: "var", Kind: KindString, Repeatable: true,
+				Label: "Set a variable", Help: "name=value for this run. Repeatable. Stays in your shell history.",
+				Group: GroupAdvanced, Deferred: true,
+			},
+			{
+				Name: "report", Kind: KindString, Repeatable: true,
+				Label: "Also save as", Help: reportHelp, Example: "junit=reports/bundle.xml",
+				Group: GroupAdvanced, Deferred: true,
+			},
+		},
+		Outputs: []string{"A result per scenario and step, like run, on the screen or in the file you choose."},
+		ExitCodes: []ExitCode{
+			{0, "No scenario failed.", "The pipeline step succeeds. A bundle in which nothing was checked also exits 0: gate on the outcome in the JSON report."},
+			{1, "At least one scenario failed.", "The pipeline step fails: read the report."},
+			{2, "The bundle is invalid or unreadable, a named scenario matched nothing, or a spec could not be loaded. Nothing was sent.", "The pipeline step fails: fix the command or the bundle first."},
+		},
+	},
+	{
+		Name:    "bundle import",
+		Section: SectionFiles,
+		Goal:    "Save a bundle's files into a workspace",
+		Summary: "Writes the bundle's environments, requests and scenarios as ordinary files under the workspace. If the bundle has any error, nothing is written.",
+		When:    "To take a shared bundle into your own workspace.",
+		Inputs: []Input{
+			{
+				Name: "bundle-file", Positional: true, Required: true,
+				Kind: KindFile, Role: RoleBundle, Accepts: specExts,
+				Label: "Bundle file", Help: "The bundle to import.", Example: "bundle.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "workspace", Short: "w", Required: true, Kind: KindDir, Role: RoleWorkspace,
+				Label: "Workspace folder", Help: "The workspace folder to write into.", Example: ".", Group: GroupEssential,
+			},
+			{
+				Name: "dry-run", Kind: KindBool, Default: "false",
+				Label: "Only show what would be written", Help: "Shows what would be written without writing it. A good first step.",
+				Group: GroupEssential,
+			},
+			{
+				Name: "on-conflict", Kind: KindEnum, Enum: []string{"rename", "skip", "overwrite"}, Default: "rename",
+				Label:   "When a file already exists",
+				Help:    "rename writes a new file next to it, skip leaves the old one, overwrite replaces it without keeping a copy.",
+				Warns:   "overwrite replaces existing files without keeping a copy. Run with the dry run option first.",
+				WarnsOn: "overwrite",
+				Group:   GroupEssential,
+			},
+			{
+				Name: "spec-file", Short: "s", Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label: "OpenAPI spec", Help: "Replaces the spec of every imported scenario.", Example: "openapi.yaml", Group: GroupAdvanced,
+			},
+		},
+		Outputs: []string{"What was written, renamed or skipped, in requests/, scenarios/ and environments/ of the workspace."},
+		ExitCodes: []ExitCode{
+			{0, "The files were written (or, with the dry run option, listed).", "The pipeline step succeeds."},
+			{2, "The bundle is invalid or could not be read. Nothing was written.", "The pipeline step fails: fix the bundle or the command first."},
+		},
+	},
+	{
+		Name:    "bundle export",
+		Section: SectionFiles,
+		Goal:    "Write a workspace as one bundle file",
+		Summary: "Collects the workspace's environments, requests and scenarios into one file you can share. The workspace is not changed.",
+		When:    "To share a set of tests, or to keep a copy of a workspace.",
+		Inputs: []Input{
+			{
+				Name: "workspace", Short: "w", Required: true, Kind: KindDir, Role: RoleWorkspace,
+				Label: "Workspace folder", Help: "The workspace folder to export.", Example: ".", Group: GroupEssential,
+			},
+			{
+				Name: "output", Short: "o", Kind: KindOutputFile,
+				Label: "Save bundle to", Help: "The file to write. Without it the bundle is printed to the screen.",
+				Example: "bundle.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "keep-secrets", Kind: KindBool, Default: "false",
+				Label: "Keep secret values", Help: "Write secret values as they are, instead of CHANGE_ME.",
+				Warns: "The bundle will contain your secret values. Do not share it.",
+				Group: GroupEssential,
+			},
+		},
+		Outputs: []string{"The bundle, in the file you choose or on the screen. Secret values are CHANGE_ME unless you keep them."},
+		ExitCodes: []ExitCode{
+			{0, "The bundle was written.", "The pipeline step succeeds."},
+			{2, "The workspace could not be read, or the command was wrong.", "The pipeline step fails: fix the command first."},
+		},
+	},
+	{
+		Name:    "generate",
+		Section: SectionFiles,
+		Goal:    "Make one request file per operation of a spec",
+		Summary: "Reads an OpenAPI spec and writes one request file for each operation, with the method, address, required headers and parameters.",
+		When:    "To start a collection of requests from a spec instead of typing each one.",
+		Warning: "Files with a generated name that already hold other content are not replaced (nothing is written and it exits 2), unless you choose the replace option.",
+		Inputs: []Input{
+			{
+				Name: "spec-file", Positional: true, Required: true,
+				Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label: "Spec", Help: "The OpenAPI document to read.", Example: "openapi.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "output", Short: "o", Kind: KindOutputDir,
+				Label: "Folder for the files", Help: "Where to write them. Without it, a folder named after the spec's title is made where you run the command.",
+				Example: "requests", Group: GroupEssential,
+			},
+			{
+				Name: "dry-run", Kind: KindBool, Default: "false",
+				Label: "Only show what would be generated", Help: "Prints what would be generated without writing any file.",
+				Group: GroupEssential,
+			},
+			{
+				Name: "force", Kind: KindBool, Default: "false",
+				Label: "Replace files that exist", Help: "Replace files that exist with other content. Without it, such a file stops the command.",
+				Warns: "This replaces generated files you may have edited. Generate into a new folder, or run with the dry run option first.",
+				Group: GroupEssential,
+			},
+			{
+				Name: "base-url", Short: "b", Kind: KindURL,
+				Label: "Server address", Help: "Use this address instead of the one in the spec.",
+				Example: "https://api.example.com/v1", Group: GroupAdvanced,
+			},
+			{
+				Name: "format", Short: "f", Kind: KindEnum, Enum: []string{"text", "json"}, Default: "text",
+				Label: "Report format", Help: "text for people, json for scripts.", Group: GroupAdvanced,
+			},
+		},
+		Outputs: []string{"The list of files written, or already as they would be."},
+		ExitCodes: []ExitCode{
+			{0, "The files were written (or were already as they would be).", "The pipeline step succeeds."},
+			{2, "The spec could not be read or is not valid, or a file is in the way.", "The pipeline step fails: fix the spec, or choose another folder or the replace option."},
+		},
+	},
+	{
+		Name:    "request",
+		Section: SectionFiles,
+		Sends:   true,
+		Goal:    "Send one saved request",
+		Summary: "Sends the request in one request file and shows the answer, with a note on what to check when it looks wrong.",
+		When:    "To try one request from a terminal, or as a single step in a script.",
+		Warning: "This sends the request for real, to the address the file names, with the method it names, including DELETE.",
+		Inputs: []Input{
+			{
+				Name: "request-file", Positional: true, Required: true,
+				Kind: KindFile, Role: RoleRequest, Accepts: specExts,
+				Label: "Request file", Help: "The saved request to send.", Example: "requests/ping.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "env", Short: "e", Kind: KindFile, Role: RoleEnvironment, Accepts: specExts,
+				Label: "Environment", Help: envHelp, Example: "environments/local.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "format", Short: "f", Kind: KindEnum, Enum: []string{"text", "json"}, Default: "text",
+				Label: "Report format", Help: "text for people, json for scripts.", Group: GroupEssential,
+			},
+			{
+				Name: "timeout", Kind: KindInt, Default: "0",
+				Label: "Timeout (ms)", Help: "Overrides the timeout in the file. 0 uses the file's value.",
+				Group: GroupAdvanced,
+			},
+		},
+		Outputs: []string{"The status, headers, timing and body of the answer."},
+		ExitCodes: []ExitCode{
+			{0, "The server answered, with any status.", "The pipeline step succeeds, even for a 404 or 500: check the status yourself if it matters."},
+			{1, "Not sent (a {{name}} has no value), or no answer: it could not connect, timed out, or the address is not usable.", "The pipeline step fails."},
+			{2, "The file could not be read, or is not a request file.", "The pipeline step fails: fix the command or the file first."},
 		},
 	},
 }

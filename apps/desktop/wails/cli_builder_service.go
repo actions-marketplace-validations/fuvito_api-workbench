@@ -77,6 +77,7 @@ type CliContextIO struct {
 	ScenarioFolders []CliFileIO `json:"scenarioFolders"`
 	Environments    []CliFileIO `json:"environments"`
 	Specs           []CliFileIO `json:"specs"`
+	Requests        []CliFileIO `json:"requests"`
 }
 
 type CliBuildInput struct {
@@ -162,7 +163,7 @@ func (s *CliBuilderService) GetCliCatalog() []CliCommandIO {
 // are best run from.
 func (s *CliBuilderService) GetCliContext() CliContextIO {
 	ws := s.ws.GetWorkspacePath()
-	ctx := CliContextIO{Workspace: ws, Scenarios: []CliFileIO{}, ScenarioFolders: []CliFileIO{}, Environments: []CliFileIO{}, Specs: []CliFileIO{}}
+	ctx := CliContextIO{Workspace: ws, Scenarios: []CliFileIO{}, ScenarioFolders: []CliFileIO{}, Environments: []CliFileIO{}, Specs: []CliFileIO{}, Requests: []CliFileIO{}}
 	if ws == "" {
 		return ctx
 	}
@@ -171,6 +172,7 @@ func (s *CliBuilderService) GetCliContext() CliContextIO {
 	ctx.ScenarioFolders = scenarioFolders(ws)
 	ctx.Environments = listFiles(ws, "environments")
 	ctx.Specs = findSpecs(ws)
+	ctx.Requests = listFiles(ws, "requests")
 	return ctx
 }
 

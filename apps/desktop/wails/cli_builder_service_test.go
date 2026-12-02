@@ -48,6 +48,7 @@ func cliWorkspace(t *testing.T) (*CliBuilderService, string) {
 		"scenarios/ping.yaml":      cliTestScenario,
 		"scenarios/sub/other.json": `{"schemaVersion":"1","title":"x","steps":[]}`,
 		"environments/ci.yaml":     cliTestEnv,
+		"requests/ping.yaml":       "method: GET\nurl: http://x\n",
 		"api/openapi.yaml":         cliTestSpec,
 		"notes.yaml":               "just: notes\n",
 		"node_modules/x/spec.yaml": cliTestSpec,
@@ -69,35 +70,45 @@ func TestCliBuilder_Catalog(t *testing.T) {
 	svc, _ := cliWorkspace(t)
 	cat := svc.GetCliCatalog()
 	names := []string{}
+	const all = "text,json,junit,html,markdown"
+	const coverage = "text,json,csv,markdown,html"
+	// Commands without an entry here have no format input.
 	formats := map[string]string{
-		"run": "text,json,junit,html,markdown", "conform": "text,json,junit,html,markdown", "diff": "text,json,junit,html,markdown",
-		"validate": "text,json", "impact": "text,json", "coverage quality": "text,json,csv,markdown,html",
+		"run": all, "conform": all, "diff": all, "validate": "text,json", "impact": "text,json",
+		"coverage list": coverage, "coverage quality": coverage, "bundle run": "text,json,junit,html,markdown,github",
+		"generate": "text,json", "request": "text,json",
 	}
 	sections := map[string]string{
 		"run": "Run and check", "conform": "Run and check", "validate": "Run and check",
-		"diff": "Changes", "impact": "Changes", "coverage quality": "Coverage",
+		"diff": "Changes", "impact": "Changes",
+		"coverage list": "Coverage", "coverage quality": "Coverage", "coverage reset": "Coverage",
+		"bundle validate": "Files and setup", "bundle run": "Files and setup", "bundle import": "Files and setup",
+		"bundle export": "Files and setup", "generate": "Files and setup", "request": "Files and setup",
 	}
 	for _, c := range cat {
 		names = append(names, c.Name)
 		if c.Goal == "" || len(c.ExitCodes) == 0 || len(c.Inputs) == 0 {
 			t.Errorf("%s: catalog entry incomplete: %+v", c.Name, c)
 		}
+		if c.Section != sections[c.Name] {
+			t.Errorf("%s: section = %q, want %q", c.Name, c.Section, sections[c.Name])
+		}
 		have := map[string]CliInputIO{}
 		for _, in := range c.Inputs {
 			have[in.Name] = in
 		}
 		format, hasFormat := have["format"]
-		if c.Section != sections[c.Name] {
-			t.Errorf("%s: section = %q, want %q", c.Name, c.Section, sections[c.Name])
+		want, wantsFormat := formats[c.Name]
+		if hasFormat != wantsFormat || (hasFormat && (strings.Join(format.Enum, ",") != want || format.Default != "text")) {
+			t.Errorf("%s: format input = %+v, want %q", c.Name, format, want)
 		}
-		if !hasFormat || strings.Join(format.Enum, ",") != formats[c.Name] || format.Default != "text" {
-			t.Errorf("%s: format input = %+v", c.Name, format)
-		}
-		if out, ok := have["output"]; !ok || out.Kind != "outputFile" {
+		if out, ok := have["output"]; ok && out.Kind != "outputFile" && out.Kind != "outputDir" {
 			t.Errorf("%s: output input = %+v", c.Name, out)
 		}
 	}
-	if strings.Join(names, ",") != "run,conform,validate,diff,impact,coverage quality" {
+	want := "run,conform,validate,diff,impact,coverage list,coverage quality,coverage reset," +
+		"bundle validate,bundle run,bundle import,bundle export,generate,request"
+	if strings.Join(names, ",") != want {
 		t.Errorf("commands = %v", names)
 	}
 }
@@ -124,6 +135,9 @@ func TestCliBuilder_ContextListsWorkspaceFiles(t *testing.T) {
 	}
 	if got := labels(ctx.Environments); got != "environments/ci.yaml" {
 		t.Errorf("environments = %s", got)
+	}
+	if got := labels(ctx.Requests); got != "requests/ping.yaml" {
+		t.Errorf("requests = %q", got)
 	}
 	if got := labels(ctx.Specs); got != "api/openapi.yaml" {
 		t.Errorf("specs = %s (notes.yaml is not a spec, node_modules is skipped)", got)

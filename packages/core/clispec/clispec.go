@@ -16,6 +16,7 @@ const (
 	KindDir        Kind = "dir"        // an existing folder
 	KindPath       Kind = "path"       // an existing file or folder
 	KindOutputFile Kind = "outputFile" // a file the command will create
+	KindOutputDir  Kind = "outputDir"  // a folder the command will create or write into
 	KindURL        Kind = "url"        // an http(s) URL
 	KindEnum       Kind = "enum"       // one of a fixed set of values
 	KindInt        Kind = "int"
@@ -32,6 +33,8 @@ const (
 	RoleEnvironment Role = "environment"
 	RoleSpec        Role = "spec"
 	RoleWorkspace   Role = "workspace"
+	RoleBundle      Role = "bundle"
+	RoleRequest     Role = "request"
 )
 
 // Group separates the inputs a user nearly always sets from the optional ones.
@@ -81,6 +84,11 @@ type Input struct {
 	// Deferred inputs are part of the real CLI (and the parity test) but are not yet
 	// offered by the builder UI.
 	Deferred bool
+
+	// Warns is shown, as a warning that does not block the command, when the input is given
+	// with a value other than its default (or, if WarnsOn is set, with exactly that value).
+	Warns   string
+	WarnsOn string
 }
 
 // ExitCode is one process exit status and what it means.
@@ -111,6 +119,8 @@ type Command struct {
 	// Sends is true when the command sends requests to an API. Only those can have a {{name}}
 	// that nothing defines, so only those are checked for it.
 	Sends bool
+	// Warning is shown whenever the command is built: what it deletes, replaces or sends for real.
+	Warning string
 	// FindsProblems is true when finding problems in its input files is the command's job
 	// (validate), so a problem in one is a note for the builder, not an error that blocks the
 	// command.

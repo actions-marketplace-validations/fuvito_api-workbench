@@ -118,6 +118,7 @@ export function setupMockBridge() {
       scenarioFolders: [{ path: '/workspace/scenarios', label: 'scenarios/ — 1 scenario' }],
       environments: [{ path: '/workspace/environments/ci.yaml', label: 'environments/ci.yaml' }],
       specs: [],
+      requests: [{ path: '/workspace/requests/ping.yaml', label: 'requests/ping.yaml' }],
     } as unknown,
   }
 

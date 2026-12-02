@@ -19,7 +19,7 @@ export interface CliInput {
   positional: boolean
   required: boolean
   kind: CliInputKind
-  role: '' | 'scenario' | 'environment' | 'spec' | 'workspace'
+  role: '' | 'scenario' | 'environment' | 'spec' | 'workspace' | 'bundle' | 'request'
   accepts: string[]
   enum: string[]
   default: string
@@ -59,6 +59,7 @@ export interface CliContext {
   scenarioFolders: CliFile[]
   environments: CliFile[]
   specs: CliFile[]
+  requests: CliFile[]
 }
 
 export interface CliBuildInput {

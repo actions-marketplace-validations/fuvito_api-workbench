@@ -226,6 +226,7 @@ func Build(req Request, runFrom string) Result {
 
 	checkRequirements(cmd, values, in, add)
 	checkNeedsOneOf(cmd, values, add)
+	checkWarnings(cmd, values, add)
 	if cmd.Sends {
 		checkVariables(in, add)
 	}
@@ -325,6 +326,10 @@ func resolveValue(input clispec.Input, raw, root string, add func(Message)) (tex
 		if err != nil || !st.IsDir() {
 			return fail("%s must be an existing folder: %s", input.Label, raw)
 		}
+	case clispec.KindOutputDir:
+		if st, err := os.Stat(full); err == nil && !st.IsDir() {
+			return fail("%s must be a folder, but %s is a file", input.Label, raw)
+		}
 	case clispec.KindOutputFile:
 		if st, err := os.Stat(full); err == nil && st.IsDir() {
 			return fail("%s must be a file name, but %s is a folder", input.Label, raw)
@@ -354,6 +359,21 @@ func hasExt(path string, exts []string) bool {
 		}
 	}
 	return false
+}
+
+// checkWarnings says what the command will delete, replace or send for real. They are warnings:
+// the command is still the one asked for.
+func checkWarnings(cmd clispec.Command, values map[string]string, add func(Message)) {
+	if cmd.Warning != "" {
+		add(Message{Severity: Warning, Text: cmd.Warning})
+	}
+	for _, input := range cmd.Inputs {
+		v, set := values[input.Name]
+		if input.Deferred || input.Warns == "" || !set || (input.WarnsOn != "" && v != input.WarnsOn) {
+			continue
+		}
+		add(Message{Field: input.Name, Severity: Warning, Text: input.Warns})
+	}
 }
 
 func checkNeedsOneOf(cmd clispec.Command, values map[string]string, add func(Message)) {

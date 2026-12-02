@@ -49,6 +49,7 @@ function filesFor(role: CliInput['role'], ctx: CliContext | null): CliFile[] {
   if (role === 'scenario') return [...ctx.scenarioFolders, ...ctx.scenarios]
   if (role === 'environment') return ctx.environments
   if (role === 'spec') return ctx.specs
+  if (role === 'request') return ctx.requests
   return []
 }
 

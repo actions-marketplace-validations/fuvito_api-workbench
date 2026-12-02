@@ -53,6 +53,7 @@ const context: CliContext = {
   scenarioFolders: [{ path: '/repo/ws/scenarios', label: 'scenarios/ — 3 scenarios' }],
   environments: [{ path: '/repo/ws/environments/ci.yaml', label: 'environments/ci.yaml' }],
   specs: [],
+  requests: [],
 }
 
 function built(over: Partial<CliBuildOutput> = {}): CliBuildOutput {
