@@ -211,7 +211,9 @@ Download the latest release for your platform from [GitHub Releases](https://git
 | Windows | `clrsig-windows-amd64-setup.exe` |
 | macOS (Apple Silicon) | `clrsig-darwin-arm64.zip` |
 | macOS (Intel) | `clrsig-darwin-amd64.zip` |
-| Linux | `clrsig-linux-amd64` |
+| Linux | `clrsig` |
+
+> **Linux:** the desktop app is the file named `clrsig` (`clrsig-linux-amd64` is the command-line program, see below). Make it executable (`chmod +x clrsig`) and run it. It needs the WebKitGTK 4.1 library; on Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`.
 
 > **macOS Gatekeeper:** right-click → Open → Open to approve on first launch, or run `xattr -d com.apple.quarantine clrsig-darwin-arm64`.
 
