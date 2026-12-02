@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.24.0
+**Version:** 0.25.0
 
 ---
 
@@ -1070,7 +1070,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.24.0
+- uses: fuvito/api-workbench@v0.25.0
   with:
     command: conform
     spec: openapi.yaml
@@ -1143,6 +1143,8 @@ Secrets are injected from environment variables at runtime. No secrets appear in
 ## 12. Settings
 
 Open via the gear icon at the bottom of the Activity Rail (the icon bar on the far left of the window).
+
+The settings are in five groups, listed on the left: **Appearance**, **Left bar**, **Network**, **Dev servers** and **Privacy**. Choose a group to see its settings; the dialog opens on the group you used last, and a small dot beside a group (or a setting) means it differs from the default. **Save** saves every group and **Cancel** discards every group; moving between groups changes nothing by itself. If Save finds a problem (a proxy address that is not an address, a port that is out of range or in use), it opens the group that has it. The table below follows the groups.
 
 | Setting | Description |
 |---|---|

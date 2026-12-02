@@ -3,6 +3,14 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.25.0 — 2026-12-02
+
+- New, in the app: Settings has a section, Left bar, that chooses which of Requests, Scenarios, Check Conformance, Contracts and CLI Command Builder the left bar lists. Everything is listed by default. Four buttons tick the boxes for you (Everything, Requests only, Contract Validation, Spec Conformance); they are shortcuts, not modes. It changes only what the bar lists: nothing is switched off, a page you hid still opens from a link (its icon shows while you are on it), and Workspace, Settings and Help are always shown
+- Changed, in the app: Settings is arranged in five groups, a list on the left (Appearance, Left bar, Network, Dev servers, Privacy) and one group at a time on the right, so it no longer needs scrolling in a small window and Save, Cancel and Reset are always in view. It opens on the group you used last, a group whose settings differ from the defaults has a dot, and Save opens the group that has a problem (a bad proxy address, a port in use) and shows it there. One Save and one Cancel cover every group
+- Fix, in the app: Settings showed the light theme as modified from the default, because the dialog still counted dark as the default (the first-run theme has been light since 0.23.0). The dialog also grew taller than a small window once the Left bar section was added; both are fixed
+- For people who work on the project: scripts/test_changed.py runs the tests the changed files can affect and --all runs everything; the macOS leg of the Action self-test in CI runs only when the Action's files change; GitHub Actions no longer start by themselves (only the release does, from a tag). No clrsig command, file format or the release files changed
+- Docs: the user guide describes the Left bar section and the groups of Settings; the Settings picture shows the Network group
+
 ## 0.24.0 — 2026-12-02
 
 - New, for Linux: a .deb package, clear-signal_0.24.0_amd64.deb, for Ubuntu 22.04 and newer (and Debian). sudo apt install ./clear-signal_0.24.0_amd64.deb installs the app as clear-signal with the libraries it needs, adds it to the application launcher with its icon, and installs the command-line program as clrsig; sudo apt remove clear-signal removes them. Tried in clean Ubuntu 22.04 and 24.04 containers, and on a real Ubuntu desktop: it installs, shows in the launcher with its icon, and the icon matches the window. Ubuntu 20.04 is not supported (its repositories lack WebKitGTK 4.1)
