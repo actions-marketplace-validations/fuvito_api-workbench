@@ -169,6 +169,29 @@ func TestTheSmokeJobAsksForTheDebTheScriptNames(t *testing.T) {
 	}
 }
 
+// macOS runners are scarce: the Action self-test waited 15 minutes for one and was cancelled, and a
+// green change turned red. The macOS leg runs only when the Action's files change, and when that
+// cannot be decided it runs: a gate that guesses "skip" would hide a break.
+func TestTheMacOSActionSelfTestRunsOnlyWhenTheActionChangesAndOtherwiseWhenUnsure(t *testing.T) {
+	ci := repoFile(t, ".github", "workflows", "ci.yml")
+	for _, want := range []string{
+		"os: ${{ fromJSON(needs.changes.outputs.action-systems) }}",
+		`systems='["ubuntu-latest","macos-latest"]'`, // the default is everything
+		`action\.yml`, `clrsig-action/action\.yml`, `\.github/workflows/ci\.yml`, `^examples/`,
+		"No usable base commit",
+	} {
+		if !strings.Contains(ci, want) {
+			t.Errorf("ci.yml must contain %q", want)
+		}
+	}
+	if strings.Count(ci, "macos-latest") != 1 {
+		t.Errorf("macos-latest must appear only once, in the default of the changes job, found %d times", strings.Count(ci, "macos-latest"))
+	}
+	if !strings.Contains(ci, "needs: [core, changes]") {
+		t.Error("the Action self-test must wait for the changes job")
+	}
+}
+
 // Wails is installed in CI and in the release at the version the app is built against, never at
 // latest: the bindings check compares generated files, so another version would report drift.
 func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {

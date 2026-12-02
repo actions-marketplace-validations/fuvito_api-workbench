@@ -52,6 +52,8 @@ Then update every `uses:` reference to this Action in the current documents to t
 
 ### 2b. Run the pre-release checks
 
+`python scripts/test_changed.py --all` runs the Go, frontend, browser, document, script and package tests in one go (without the screenshot tests and the sandbox check). The list below is what it stands for; the release is always checked in full, never with the changed-files selection.
+
 All commands from the repo root:
 
 ```bash

@@ -520,6 +520,18 @@ You can edit these files directly in any text editor. `{{variable}}` references 
 
 ## Development
 
+### The fast loop: run what your change can affect
+
+```bash
+python scripts/test_changed.py            # what changed since origin/main: committed, edited, new
+python scripts/test_changed.py --list     # only print the plan
+python scripts/test_changed.py --all      # everything: the gate before a push or a tag
+```
+
+It maps the changed files to the tests that read them (Go modules with Go's test cache, which skips a package whose code and imports did not change; the frontend type check and only the unit tests of changed files; the browser tests only when the frontend or its browser tests changed; document and script tests for documents, workflows and scripts; the package test where `dpkg-deb` and `desktop-file-validate` exist). A path it does not know is **reported, never ignored**. It is a fast loop, not the gate: CI on `main` and every release run everything, and `--all` is always right. The mapping is `plan_for` in `scripts/test_changed.py`, with its tests in `scripts/test_test_changed.py`; add a rule there when you add a kind of file that a test reads.
+
+In CI, the macOS leg of the Action self-test runs only when `action.yml`, `clrsig-action/action.yml`, `examples/` or `ci.yml` changed (the `changes` job), because macOS runners are scarce; when the change cannot be determined it runs.
+
 ### Run all Go tests
 
 ```bash

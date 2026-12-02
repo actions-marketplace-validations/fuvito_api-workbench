@@ -7,6 +7,40 @@ on:
     branches: [main]
 
 jobs:
+  # Which systems the Action self-test needs. macOS runners are scarce: a job has waited 15 minutes
+  # for one and been cancelled, which turned a green change red. The macOS leg tests the Action's own
+  # scripts (macOS has an old bash), so it runs only when the Action, the files its self-test reads, or
+  # this workflow changed. Anything that cannot be decided runs everything.
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      action-systems: ${{ steps.diff.outputs.systems }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Does the Action self-test need macOS?
+        id: diff
+        env:
+          BEFORE: ${{ github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          base="${BASE:-$BEFORE}"
+          systems='["ubuntu-latest","macos-latest"]'
+          if [ -n "$base" ] && ! printf '%s' "$base" | grep -Eq '^0+$' && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            files="$(git diff --name-only "$base" HEAD)"
+            echo "$files"
+            if ! printf '%s\n' "$files" | grep -Eq '^(action\.yml|clrsig-action/action\.yml|\.github/workflows/ci\.yml)$|^examples/'; then
+              systems='["ubuntu-latest"]'
+              echo "No Action file changed: macOS is skipped."
+            fi
+          else
+            echo "No usable base commit: the self-test runs on every system."
+          fi
+          echo "systems=$systems" >> "$GITHUB_OUTPUT"
+
   core:
     name: Core — test
     runs-on: ubuntu-latest
@@ -172,12 +206,13 @@ jobs:
   action-selftest:
     name: GitHub Action — self-test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    needs: core
-    # macOS too: its system bash is old (3.2), and the Action's scripts are bash.
+    needs: [core, changes]
+    # macOS too: its system bash is old (3.2), and the Action's scripts are bash. Whether it runs
+    # now depends on the files that changed (see the changes job).
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest]
+        os: ${{ fromJSON(needs.changes.outputs.action-systems) }}
     # Runs action.yml from this commit with the LATEST RELEASED clrsig, so it must only use inputs that
     # the latest release already supports; the static check in apps/cli/action_test.go covers the rest.
     steps:
