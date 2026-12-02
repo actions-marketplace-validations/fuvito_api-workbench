@@ -15,14 +15,32 @@ type SettingsPanelProps = {
 }
 
 const DEFAULTS: AppSettings = {
-  theme: 'dark', fontSize: 13, defaultTimeoutMs: 30000, proxyUrl: '', tlsSkipVerify: false,
+  theme: 'light', fontSize: 13, defaultTimeoutMs: 30000, proxyUrl: '', tlsSkipVerify: false,
   telemetryEnabled: false, demoServerPort: 0, conformanceServerPort: 0,
 }
+
+// The sections of the left bar a user may hide, in the bar's order (the Go core keeps only these names).
+const LEFT_BAR_SECTIONS = [
+  { id: 'explorer', label: 'Requests' },
+  { id: 'scenarios', label: 'Scenarios' },
+  { id: 'conformance', label: 'Check Conformance' },
+  { id: 'coverage', label: 'Contracts' },
+  { id: 'cli', label: 'CLI Command Builder' },
+]
+
+// Buttons that only tick the boxes above: they are not modes.
+const LEFT_BAR_PRESETS = [
+  { label: 'Everything', hide: [] as string[] },
+  { label: 'Requests only', hide: ['scenarios', 'conformance', 'coverage', 'cli'] },
+  { label: 'Contract Validation', hide: ['conformance', 'cli'] },
+  { label: 'Spec Conformance', hide: ['scenarios', 'cli'] },
+]
 
 export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }: SettingsPanelProps) {
   const [local, setLocal] = useState<AppSettings>({ ...settings })
   const [proxyError, setProxyError] = useState('')
   const [portError, setPortError] = useState('')
+  const hidden = local.hiddenSections ?? []
 
   function isChanged<K extends keyof AppSettings>(key: K): boolean {
     return (local[key] ?? DEFAULTS[key] ?? '') !== (DEFAULTS[key] ?? '') // an unset optional setting is its default
@@ -57,7 +75,7 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className={cn(
-        'w-[460px] rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]',
+        'w-[460px] max-h-[90vh] rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]',
         'shadow-2xl flex flex-col',
       )}>
         {/* Header */}
@@ -96,6 +114,50 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
                 />
               </Row>
 
+            </div>
+          </section>
+
+          {/* Left bar */}
+          <section>
+            <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)] mb-3">Show in the left bar</h3>
+            <div className="flex flex-col gap-2.5">
+              <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                Choose what the left bar lists. Nothing is switched off: a hidden page still opens from a link, and Workspace, Settings and Help are always shown. Applied when you save.
+              </p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                {LEFT_BAR_SECTIONS.map(({ id, label }) => (
+                  <label key={id} className="flex items-center gap-2 text-xs text-[var(--color-foreground)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!hidden.includes(id)}
+                      onChange={e => set('hiddenSections', e.target.checked ? hidden.filter(h => h !== id) : [...hidden, id])}
+                      className="accent-[var(--color-accent)]"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Left bar presets">
+                {LEFT_BAR_PRESETS.map(({ label, hide }) => {
+                  const current = LEFT_BAR_SECTIONS.every(({ id }) => hide.includes(id) === hidden.includes(id))
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={current}
+                      onClick={() => set('hiddenSections', [...hide])}
+                      className={cn(
+                        'text-[11px] rounded border px-2 py-1 transition-colors',
+                        current
+                          ? 'border-[var(--color-accent)] text-[var(--color-foreground)] bg-[var(--color-muted)]'
+                          : 'border-[var(--color-border)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] hover:bg-[var(--color-muted)]',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
           </section>
 

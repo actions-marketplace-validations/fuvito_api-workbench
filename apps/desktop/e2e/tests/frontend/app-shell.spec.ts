@@ -75,6 +75,30 @@ test.describe('App shell', () => {
     expect(broken).toEqual([])
   })
 
+  // At the smallest window, so the dialog's Save and Cancel must stay reachable below a long body
+  test('a section hidden in Settings leaves the left bar, and Everything brings it back', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 600 })
+    await gotoApp(page)
+    const rail = (name: string) => page.locator(`button[aria-label="${name}"]`)
+    // the page has another Save (the request's), so the dialog is found by its section
+    const save = () => page.locator('div.fixed').filter({ hasText: 'Show in the left bar' }).getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(rail('CLI Command Builder')).toBeVisible()
+
+    await rail('Settings').click()
+    await page.getByRole('checkbox', { name: 'CLI Command Builder' }).uncheck()
+    await save()
+    await expect(rail('CLI Command Builder')).toHaveCount(0)
+    // only what was hidden goes; Workspace, Settings and Help stay
+    for (const name of ['Workspace', 'Requests', 'Scenarios', 'Check Conformance', 'Contracts', 'Settings', 'Help']) {
+      await expect(rail(name)).toBeVisible()
+    }
+
+    await rail('Settings').click()
+    await page.getByRole('button', { name: 'Everything' }).click()
+    await save()
+    await expect(rail('CLI Command Builder')).toBeVisible()
+  })
+
   test('the request URL field is not clipped at the smallest window, 900 px', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 600 })
     await gotoApp(page)

@@ -180,6 +180,9 @@ export interface AppSettings {
   // Dev Server ports; 0 or absent = pick a free port automatically
   demoServerPort?: number
   conformanceServerPort?: number
+  // Left bar sections the user chose not to list (explorer, scenarios, conformance, coverage, cli);
+  // the Go core keeps only known names. It changes what the bar draws, never what the app can do.
+  hiddenSections?: string[]
 }
 
 export interface HistoryEntry {

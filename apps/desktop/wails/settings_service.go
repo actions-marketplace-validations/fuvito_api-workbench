@@ -43,6 +43,7 @@ func (s *SettingsService) SaveSettings(updated domain.Settings) domain.Settings 
 	if updated.Theme != "light" {
 		updated.Theme = "dark"
 	}
+	updated.HiddenSections = domain.CleanHiddenSections(updated.HiddenSections)
 	updated.DemoServerPort = sanitizePort(updated.DemoServerPort)
 	updated.ConformanceServerPort = sanitizePort(updated.ConformanceServerPort)
 	s.settings = updated
@@ -96,6 +97,7 @@ func (s *SettingsService) load() domain.Settings {
 	if loaded.DefaultTimeoutMs == 0 {
 		loaded.DefaultTimeoutMs = defaults.DefaultTimeoutMs
 	}
+	loaded.HiddenSections = domain.CleanHiddenSections(loaded.HiddenSections)
 	return loaded
 }
 

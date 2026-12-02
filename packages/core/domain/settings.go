@@ -19,6 +19,29 @@ type Settings struct {
 	// replaced.
 	DemoServerPort        int `json:"demoServerPort,omitempty"`
 	ConformanceServerPort int `json:"conformanceServerPort,omitempty"`
+
+	// HiddenSections are the left bar's sections the user chose not to list (see
+	// CleanHiddenSections). It changes what the bar draws, never what the app can do.
+	HiddenSections []string `json:"hiddenSections,omitempty"`
+}
+
+// LeftBarSections are the sections of the left bar a user may hide, in the bar's order. Workspace,
+// Settings and Help are not among them: they cannot be hidden, so nobody can lock themselves out.
+var LeftBarSections = []string{"explorer", "scenarios", "conformance", "coverage", "cli"}
+
+// CleanHiddenSections keeps the names of known sections, once each, in the bar's order, and drops
+// everything else (a name from a newer version, a typo, a section that cannot be hidden).
+func CleanHiddenSections(names []string) []string {
+	var out []string
+	for _, section := range LeftBarSections {
+		for _, name := range names {
+			if name == section {
+				out = append(out, section)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // DefaultSettings returns the out-of-the-box defaults.

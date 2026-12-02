@@ -1,4 +1,6 @@
+import tempfile
 import unittest
+from pathlib import Path
 
 import test_changed as tc
 
@@ -77,6 +79,30 @@ class PlanTests(unittest.TestCase):
         plan = tc.plan_for([], have=HAVE, run_all=True)
         for step in plan.steps:
             self.assertTrue((tc.ROOT / step.cwd).is_dir(), f"{step.name}: {step.cwd}")
+
+
+class ResolveTests(unittest.TestCase):
+    def test_playwright_is_started_through_node_with_its_arguments_untouched(self):
+        # a `|` in an argument must reach Playwright as it is written: a Windows shell would make it a pipe
+        with tempfile.TemporaryDirectory() as tmp:
+            entry = Path(tmp) / "node_modules" / "@playwright" / "test" / "cli.js"
+            entry.parent.mkdir(parents=True)
+            entry.write_text("")
+            cmd = ["npx", "playwright", "test", "--grep-invert", "smoke|@screenshot"]
+            got = tc.resolve_command(cmd, Path(tmp))
+            if tc.shutil.which("node"):
+                self.assertEqual(got[1], str(entry))
+                self.assertEqual(got[2:], ["test", "--grep-invert", "smoke|@screenshot"])
+            else:
+                self.assertEqual(got[-1], "smoke|@screenshot")
+
+    def test_without_the_playwright_entry_file_the_command_is_kept(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            got = tc.resolve_command(["npx", "playwright", "test", "x|y"], Path(tmp))
+            self.assertEqual(got[1:], ["playwright", "test", "x|y"])
+
+    def test_other_commands_are_not_changed(self):
+        self.assertEqual(tc.resolve_command(["go", "test", "./..."], Path(".")), ["go", "test", "./..."])
 
 
 if __name__ == "__main__":

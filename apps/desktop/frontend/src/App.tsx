@@ -722,6 +722,7 @@ export default function App() {
               onShowHelp={() => setShowHelp(true)}
               demoRunning={demo.demoRunning}
               onStopDemo={demo.handleStopDemo}
+              hidden={settings.settings.hiddenSections}
             />
 
             {sidebarOpen && (

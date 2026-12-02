@@ -31,12 +31,16 @@ type ActivityRailProps = {
   onShowHelp: () => void
   demoRunning?: boolean
   onStopDemo?: () => void
+  // Sections the user chose not to list. One that is the active page is still drawn, so a link that
+  // opens it never dead-ends; it goes again when the user moves on.
+  hidden?: readonly string[]
 }
 
 export function ActivityRail({
   activeTab, expanded,
-  onTabClick, onToggleExpanded, onShowSettings, onShowHelp, demoRunning, onStopDemo,
+  onTabClick, onToggleExpanded, onShowSettings, onShowHelp, demoRunning, onStopDemo, hidden = [],
 }: ActivityRailProps) {
+  const listed = (tab: RailTab) => !hidden.includes(tab) || activeTab === tab
   return (
     <div
       className="shrink-0 flex flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden"
@@ -73,7 +77,7 @@ export function ActivityRail({
           )
         })()}
         <div role="separator" className="my-1 mx-2 border-t border-[var(--color-border)]" />
-        {NAV_ITEMS.map(({ tab, icon: Icon, label, title, activeColor }) => {
+        {NAV_ITEMS.filter(({ tab }) => listed(tab)).map(({ tab, icon: Icon, label, title, activeColor }) => {
           const active = activeTab === tab
           return (
             <button
@@ -122,7 +126,7 @@ export function ActivityRail({
         )}
 
         {([
-          { icon: Terminal, label: 'CLI Command Builder', title: 'CLI Command Builder', onClick: () => onTabClick('cli'), active: activeTab === 'cli' },
+          ...(listed('cli') ? [{ icon: Terminal, label: 'CLI Command Builder', title: 'CLI Command Builder', onClick: () => onTabClick('cli'), active: activeTab === 'cli' }] : []),
           { icon: Settings,   label: 'Settings', title: 'Settings', onClick: onShowSettings },
           { icon: HelpCircle, label: 'Help',     title: 'Help',     onClick: onShowHelp },
         ] as { icon: React.ComponentType<{ size?: number; className?: string }>; label: string; title: string; onClick: () => void; active?: boolean }[]).map(({ icon: Icon, label, title, onClick, active }) => (

@@ -3,6 +3,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -42,7 +43,7 @@ func TestAtomicWrite(t *testing.T) {
 func TestSettingsService_SaveClampsAndPersists(t *testing.T) {
 	home := isolateHome(t)
 	s := NewSettingsService()
-	if got := s.GetSettings(); got != domain.DefaultSettings() {
+	if got := s.GetSettings(); !reflect.DeepEqual(got, domain.DefaultSettings()) {
 		t.Fatalf("fresh settings should be defaults: %+v", got)
 	}
 
@@ -72,10 +73,10 @@ func TestSettingsService_SaveClampsAndPersists(t *testing.T) {
 		t.Errorf("settings did not survive restart: %+v", reloaded)
 	}
 
-	if got := s.ResetSettings(); got != domain.DefaultSettings() {
+	if got := s.ResetSettings(); !reflect.DeepEqual(got, domain.DefaultSettings()) {
 		t.Errorf("reset: %+v", got)
 	}
-	if NewSettingsService().GetSettings() != domain.DefaultSettings() {
+	if !reflect.DeepEqual(NewSettingsService().GetSettings(), domain.DefaultSettings()) {
 		t.Error("reset should be persisted")
 	}
 }
@@ -94,7 +95,7 @@ func TestSettingsService_LoadFillsZeroValuesAndIgnoresCorruptFile(t *testing.T) 
 	}
 
 	os.WriteFile(path, []byte(`{broken`), 0o600)
-	if NewSettingsService().GetSettings() != def {
+	if !reflect.DeepEqual(NewSettingsService().GetSettings(), def) {
 		t.Error("corrupt settings should fall back to defaults")
 	}
 }
@@ -358,5 +359,30 @@ func TestWorkspaceEnvironment_RememberedPerWorkspace(t *testing.T) {
 	again.OpenWorkspaceByPath(a)
 	if again.GetActiveEnvironment() != nil {
 		t.Error("choosing no environment should be remembered too")
+	}
+}
+
+func TestSettingsService_HiddenSectionsAreCleanedWhenSavedAndWhenRead(t *testing.T) {
+	home := isolateHome(t)
+	s := NewSettingsService()
+	in := domain.DefaultSettings()
+	in.HiddenSections = []string{"cli", "workspace", "cli", "nope", "scenarios"}
+	got := s.SaveSettings(in)
+	if strings.Join(got.HiddenSections, ",") != "scenarios,cli" {
+		t.Errorf("saved: want scenarios,cli, got %v", got.HiddenSections)
+	}
+	if reloaded := NewSettingsService().GetSettings(); strings.Join(reloaded.HiddenSections, ",") != "scenarios,cli" {
+		t.Errorf("a restart keeps the choice: got %v", reloaded.HiddenSections)
+	}
+
+	// a file written by another version, with names this one does not know and one that cannot be hidden
+	path := filepath.Join(home, ".clrsig", "settings.json")
+	os.WriteFile(path, []byte(`{"hiddenSections":["help","coverage","future-section"]}`), 0o600)
+	if got := NewSettingsService().GetSettings(); strings.Join(got.HiddenSections, ",") != "coverage" {
+		t.Errorf("read: want coverage, got %v", got.HiddenSections)
+	}
+
+	if reset := s.ResetSettings(); len(reset.HiddenSections) != 0 {
+		t.Errorf("reset shows everything again: %v", reset.HiddenSections)
 	}
 }

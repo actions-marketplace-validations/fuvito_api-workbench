@@ -34,6 +34,34 @@ describe('ActivityRail', () => {
     expect(first).toHaveAttribute('aria-label', 'Workspace')
   })
 
+  it('does not list a section the user hid, and keeps Workspace, Settings and Help whatever the setting says', () => {
+    setup({ hidden: ['scenarios', 'cli', 'workspace', 'settings', 'help'] })
+    for (const name of ['Scenarios', 'CLI Command Builder']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+    for (const name of ['Workspace', 'Requests', 'Check Conformance', 'Contracts', 'Settings', 'Help']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('still draws a hidden section while its page is the one in use, so a link to it does not dead-end', () => {
+    const { unmount } = setup({ hidden: ['conformance', 'cli'], activeTab: 'conformance' })
+    expect(screen.getByRole('button', { name: 'Check Conformance' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('button', { name: 'CLI Command Builder' })).not.toBeInTheDocument()
+    unmount()
+    setup({ hidden: ['conformance', 'cli'], activeTab: 'cli' })
+    expect(screen.getByRole('button', { name: 'CLI Command Builder' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('button', { name: 'Check Conformance' })).not.toBeInTheDocument()
+  })
+
+  it('lists everything when nothing is hidden', () => {
+    setup({ hidden: [] })
+    expect(screen.getAllByRole('button').length).toBeGreaterThanOrEqual(8)
+    for (const name of ['Scenarios', 'CLI Command Builder', 'Check Conformance']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
   it('lights each section in its own colour, so no two icons look the same when lit', () => {
     const lit = (tab: React.ComponentProps<typeof ActivityRail>['activeTab'], name: string) => {
       const { unmount } = setup({ activeTab: tab })

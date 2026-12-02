@@ -141,6 +141,20 @@ def plan_for(paths: list[str], base: str = "origin/main", run_all: bool = False,
     return plan
 
 
+def resolve_command(cmd: list[str], cwd: Path) -> list[str]:
+    """The command as it is started. On Windows `npx` is a .cmd file, which the shell reads: the `|` of
+    `smoke|@screenshot` becomes a pipe. Playwright is therefore started through node and its own entry
+    file, with the arguments exactly as written; anything else goes through npx when it is there."""
+    if cmd[:2] == ["npx", "playwright"]:
+        entry = cwd / "node_modules" / "@playwright" / "test" / "cli.js"
+        node = shutil.which("node")
+        if node and entry.is_file():
+            return [node, str(entry), *cmd[2:]]
+    if cmd[0] == "npx" and shutil.which("npx"):
+        return [shutil.which("npx"), *cmd[1:]]
+    return list(cmd)
+
+
 def changed_files(base: str) -> list[str]:
     def git(*args: str) -> list[str]:
         out = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, check=True).stdout
@@ -177,9 +191,7 @@ def main(argv: list[str]) -> int:
         return 0
 
     for step in plan.steps:
-        cmd = list(step.cmd)
-        if cmd[0] == "npx" and shutil.which("npx"):
-            cmd[0] = shutil.which("npx")  # npx.cmd on Windows
+        cmd = resolve_command(step.cmd, ROOT / step.cwd)
         print(f"\n== {step.name}: {' '.join(step.cmd)}  [{step.cwd}]", flush=True)
         if step.cmd[0] == "gofmt":
             result = subprocess.run(cmd, cwd=ROOT / step.cwd, capture_output=True, text=True)
