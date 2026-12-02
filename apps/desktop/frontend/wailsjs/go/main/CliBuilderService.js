@@ -14,6 +14,10 @@ export function GetCliContext() {
   return window['go']['main']['CliBuilderService']['GetCliContext']();
 }
 
+export function GetCliNotes() {
+  return window['go']['main']['CliBuilderService']['GetCliNotes']();
+}
+
 export function PickCliFile(arg1, arg2, arg3) {
   return window['go']['main']['CliBuilderService']['PickCliFile'](arg1, arg2, arg3);
 }

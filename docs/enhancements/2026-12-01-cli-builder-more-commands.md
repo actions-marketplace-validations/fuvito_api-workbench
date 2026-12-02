@@ -1,6 +1,6 @@
 # CLI Command Builder: the other commands
 
-**Status:** Accepted (2026-12-01). Batches 1 and 2 built, not yet released; batch 3 open.
+**Status:** Accepted (2026-12-01). Batches 1 to 3 built, not yet released.
 
 ## Summary
 

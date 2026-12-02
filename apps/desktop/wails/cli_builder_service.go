@@ -63,6 +63,14 @@ type CliCommandIO struct {
 	ExitCodes []CliExitCodeIO `json:"exitCodes"`
 }
 
+// CliNoteIO is a command the builder explains without a form.
+type CliNoteIO struct {
+	Name    string   `json:"name"`
+	Goal    string   `json:"goal"`
+	Why     string   `json:"why"`
+	Example []string `json:"example"`
+}
+
 type CliFileIO struct {
 	Path  string `json:"path"`  // absolute
 	Label string `json:"label"` // relative to the workspace, for display
@@ -155,6 +163,15 @@ func (s *CliBuilderService) GetCliCatalog() []CliCommandIO {
 			})
 		}
 		out = append(out, io)
+	}
+	return out
+}
+
+// GetCliNotes returns the commands that are explained but have no form.
+func (s *CliBuilderService) GetCliNotes() []CliNoteIO {
+	out := []CliNoteIO{}
+	for _, n := range clispec.Notes() {
+		out = append(out, CliNoteIO{Name: n.Name, Goal: n.Goal, Why: n.Why, Example: nonNil(n.Example)})
 	}
 	return out
 }

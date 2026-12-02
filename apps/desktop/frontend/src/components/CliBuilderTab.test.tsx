@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 vi.mock('@/lib/bridge', () => ({
-  getCliCatalog: vi.fn(), getCliContext: vi.fn(), buildCliCommand: vi.fn(),
+  getCliCatalog: vi.fn(), getCliContext: vi.fn(), getCliNotes: vi.fn(), buildCliCommand: vi.fn(),
   pickCliFile: vi.fn(), pickCliFolder: vi.fn(),
 }))
 
@@ -79,6 +79,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   b.getCliCatalog.mockResolvedValue(catalog)
   b.getCliContext.mockResolvedValue(context)
+  b.getCliNotes.mockResolvedValue([])
   b.buildCliCommand.mockResolvedValue(built())
   b.pickCliFile.mockResolvedValue('')
   b.pickCliFolder.mockResolvedValue('')
@@ -91,6 +92,21 @@ async function ready(servers?: { label: string; url: string }[]) {
 }
 
 describe('CliBuilderTab', () => {
+  it('lists the commands that have no form under Also exists, with a copyable example', async () => {
+    b.getCliNotes.mockResolvedValue([{ name: 'mcp', goal: 'Let an AI assistant use clrsig', why: 'It needs a setting in the AI client.', example: ['clrsig mcp'] }])
+    await ready()
+    const also = screen.getByLabelText('Also exists')
+    expect(also).toHaveTextContent('Let an AI assistant use clrsig')
+    expect(also).toHaveTextContent('It needs a setting in the AI client.')
+    fireEvent.click(screen.getByRole('button', { name: 'Copy clrsig mcp' }))
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('clrsig mcp')
+  })
+
+  it('shows no Also exists section when there is nothing to list, or the notes cannot be read', async () => {
+    await ready()
+    expect(screen.queryByLabelText('Also exists')).toBeNull()
+  })
+
   it('offers every goal and builds with the workspace run-from folder', async () => {
     await ready()
     expect(screen.getByRole('radio', { name: /Run a scenario/ })).toBeChecked()

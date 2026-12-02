@@ -109,4 +109,14 @@ test.describe('CLI Command Builder', () => {
     expect(box!.x + box!.width).toBeLessThanOrEqual(900)
     expect(form).not.toBeNull()
   })
+
+  test('commands without a form are listed under Also exists, closed until opened', async ({ page }) => {
+    await gotoApp(page)
+    await page.getByRole('button', { name: 'CLI Command Builder' }).click()
+    const also = page.getByLabel('Also exists')
+    await expect(also).not.toHaveAttribute('open', '')
+    await also.locator('summary').click()
+    await expect(also).toContainText('Let an AI assistant use clrsig')
+    await expect(also.getByRole('button', { name: 'Copy clrsig mcp' })).toBeVisible()
+  })
 })

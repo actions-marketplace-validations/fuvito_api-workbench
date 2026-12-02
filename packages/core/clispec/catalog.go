@@ -856,6 +856,149 @@ var catalog = []Command{
 			{2, "The file could not be read, or is not a request file.", "The pipeline step fails: fix the command or the file first."},
 		},
 	},
+	{
+		Name:    "init",
+		Section: SectionFiles,
+		Goal:    "Set up a project so commands need few or no flags",
+		Summary: "Creates a project file (clrsig.yaml), a local and a CI environment file, and empty scenarios, requests and specs folders. It only creates what is missing and never overwrites or deletes.",
+		When:    "At the start of a project, or to see what a project would need, with the dry run option.",
+		Inputs: []Input{
+			{
+				Name: "folder", Positional: true, Kind: KindOutputDir,
+				Label: "Project folder", Help: "Where to set up the project. Without it, the folder you run the command from.",
+				Example: ".", Group: GroupEssential,
+			},
+			{
+				Name: "spec", Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label:   "OpenAPI spec",
+				Help:    "Written into the project file. A file is checked to parse, and the values its requests need are listed in the environment files. A web address is not fetched.",
+				Example: "openapi.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "base-url", Kind: KindURL,
+				Label: "Server to check", Help: "Written into the project file and the local environment.",
+				Example: "http://localhost:8080", Group: GroupEssential,
+			},
+			{
+				Name: "dry-run", Kind: KindBool, Default: "false",
+				Label: "Only show what would be created", Help: "Prints what would be created and writes nothing.",
+				Group: GroupEssential,
+			},
+		},
+		Outputs: []string{"A list of what was created and what was kept because it already existed."},
+		ExitCodes: []ExitCode{
+			{0, "It did what it said.", "The pipeline step succeeds."},
+			{2, "It could not: for example a spec file that does not parse.", "The pipeline step fails: fix the command or the spec first."},
+		},
+	},
+	{
+		Name:    "init github-actions",
+		Section: SectionFiles,
+		Goal:    "Get a GitHub Actions workflow that runs the check",
+		Summary: "Prints a ready workflow that runs conform on pull requests, using the spec and environment from the project file when there is one, and keeps the reports as an artifact.",
+		When:    "When you want the check to run on every pull request.",
+		Inputs: []Input{
+			{
+				Name: "write", Kind: KindBool, Default: "false",
+				Label: "Save the workflow", Help: "Save it to .github/workflows/clrsig.yml instead of printing it. A file that exists is not replaced. Run it from the repository root.",
+				Group: GroupEssential,
+			},
+			{
+				Name: "output", Kind: KindOutputFile,
+				Label: "Save to another file", Help: "With Save the workflow: the file to create instead of .github/workflows/clrsig.yml.",
+				Example:  ".github/workflows/api-check.yml",
+				Requires: []Requirement{{Input: "write"}},
+				Group:    GroupAdvanced,
+			},
+		},
+		Outputs: []string{"The workflow on the screen, or a line saying where it was saved."},
+		ExitCodes: []ExitCode{
+			{0, "It did what it said.", "The pipeline step succeeds."},
+			{2, "It could not: for example, the file to save already exists.", "The pipeline step fails: choose another file or remove the old one."},
+		},
+	},
+	{
+		Name:    "config show",
+		Section: SectionFiles,
+		Goal:    "See what a command takes from the project file",
+		Summary: "For conform, run and validate, lists each setting the project file can supply, its value, and whether it comes from the file or is the built-in default. This is what the command uses when you give no flag and no argument.",
+		When:    "To find out why a command behaves as it does, or what it will do when you leave a value out.",
+		Inputs: []Input{
+			{
+				Name: "command", Positional: true, Kind: KindEnum, Enum: []string{"conform", "run", "validate"},
+				Label: "Command", Help: "Show only this command's settings. Without it, all three.",
+				Example: "conform", Group: GroupEssential,
+			},
+		},
+		Outputs: []string{"One line per setting: its value and where it comes from."},
+		ExitCodes: []ExitCode{
+			{0, "The settings were shown.", "The pipeline step succeeds."},
+			{2, "A command it does not cover, or a project file that cannot be read.", "The pipeline step fails: fix the command or the project file."},
+		},
+	},
+	{
+		Name:    "import",
+		Section: SectionFiles,
+		Goal:    "Bring in requests from Postman or Insomnia",
+		Summary: "Reads a Postman Collection (v2.1) or an Insomnia export (v4) and writes one request file per request, in the same layout the desktop app's import uses. Nothing existing is overwritten.",
+		When:    "To move a collection you already have into a workspace.",
+		Inputs: []Input{
+			{
+				Name: "kind", Positional: true, Required: true, Kind: KindEnum, Enum: []string{"postman", "insomnia"},
+				Label: "Exported from", Help: "Which tool made the file.", Example: "postman", Group: GroupEssential,
+			},
+			{
+				Name: "file", Positional: true, Required: true, Kind: KindFile, Accepts: []string{".json"},
+				Label: "Export file", Help: "The collection or export to read.", Example: "collection.json", Group: GroupEssential,
+			},
+			{
+				Name: "output", Short: "o", Kind: KindOutputDir, Default: "requests",
+				Label: "Folder for the request files", Help: "Where to write them. A name already taken gets a -2, -3 suffix.",
+				Example: "requests", Group: GroupEssential,
+			},
+			{
+				Name: "dry-run", Kind: KindBool, Default: "false",
+				Label: "Only show the files", Help: "Shows the files that would be written without writing them.",
+				Group: GroupEssential,
+			},
+			{
+				Name: "format", Short: "f", Kind: KindEnum, Enum: []string{"text", "json"}, Default: "text",
+				Label: "Report format", Help: "text for people, json for scripts.", Group: GroupAdvanced,
+			},
+		},
+		Outputs: []string{"The files written, or listed with the dry run option."},
+		ExitCodes: []ExitCode{
+			{0, "The requests were converted (or listed, with the dry run option).", "The pipeline step succeeds."},
+			{1, "Some requests could not be written.", "The pipeline step fails: read the list of what failed."},
+			{2, "The file could not be read or is not a supported export.", "The pipeline step fails: fix the command or the file."},
+		},
+	},
+}
+
+// Note describes a command the builder explains without a form.
+type Note struct {
+	Name    string   // the command as typed after clrsig
+	Goal    string   // one line, plain words
+	Why     string   // why there is no form for it
+	Example []string // the command lines worth copying
+}
+
+// Notes returns the commands that have no form.
+func Notes() []Note {
+	return []Note{
+		{
+			Name:    "mcp",
+			Goal:    "Let an AI assistant use clrsig",
+			Why:     "It starts a server that an AI client (Claude Desktop, Cursor) connects to. What it needs is a setting in that client, not a command line to build. It is read-only (GET and HEAD) unless started with --allow-writes.",
+			Example: []string{"clrsig mcp"},
+		},
+		{
+			Name:    "telemetry",
+			Goal:    "Opt in or out of usage telemetry",
+			Why:     "It changes a setting on this computer, so there is nothing to build or check. Telemetry is off until you opt in.",
+			Example: []string{"clrsig telemetry status", "clrsig telemetry enable", "clrsig telemetry disable"},
+		},
+	}
 }
 
 // All returns the catalogued commands.

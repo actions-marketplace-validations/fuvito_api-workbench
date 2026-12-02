@@ -303,3 +303,68 @@ func TestBuild_RequestWarnsItSendsAndTakesAnEnvironment(t *testing.T) {
 		t.Errorf("want a warning that it sends, got %q", warningsOf(r))
 	}
 }
+
+func TestBuild_InitAndItsWorkflowSubCommand(t *testing.T) {
+	root := repo(t)
+	r := clibuild.Build(clibuild.Request{Command: "init", Values: map[string]string{
+		"folder": ".", "spec": "openapi.yaml", "base-url": "http://localhost:8080", "dry-run": "true",
+	}}, root)
+	if !r.Valid {
+		t.Fatalf("errors: %v", errorsOf(r))
+	}
+	if got := argvOf(r); got != "clrsig init . --spec openapi.yaml --base-url http://localhost:8080 --dry-run" {
+		t.Errorf("argv %s", got)
+	}
+
+	r = clibuild.Build(clibuild.Request{Command: "init", Values: map[string]string{}}, root)
+	if !r.Valid || argvOf(r) != "clrsig init" {
+		t.Errorf("every input of init is optional, got valid=%v %s %v", r.Valid, argvOf(r), errorsOf(r))
+	}
+
+	r = clibuild.Build(clibuild.Request{Command: "init github-actions", Values: map[string]string{"write": "true", "output": ".github/workflows/api.yml"}}, root)
+	if !r.Valid || argvOf(r) != "clrsig init github-actions --write --output .github/workflows/api.yml" {
+		t.Errorf("valid=%v argv %s %v", r.Valid, argvOf(r), errorsOf(r))
+	}
+
+	r = clibuild.Build(clibuild.Request{Command: "init github-actions", Values: map[string]string{"output": "x.yml"}}, root)
+	if r.Valid || !strings.Contains(strings.Join(errorsOf(r), "|"), "--output needs save the workflow") {
+		t.Errorf("--output only works with --write, got valid=%v %v", r.Valid, errorsOf(r))
+	}
+}
+
+func TestBuild_ConfigShowTakesOneOfThreeCommands(t *testing.T) {
+	root := repo(t)
+	r := clibuild.Build(clibuild.Request{Command: "config show", Values: map[string]string{"command": "conform"}}, root)
+	if !r.Valid || argvOf(r) != "clrsig config show conform" {
+		t.Errorf("valid=%v argv %s %v", r.Valid, argvOf(r), errorsOf(r))
+	}
+	r = clibuild.Build(clibuild.Request{Command: "config show", Values: map[string]string{"command": "diff"}}, root)
+	if r.Valid || !strings.Contains(strings.Join(errorsOf(r), "|"), "must be one of: conform, run, validate") {
+		t.Errorf("config show does not cover diff, got valid=%v %v", r.Valid, errorsOf(r))
+	}
+}
+
+func TestBuild_ImportTakesTheToolAndTheFileInThatOrder(t *testing.T) {
+	root := repo(t)
+	if err := os.WriteFile(filepath.Join(root, "collection.json"), []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	r := clibuild.Build(clibuild.Request{Command: "import", Values: map[string]string{
+		"kind": "postman", "file": "collection.json", "output": "reqs", "dry-run": "true",
+	}}, root)
+	if !r.Valid || argvOf(r) != "clrsig import postman collection.json --output reqs --dry-run" {
+		t.Errorf("valid=%v argv %s %v", r.Valid, argvOf(r), errorsOf(r))
+	}
+	r = clibuild.Build(clibuild.Request{Command: "import", Values: map[string]string{"kind": "postman", "file": "collection.json", "output": "requests"}}, root)
+	if argvOf(r) != "clrsig import postman collection.json" {
+		t.Errorf("the default folder is not written, got %s", argvOf(r))
+	}
+	r = clibuild.Build(clibuild.Request{Command: "import", Values: map[string]string{"kind": "swagger", "file": "collection.json"}}, root)
+	if r.Valid || !strings.Contains(strings.Join(errorsOf(r), "|"), "must be one of: postman, insomnia") {
+		t.Errorf("want a choice error, got valid=%v %v", r.Valid, errorsOf(r))
+	}
+	r = clibuild.Build(clibuild.Request{Command: "import", Values: map[string]string{"kind": "postman"}}, root)
+	if r.Valid || !strings.Contains(strings.Join(errorsOf(r), "|"), "Export file is required") {
+		t.Errorf("want the file to be required, got %v", errorsOf(r))
+	}
+}

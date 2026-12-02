@@ -3,6 +3,7 @@
 import {
   GetCliCatalog as WailsGetCliCatalog,
   GetCliContext as WailsGetCliContext,
+  GetCliNotes as WailsGetCliNotes,
   BuildCliCommand as WailsBuildCliCommand,
   PickCliFile as WailsPickCliFile,
   PickCliFolder as WailsPickCliFolder,
@@ -45,6 +46,13 @@ export interface CliCommand {
   inputs: CliInput[]
   outputs: string[]
   exitCodes: CliExitCode[]
+}
+
+export interface CliNote {
+  name: string
+  goal: string
+  why: string
+  example: string[]
 }
 
 export interface CliFile {
@@ -107,6 +115,10 @@ export interface CliBuildOutput {
 
 export async function getCliCatalog(): Promise<CliCommand[]> {
   return (await WailsGetCliCatalog()) as unknown as CliCommand[]
+}
+
+export async function getCliNotes(): Promise<CliNote[]> {
+  return (await WailsGetCliNotes()) as unknown as CliNote[]
 }
 
 export async function getCliContext(): Promise<CliContext> {

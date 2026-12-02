@@ -76,7 +76,7 @@ func TestCliBuilder_Catalog(t *testing.T) {
 	formats := map[string]string{
 		"run": all, "conform": all, "diff": all, "validate": "text,json", "impact": "text,json",
 		"coverage list": coverage, "coverage quality": coverage, "bundle run": "text,json,junit,html,markdown,github",
-		"generate": "text,json", "request": "text,json",
+		"generate": "text,json", "request": "text,json", "import": "text,json",
 	}
 	sections := map[string]string{
 		"run": "Run and check", "conform": "Run and check", "validate": "Run and check",
@@ -84,6 +84,7 @@ func TestCliBuilder_Catalog(t *testing.T) {
 		"coverage list": "Coverage", "coverage quality": "Coverage", "coverage reset": "Coverage",
 		"bundle validate": "Files and setup", "bundle run": "Files and setup", "bundle import": "Files and setup",
 		"bundle export": "Files and setup", "generate": "Files and setup", "request": "Files and setup",
+		"init": "Files and setup", "init github-actions": "Files and setup", "config show": "Files and setup", "import": "Files and setup",
 	}
 	for _, c := range cat {
 		names = append(names, c.Name)
@@ -107,9 +108,24 @@ func TestCliBuilder_Catalog(t *testing.T) {
 		}
 	}
 	want := "run,conform,validate,diff,impact,coverage list,coverage quality,coverage reset," +
-		"bundle validate,bundle run,bundle import,bundle export,generate,request"
+		"bundle validate,bundle run,bundle import,bundle export,generate,request,init,init github-actions,config show,import"
 	if strings.Join(names, ",") != want {
 		t.Errorf("commands = %v", names)
+	}
+}
+
+func TestCliBuilder_NotesExplainCommandsWithoutAForm(t *testing.T) {
+	svc, _ := cliWorkspace(t)
+	notes := svc.GetCliNotes()
+	names := []string{}
+	for _, n := range notes {
+		names = append(names, n.Name)
+		if n.Goal == "" || n.Why == "" || len(n.Example) == 0 {
+			t.Errorf("%s: note incomplete: %+v", n.Name, n)
+		}
+	}
+	if strings.Join(names, ",") != "mcp,telemetry" {
+		t.Errorf("notes = %v", names)
 	}
 }
 

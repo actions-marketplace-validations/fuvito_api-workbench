@@ -3,10 +3,10 @@ import { Terminal, Copy, Check, FolderOpen, FileText, AlertTriangle, XCircle, Ch
 import { cn } from '@/lib/utils'
 import { groupBySection } from '@/lib/cliSections'
 import {
-  getCliCatalog, getCliContext, buildCliCommand, pickCliFile, pickCliFolder,
+  getCliCatalog, getCliContext, getCliNotes, buildCliCommand, pickCliFile, pickCliFolder,
 } from '@/lib/bridge'
 import type {
-  CliCommand, CliInput, CliContext, CliBuildOutput, CliMessage, CliShell, CliFile, CliSuggestion,
+  CliCommand, CliNote, CliInput, CliContext, CliBuildOutput, CliMessage, CliShell, CliFile, CliSuggestion,
 } from '@/lib/bridge'
 
 export type CliBuilderPreset = {
@@ -191,6 +191,7 @@ function Field({ input, value, files, messages, suggestion, runFrom, note, onCha
 export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props) {
   const [catalog, setCatalog] = useState<CliCommand[] | null>(null)
   const [ctx, setCtx] = useState<CliContext | null>(null)
+  const [notes, setNotes] = useState<CliNote[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [command, setCommand] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
@@ -207,10 +208,11 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getCliCatalog(), getCliContext()])
-      .then(([cat, context]) => {
+    Promise.all([getCliCatalog(), getCliContext(), getCliNotes().catch(() => [] as CliNote[])])
+      .then(([cat, context, extra]) => {
         if (cancelled) return
         setCatalog(cat)
+        setNotes(extra)
         setCtx(context)
         setRunFrom(prev => prev || context.runFrom)
         setCommand(prev => prev || cat[0]?.name || '')
@@ -384,6 +386,35 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
                 </div>
               </details>
             ))}
+
+          {notes.length > 0 && (
+            <details className="flex flex-col gap-1.5" aria-label="Also exists">
+              <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)] py-0.5">
+                Also exists ({notes.length})
+              </summary>
+              <div className="mt-1.5 flex flex-col gap-2">
+                {notes.map(n => (
+                  <div key={n.name} className="rounded border border-[var(--color-border)] px-3 py-2 text-xs">
+                    <span className="font-medium">{n.goal}</span>
+                    <p className="mt-0.5 text-[11px] text-[var(--color-muted-foreground)]">{n.why}</p>
+                    {n.example.map(line => (
+                      <div key={line} className="mt-1 flex items-center gap-1">
+                        <code className="flex-1 min-w-0 truncate font-mono text-[11px]">{line}</code>
+                        <button
+                          type="button"
+                          aria-label={`Copy ${line}`}
+                          onClick={() => { void navigator.clipboard?.writeText(line).catch(() => undefined) }}
+                          className="shrink-0 px-1.5 py-0.5 rounded border border-[var(--color-border)] text-[11px] hover:bg-[var(--color-muted)]"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
           </div>
 
           {essential.map(renderField)}
