@@ -1566,3 +1566,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Found on the way:** the screenshot of the CLI Builder sidebar was taken before the chosen command was shown (the committed one held the placeholder, a rerun held the previous command's text), the same race as B-189. It now waits for the command.
 - **Limits:** measured on probe elements on the four backgrounds, not on every place in the app. A class built from pieces at run time is not found. Opacity fading, other colors and the dark theme are not measured (B-195). Not tried in the running app.
 
+### 2026-12-02 — CI was red for nine commits; two fixes before the 0.22.0 release
+
+- **What happened:** CI failed on every push from `ac44b37` (B-190 phase 1) to `c203724` (B-194). Nobody looked: the work was checked locally only. Found when pushing the release commit.
+- **Fix 1, the left bar:** the expanded bar was a fixed 184 px. On the Linux CI machine the font is wider, and "CLI Command Builder" did not fit (the test of B-190 caught it). It was also wrong on every system for a larger font: the setting goes to 24 px. The bar is now as wide as its longest name (`max-content`, at least 184, at most 320). A new test sets the largest font size and failed with the old code.
+- **Fix 2, the bindings check:** `scripts/check_bindings.py` reads only types written over several lines; `SandboxServer` and `SandboxCLI` were one-liners.
+- **Process:** the pre-release list in `release-process.md` lacked the two script checks; added. The rule is also in the notes for working here: look at `gh run list` after a batch of pushes, not only before a release.
+- **Not known:** whether other Linux-only differences exist; CI on the fix is the check.
+

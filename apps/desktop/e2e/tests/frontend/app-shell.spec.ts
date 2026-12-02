@@ -61,6 +61,20 @@ test.describe('App shell', () => {
     expect(broken).toEqual([])
   })
 
+  // The font size setting goes up to 24 px, and fonts differ between systems: the bar follows its names
+  test('every rail name fits on one line at the largest font size', async ({ page }) => {
+    await page.addInitScript(() => {
+      ;((window as unknown as Record<string, Record<string, Record<string, unknown>>>)['__bridge']['settings'])['fontSize'] = 24
+    })
+    await gotoApp(page)
+    const names = page.locator('button[aria-label] > span.text-xs')
+    await expect(names).toHaveCount(8)
+    const broken = await names.evaluateAll(spans => spans
+      .filter(s => s.scrollWidth > s.clientWidth || s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5)
+      .map(s => s.textContent))
+    expect(broken).toEqual([])
+  })
+
   test('the request URL field is not clipped at the smallest window, 900 px', async ({ page }) => {
     await page.setViewportSize({ width: 900, height: 600 })
     await gotoApp(page)

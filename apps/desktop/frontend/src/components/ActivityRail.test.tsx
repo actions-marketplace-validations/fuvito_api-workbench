@@ -90,7 +90,9 @@ describe('ActivityRail', () => {
 
   it('shows labels and no tooltips when expanded', () => {
     const { container } = setup({ expanded: true })
-    expect((container.firstChild as HTMLElement).style.width).toBe('184px')
+    const rail = container.firstChild as HTMLElement
+    expect(rail.style.width).toBe('max-content')
+    expect(rail.style.minWidth).toBe('184px')
     expect(screen.getByText('Requests')).toBeInTheDocument()
     expect(screen.getByText('Contracts')).toBeInTheDocument()
     expect(screen.getByText('Collapse')).toBeInTheDocument()

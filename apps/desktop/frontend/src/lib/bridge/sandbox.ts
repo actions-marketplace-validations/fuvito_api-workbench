@@ -36,9 +36,16 @@ export interface SandboxInfo {
   error?: string
 }
 
-export interface SandboxServer { running: boolean; detail: string }
+export interface SandboxServer {
+  running: boolean
+  detail: string
+}
 
-export interface SandboxCLI { version: string; path: string; error?: string }
+export interface SandboxCLI {
+  version: string
+  path: string
+  error?: string
+}
 
 export type SandboxVerdict = 'expected' | 'unexpected' | 'partly' | 'unchecked'
 

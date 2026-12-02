@@ -56,6 +56,10 @@ go test ./packages/core/...
 # CLI builds clean
 go build -o /tmp/clrsig-check ./apps/cli/...
 
+# The checks CI runs on the scripts: hand-written TypeScript types against the Go structs
+python3 -m unittest discover -s scripts
+python3 scripts/check_bindings.py
+
 # Frontend type check
 cd apps/desktop/frontend && npx tsc --noEmit -p tsconfig.app.json
 
