@@ -37,6 +37,8 @@ export interface CliExitCode {
 
 export interface CliCommand {
   name: string
+  // The heading the command is listed under; the catalog supplies it
+  section: string
   goal: string
   summary: string
   when: string

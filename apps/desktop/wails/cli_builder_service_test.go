@@ -69,6 +69,14 @@ func TestCliBuilder_Catalog(t *testing.T) {
 	svc, _ := cliWorkspace(t)
 	cat := svc.GetCliCatalog()
 	names := []string{}
+	formats := map[string]string{
+		"run": "text,json,junit,html,markdown", "conform": "text,json,junit,html,markdown", "diff": "text,json,junit,html,markdown",
+		"validate": "text,json", "impact": "text,json", "coverage quality": "text,json,csv,markdown,html",
+	}
+	sections := map[string]string{
+		"run": "Run and check", "conform": "Run and check", "validate": "Run and check",
+		"diff": "Changes", "impact": "Changes", "coverage quality": "Coverage",
+	}
 	for _, c := range cat {
 		names = append(names, c.Name)
 		if c.Goal == "" || len(c.ExitCodes) == 0 || len(c.Inputs) == 0 {
@@ -79,14 +87,17 @@ func TestCliBuilder_Catalog(t *testing.T) {
 			have[in.Name] = in
 		}
 		format, hasFormat := have["format"]
-		if !hasFormat || strings.Join(format.Enum, ",") != "text,json,junit,html,markdown" || format.Default != "text" {
+		if c.Section != sections[c.Name] {
+			t.Errorf("%s: section = %q, want %q", c.Name, c.Section, sections[c.Name])
+		}
+		if !hasFormat || strings.Join(format.Enum, ",") != formats[c.Name] || format.Default != "text" {
 			t.Errorf("%s: format input = %+v", c.Name, format)
 		}
 		if out, ok := have["output"]; !ok || out.Kind != "outputFile" {
 			t.Errorf("%s: output input = %+v", c.Name, out)
 		}
 	}
-	if strings.Join(names, ",") != "run,conform,diff" {
+	if strings.Join(names, ",") != "run,conform,validate,diff,impact,coverage quality" {
 		t.Errorf("commands = %v", names)
 	}
 }

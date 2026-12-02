@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Terminal, Copy, Check, FolderOpen, FileText, AlertTriangle, XCircle, CheckCircle2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { groupBySection } from '@/lib/cliSections'
 import {
   getCliCatalog, getCliContext, buildCliCommand, pickCliFile, pickCliFolder,
 } from '@/lib/bridge'
@@ -240,6 +241,15 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
   }, [command, values, runFrom])
 
   const current = catalog?.find(c => c.name === command) ?? null
+  const sections = groupBySection(catalog ?? [])
+
+  // A command that needs the workspace folder (coverage quality) starts with the open one.
+  useEffect(() => {
+    if (!current || !ctx?.workspace) return
+    for (const input of current.inputs) {
+      if (input.role === 'workspace' && input.required && !values[input.name]) setValue(input.name, ctx.workspace)
+    }
+  }, [command, ctx?.workspace]) // eslint-disable-line react-hooks/exhaustive-deps
   const runningServer = runningServers?.[0] ?? null
   const hasServerBox = !!current?.inputs.some(i => i.name === 'base-url')
   useEffect(() => {
@@ -342,23 +352,36 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
         <div className="w-[26rem] shrink-0 overflow-y-auto border-r border-[var(--color-border)] p-4 flex flex-col gap-4">
           <div role="radiogroup" aria-label="What do you want to do?" className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-[var(--color-foreground)]">What do you want to do?</span>
-            {catalog.map(c => (
-              <button
-                key={c.name}
-                type="button"
-                role="radio"
-                aria-checked={c.name === command}
-                onClick={() => chooseCommand(c.name)}
-                className={cn(
-                  'text-left rounded border px-3 py-2 text-xs transition-colors',
-                  c.name === command
-                    ? 'border-[var(--color-accent)] bg-[var(--color-muted)] text-[var(--color-foreground)]'
-                    : 'border-[var(--color-border)] text-[var(--color-foreground)] hover:bg-[var(--color-muted)] hover:border-[var(--color-accent)]',
-                )}
+            {sections.map(sec => (
+              <details
+                key={`${sec.name}-${sec.name === current?.section}`}
+                open={sec.name === current?.section || sections.length === 1}
+                className="flex flex-col gap-1.5"
               >
-                <span className="font-medium">{c.goal}</span>
-                {c.name === command && <span className="block mt-0.5 text-[11px] opacity-80">{c.when}</span>}
-              </button>
+                <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)] py-0.5">
+                  {sec.name} ({sec.commands.length})
+                </summary>
+                <div className="mt-1.5 flex flex-col gap-1.5">
+                  {sec.commands.map(c => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={c.name === command}
+                      onClick={() => chooseCommand(c.name)}
+                      className={cn(
+                        'text-left rounded border px-3 py-2 text-xs transition-colors',
+                        c.name === command
+                          ? 'border-[var(--color-accent)] bg-[var(--color-muted)] text-[var(--color-foreground)]'
+                          : 'border-[var(--color-border)] text-[var(--color-foreground)] hover:bg-[var(--color-muted)] hover:border-[var(--color-accent)]',
+                      )}
+                    >
+                      <span className="font-medium">{c.goal}</span>
+                      {c.name === command && <span className="block mt-0.5 text-[11px] opacity-80">{c.when}</span>}
+                    </button>
+                  ))}
+                </div>
+              </details>
             ))}
           </div>
 

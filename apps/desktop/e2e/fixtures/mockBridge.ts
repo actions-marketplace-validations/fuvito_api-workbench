@@ -72,7 +72,7 @@ export function setupMockBridge() {
     sandboxRun: { exit: 0, output: 'PASSED  65 operations  ·  33 passed  ·  0 failed  ·  32 skipped\n', durationMs: 840, verdict: 'expected', reasons: [], stopped: false, cut: false } as unknown,
     cliCatalog: [
       {
-        name: 'run', goal: 'Run scenarios (a file or a whole folder)', summary: 'Runs scenario files step by step: sends each request, extracts values, and checks every assertion. Give it one file, several, or a folder to run everything inside it.', when: 'To check a workflow such as login, create, fetch, delete, or a whole suite, locally or as a CI gate.',
+        name: 'run', section: 'Run and check', goal: 'Run scenarios (a file or a whole folder)', summary: 'Runs scenario files step by step: sends each request, extracts values, and checks every assertion. Give it one file, several, or a folder to run everything inside it.', when: 'To check a workflow such as login, create, fetch, delete, or a whole suite, locally or as a CI gate.',
         inputs: [
           { name: 'scenario-file', short: '', positional: true, required: true, kind: 'path', role: 'scenario', accepts: ['.yaml'], enum: [], default: '', label: 'Scenario or folder', help: 'A scenario file, or a folder to run every scenario inside it (and in its sub-folders). With several scenarios you get one combined report and one exit code.', example: 'scenarios/user-lifecycle.yaml', group: 'essential' },
           { name: 'env', short: 'e', positional: false, required: false, kind: 'file', role: 'environment', accepts: ['.yaml'], enum: [], default: '', label: 'Environment', help: 'Variables used by placeholders in your requests, such as baseUrl and tokens.', example: 'environments/ci.yaml', group: 'essential' },
@@ -88,7 +88,7 @@ export function setupMockBridge() {
         ],
       },
       {
-        name: 'conform', goal: 'Spec Conformance: check an API against its OpenAPI spec', summary: 'Calls every operation in the spec and checks each response against what the spec declares.', when: 'To confirm a running API still matches its specification, locally or as a CI gate.',
+        name: 'conform', section: 'Run and check', goal: 'Spec Conformance: check an API against its OpenAPI spec', summary: 'Calls every operation in the spec and checks each response against what the spec declares.', when: 'To confirm a running API still matches its specification, locally or as a CI gate.',
         inputs: [
           { name: 'spec', short: '', positional: true, required: true, kind: 'path', role: 'spec', accepts: ['.yaml'], enum: [], default: '', label: 'OpenAPI spec', help: 'The spec file to check against.', example: 'specs/openapi.yaml', group: 'essential' },
           { name: 'base-url', short: 'b', positional: false, required: false, kind: 'text', role: '', accepts: [], enum: [], default: '', label: 'Base URL', help: 'Where the API runs.', example: 'http://localhost:8120', group: 'essential' },
@@ -99,6 +99,15 @@ export function setupMockBridge() {
           { name: 'tags', short: '', positional: false, required: false, kind: 'string', role: '', accepts: [], enum: [], default: '', label: 'Only these tags', help: 'Tags.', example: 'users', group: 'advanced' },
           { name: 'paths', short: '', positional: false, required: false, kind: 'string', role: '', accepts: [], enum: [], default: '', label: 'Only these path prefixes', help: 'Prefixes.', example: '/users', group: 'advanced' },
           { name: 'request-timeout', short: '', positional: false, required: false, kind: 'int', role: '', accepts: [], enum: [], default: '10000', label: 'Request timeout (ms)', help: 'Timeout.', example: '10000', group: 'advanced' },
+        ],
+        outputs: [], exitCodes: [],
+      },
+      {
+        name: 'coverage quality', section: 'Coverage', goal: 'Show what your tests have not proven about a spec', summary: 'Lists the gaps in the coverage recorded in a workspace.', when: 'After runs recorded with a spec and a workspace.',
+        inputs: [
+          { name: 'spec-file', short: '', positional: true, required: true, kind: 'fileOrURL', role: 'spec', accepts: ['.yaml'], enum: [], default: '', label: 'Spec', help: 'The spec the runs were recorded against.', example: 'openapi.yaml', group: 'essential' },
+          { name: 'workspace', short: 'w', positional: false, required: true, kind: 'dir', role: 'workspace', accepts: [], enum: [], default: '', label: 'Workspace folder', help: 'The folder where runs recorded their coverage.', example: '.', group: 'essential' },
+          { name: 'fail-on-gaps', short: '', positional: false, required: false, kind: 'bool', role: '', accepts: [], enum: [], default: 'false', label: 'Fail when there is a gap', help: 'Exit 1 when a gap exists.', example: '', group: 'essential' },
         ],
         outputs: [], exitCodes: [],
       },

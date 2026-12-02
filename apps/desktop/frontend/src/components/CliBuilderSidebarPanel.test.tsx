@@ -24,6 +24,23 @@ describe('CliBuilderSidebarPanel', () => {
     expect(screen.getByRole('button', { name: /clrsig diff/ })).toHaveAttribute('aria-pressed', 'false')
   })
 
+  it('lists the commands under the catalog headings, in the catalog order', async () => {
+    bridge.getCliCatalog.mockResolvedValue([
+      { name: 'run', section: 'Run and check', goal: 'Run scenarios' },
+      { name: 'diff', section: 'Changes', goal: 'Compare two spec versions' },
+      { name: 'impact', section: 'Changes', goal: 'Find which scenarios a spec change breaks' },
+      { name: 'coverage quality', section: 'Coverage', goal: 'Show what is untested' },
+    ])
+    render(<CliBuilderSidebarPanel selected="" onSelect={vi.fn()} />)
+    await screen.findByRole('button', { name: /clrsig run/ })
+    expect(screen.getAllByRole('heading', { level: 4 }).map(h => h.textContent)).toEqual(['Run and check', 'Changes', 'Coverage'])
+    const changes = screen.getByRole('region', { name: 'Changes' })
+    expect(changes).toHaveTextContent('clrsig diff')
+    expect(changes).toHaveTextContent('clrsig impact')
+    expect(changes).not.toHaveTextContent('clrsig run')
+    expect(screen.getByRole('button', { name: /clrsig coverage quality/ })).toBeInTheDocument()
+  })
+
   it('selects a command on the page', async () => {
     const onSelect = vi.fn()
     render(<CliBuilderSidebarPanel selected="" onSelect={onSelect} />)

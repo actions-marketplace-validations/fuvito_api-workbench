@@ -54,6 +54,7 @@ type CliExitCodeIO struct {
 
 type CliCommandIO struct {
 	Name      string          `json:"name"`
+	Section   string          `json:"section"`
 	Goal      string          `json:"goal"`
 	Summary   string          `json:"summary"`
 	When      string          `json:"when"`
@@ -139,7 +140,7 @@ func (s *CliBuilderService) GetCliCatalog() []CliCommandIO {
 	var out []CliCommandIO
 	for _, c := range clispec.All() {
 		io := CliCommandIO{
-			Name: c.Name, Goal: c.Goal, Summary: c.Summary, When: c.When,
+			Name: c.Name, Section: c.Section, Goal: c.Goal, Summary: c.Summary, When: c.When,
 			Inputs: []CliInputIO{}, Outputs: c.Outputs, ExitCodes: exitCodesIO(c.ExitCodes),
 		}
 		for _, in := range c.Inputs {

@@ -20,6 +20,8 @@ const (
 var catalog = []Command{
 	{
 		Name:    "run",
+		Section: SectionRun,
+		Sends:   true,
 		Goal:    "Run scenarios (a file or a whole folder)",
 		Summary: "Runs scenario files step by step: sends each request, extracts values, and checks every assertion. Give it one file, several, or a folder to run everything inside it.",
 		When:    "To check a workflow such as login → create → fetch → delete, or a whole suite, locally or as a CI gate.",
@@ -140,6 +142,8 @@ var catalog = []Command{
 	},
 	{
 		Name:    "conform",
+		Section: SectionRun,
+		Sends:   true,
 		Goal:    "Spec Conformance: check an API against its OpenAPI spec",
 		Summary: "Sends a request to every operation in an OpenAPI spec and checks each response against the schema the spec declares.",
 		When:    "To prove a running API matches its spec with no test files to write.",
@@ -317,7 +321,71 @@ var catalog = []Command{
 		},
 	},
 	{
+		Name:          "validate",
+		Section:       SectionRun,
+		FindsProblems: true,
+		NeedsOneOf:    []string{"scenario-file", "spec"},
+		Goal:          "Check scenario files for mistakes, without sending anything",
+		Summary:       "Reads scenario files and reports mistakes. Nothing is sent. With Strict it also reports scenarios that are valid but weak; with a spec it checks the OpenAPI document itself.",
+		When:          "Before committing a scenario or a spec, or as a fast first step in a pipeline, before anything talks to an API.",
+		Inputs: []Input{
+			{
+				Name: "scenario-file", Positional: true,
+				Kind: KindPath, Role: RoleScenario, Accepts: specExts,
+				Label:   "Scenario or folder",
+				Help:    "A scenario file, or a folder to check every scenario inside it. Optional when you give a spec to check.",
+				Example: "scenarios/",
+				Group:   GroupEssential,
+			},
+			{
+				Name: "spec", Kind: KindFile, Role: RoleSpec, Accepts: specExts,
+				Label:   "OpenAPI spec to check",
+				Help:    "Also check the spec itself: a missing operationId, a required property that is not declared, an example that breaks its format.",
+				Example: "openapi.yaml",
+				Group:   GroupEssential,
+			},
+			{
+				Name: "strict", Kind: KindBool, Default: "false",
+				Label: "Strict check",
+				Help:  "Also warn about steps that check nothing and extract nothing, and extractions no later step uses. Warnings then fail the check.",
+				Group: GroupEssential,
+			},
+			{
+				Name: "env", Short: "e", Kind: KindFile, Role: RoleEnvironment, Accepts: specExts,
+				Label:    "Environment",
+				Help:     "With Strict: the environment the scenarios will run against, so a {{name}} that nothing defines can be found.",
+				Example:  "environments/local.yaml",
+				Requires: []Requirement{{Input: "strict"}},
+				Group:    GroupEssential,
+			},
+			{
+				Name: "no-recursive", Kind: KindBool, Default: "false",
+				Label: "Top level of folders only",
+				Help:  "For folders: do not look in sub-folders.",
+				Group: GroupAdvanced,
+			},
+			{
+				Name: "format", Short: "f", Kind: KindEnum, Enum: []string{"text", "json"}, Default: "text",
+				Label: "Report format", Help: "text for people, json for scripts.", Group: GroupEssential,
+			},
+			{
+				Name: "output", Short: "o", Kind: KindOutputFile,
+				Label: "Save result to", Help: outputHelp, Example: "reports/validate.json",
+				Group: GroupEssential,
+			},
+		},
+		Outputs: []string{
+			"OK, or one line per mistake (with the step), on the screen or in the file you choose. It does not mean the scenario will pass: nothing was sent.",
+		},
+		ExitCodes: []ExitCode{
+			{0, "No errors (and, with Strict, no warnings).", "The pipeline step succeeds."},
+			{1, "A file has errors or warnings, or is not valid YAML or JSON.", "The pipeline step fails: fix the files the report names."},
+			{2, "A file could not be read (for example, it does not exist), or the command was wrong.", "The pipeline step fails: fix the command or the path first."},
+		},
+	},
+	{
 		Name:    "diff",
+		Section: SectionChanges,
 		Goal:    "Detect breaking changes between two specs",
 		Summary: "Compares two versions of an OpenAPI spec and classifies every change as breaking, potentially breaking, or informational.",
 		When:    "Before shipping a new API version, to see what would break existing clients.",
@@ -382,6 +450,104 @@ var catalog = []Command{
 			{0, "No change at or above the --fail-on level (breaking by default).", "The pipeline step succeeds: safe to ship."},
 			{1, "One or more changes at or above the --fail-on level (breaking by default).", "The pipeline step fails: review before shipping."},
 			{2, "A spec could not be read or parsed, or a configuration error.", "The pipeline step fails: fix the command or the specs first."},
+		},
+	},
+	{
+		Name:    "impact",
+		Section: SectionChanges,
+		Goal:    "Find which scenarios a spec change breaks",
+		Summary: "Compares two versions of a spec as diff does, then looks through your scenario files for steps that call something the change breaks. Nothing is sent.",
+		When:    "Before shipping a new API version, to see which of your own scenarios must change with it.",
+		Inputs: []Input{
+			{
+				Name: "base-spec", Positional: true, Required: true,
+				Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label: "Current spec", Help: "The spec clients use today (the baseline).",
+				Example: "openapi-v1.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "revision-spec", Positional: true, Required: true,
+				Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label: "New spec", Help: "The spec you are about to ship.",
+				Example: "openapi-v2.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "scenario-file", Positional: true, Required: true,
+				Kind: KindPath, Role: RoleScenario, Accepts: specExts,
+				Label:   "Scenario or folder",
+				Help:    "The scenarios to look through. It knows only the files you give it: no result for the others.",
+				Example: "scenarios/", Group: GroupEssential,
+			},
+			{
+				Name: "no-recursive", Kind: KindBool, Default: "false",
+				Label: "Top level of folders only", Help: "For folders: do not look in sub-folders.",
+				Group: GroupAdvanced,
+			},
+			{
+				Name: "format", Short: "f", Kind: KindEnum, Enum: []string{"text", "json"}, Default: "text",
+				Label: "Report format", Help: "text for people, json for scripts.", Group: GroupEssential,
+			},
+			{
+				Name: "output", Short: "o", Kind: KindOutputFile,
+				Label: "Save report to", Help: outputHelp, Example: "reports/impact.json",
+				Group: GroupEssential,
+			},
+		},
+		Outputs: []string{
+			"The breaking changes, then the scenarios with a step that calls one of them (file, step and reason), or a line saying none match.",
+		},
+		ExitCodes: []ExitCode{
+			{0, "No scenario you gave is affected.", "The pipeline step succeeds. This speaks only for these files, not for all your clients."},
+			{1, "At least one step calls something the change breaks.", "The pipeline step fails: update the scenario together with the spec."},
+			{2, "A spec or a file could not be read.", "The pipeline step fails: fix the command or the files first."},
+		},
+	},
+	{
+		Name:    "coverage quality",
+		Section: SectionCoverage,
+		Goal:    "Show what your tests have not proven about a spec",
+		Summary: "Reads the coverage recorded in a workspace over many runs and lists the gaps: operations never reached, only the happy path, secured operations never tried with credentials, and declared errors that never happened. Nothing is sent.",
+		When:    "After runs recorded with a spec and a workspace, to see what is untested, or as a gate that fails when there is a gap.",
+		Inputs: []Input{
+			{
+				Name: "spec-file", Positional: true, Required: true,
+				Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
+				Label: "Spec", Help: "The spec the runs were recorded against.",
+				Example: "openapi.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "workspace", Short: "w", Required: true,
+				Kind: KindDir, Role: RoleWorkspace,
+				Label:   "Workspace folder",
+				Help:    "The folder where runs recorded their coverage (the one you gave run with its workspace option).",
+				Example: ".",
+				Group:   GroupEssential,
+			},
+			{
+				Name: "fail-on-gaps", Kind: KindBool, Default: "false",
+				Label: "Fail when there is a gap",
+				Help:  "Exit 1 when a gap exists, or when nothing was recorded for the spec. Without it, gaps are only reported.",
+				Group: GroupEssential,
+			},
+			{
+				Name: "format", Short: "f", Kind: KindEnum, Enum: []string{"text", "json", "csv", "markdown", "html"}, Default: "text",
+				Label: "Report format",
+				Help:  "text, json, csv, markdown or html. With no data recorded, text prints a sentence; the others give a report with nothing covered.",
+				Group: GroupEssential,
+			},
+			{
+				Name: "output", Short: "o", Kind: KindOutputFile,
+				Label: "Save report to", Help: outputHelp, Example: "reports/coverage.html",
+				Group: GroupEssential,
+			},
+		},
+		Outputs: []string{
+			"Per operation: NEVER EXERCISED, HAPPY PATH ONLY, SECURED NEVER AUTHED and UNTESTED ERROR PATHS, with a total.",
+		},
+		ExitCodes: []ExitCode{
+			{0, "The report was made (with Fail when there is a gap: there was data and no gap).", "The pipeline step succeeds."},
+			{1, "With Fail when there is a gap: a gap, or nothing was recorded.", "The pipeline step fails: add the missing tests, or record runs first."},
+			{2, "The spec or the command was wrong, or the workspace is not a folder.", "The pipeline step fails: fix the command first."},
 		},
 	},
 }

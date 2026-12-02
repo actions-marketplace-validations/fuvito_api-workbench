@@ -90,12 +90,34 @@ type ExitCode struct {
 	ForCI   string // what a pipeline does with it
 }
 
+// Section groups the commands in the builder's list: the page and the sidebar show the
+// commands under these headings, in this order.
+const (
+	SectionRun      = "Run and check"
+	SectionChanges  = "Changes"
+	SectionCoverage = "Coverage"
+	SectionFiles    = "Files and setup"
+)
+
 // Command describes one clrsig command.
 type Command struct {
-	Name    string // as typed after clrsig, e.g. "run"
+	// Name is as typed after clrsig. A sub-command has its whole path, e.g. "coverage quality".
+	Name    string
+	Section string // the heading it is listed under, one of the Section constants
 	Goal    string // what the user wants to do, in plain words
 	Summary string // one or two sentences on what the command does
 	When    string // when to use it
+
+	// Sends is true when the command sends requests to an API. Only those can have a {{name}}
+	// that nothing defines, so only those are checked for it.
+	Sends bool
+	// FindsProblems is true when finding problems in its input files is the command's job
+	// (validate), so a problem in one is a note for the builder, not an error that blocks the
+	// command.
+	FindsProblems bool
+	// NeedsOneOf names inputs of which at least one must be given (validate takes scenarios,
+	// a spec to check, or both).
+	NeedsOneOf []string
 
 	Inputs    []Input
 	Outputs   []string // what the command prints or writes
