@@ -3,6 +3,15 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.23.0 — 2026-12-01
+
+- New, in the app: the CLI Command Builder builds, checks and explains every clrsig command, not only run, conform and diff: validate, impact, the three coverage commands, the four bundle commands, generate, request, init (and its GitHub Actions workflow), config show and import. Each has fields in plain words, a check before anything runs, the command for bash, PowerShell and cmd, what it prints, and what its exit codes mean for a pipeline
+- New, in the app: the commands are listed under headings (Run and check, Changes, Coverage, Files and setup), in the page and in the sidebar; the heading of the chosen command is open. Commands that need a workspace folder start with the open workspace. A closed Also exists section explains mcp and telemetry, which have no form, with a command to copy
+- New, in the app: a command that deletes, replaces or sends for real shows a warning that does not stop you copying it: coverage reset, generate with the replace option, bundle import with overwrite, bundle export with secret values kept, bundle run and request
+- Changed, in the app: a mistake that validate finds in a scenario is shown as a warning in the builder, not as an error that stops the command from being built, because finding mistakes is what validate is for. validate also no longer warns about a variable no environment defines: it sends nothing
+- Fix, in the app: a report file suggested for a coverage report in CSV format ended in .txt; it now ends in .csv
+- Docs: the user guide lists the commands and the warnings; the builder's pictures show the real list of commands. No change to what any clrsig command does or to a file format
+
 ## 0.22.0 — 2026-12-01
 
 - New, in the app: a Tips window opens when the app starts, with ten short highlights: what Contract Validation and Spec Conformance are, and things the app and clrsig can do, with commands to copy and parts of screenshots. The first time, the two purposes come first; after that the order is random. Tick "Don't show tips when the app starts" to stop it; Help → Tips… opens it at any time
