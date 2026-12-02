@@ -1557,3 +1557,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Guards:** `lightTheme.test.ts` fails for a 100 to 300 text shade in the source without a light-theme rule; `light-contrast.spec.ts` measures the failed assertion in both themes. Both failed before the fix.
 - **Limits:** only the failed assertion is measured in a real page; the guard checks that a rule exists, not its contrast. Other shades and see-through variants were not measured (B-194). Not tried in the running app.
 
+### 2026-12-01 — B-194: every text color class readable in the light theme
+
+- **Measured first,** in a browser, each of the 37 text color classes written in the app, on the page, a card, a gray row and a light tint of its own color: **19 were below 4.5:1** somewhere. Examples: sky 1.67, see-through amber 1.21, the left bar's “Collapse” (border color as text) 1.43. Four were 400 shades that already had a light color: amber, cyan and orange failed on gray rows or tints.
+- **Fix,** in the `:root.light` rules only: darker colors; the see-through variants get the solid color; hover states go darker; “Collapse” and one faded note use the muted text color. The amber 400, cyan and orange colors are slightly darker than before. The dark theme is unchanged.
+- **Two special cases,** written in the test: `text-[var(--color-background)]` is inverted tooltip text, measured on its dark background; `text-amber-500` colors folder icons only, held to 3:1.
+- **Guard:** `light-contrast.spec.ts` finds the classes in the source and measures each; CI runs it. It replaces `lightTheme.test.ts` (B-193), which only checked that a rule existed. The new test failed before the fix.
+- **Found on the way:** the screenshot of the CLI Builder sidebar was taken before the chosen command was shown (the committed one held the placeholder, a rerun held the previous command's text), the same race as B-189. It now waits for the command.
+- **Limits:** measured on probe elements on the four backgrounds, not on every place in the app. A class built from pieces at run time is not found. Opacity fading, other colors and the dark theme are not measured (B-195). Not tried in the running app.
+

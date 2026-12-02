@@ -91,24 +91,42 @@ button svg, a svg, .ui-icon svg, svg.ui-icon {
   height: calc(var(--font-size-code) * 1.1);
 }
 
-/* Light theme: Tailwind 400 variants are too light on white — remap to 700. */
-:root.light .text-emerald-400 { color: oklch(0.47 0.14 162); }
+/* Light theme text colors. The shades used in the dark theme are too light on a light background.
+   Each color here reaches 4.5:1 on the page, on cards, on gray hovered or selected rows and on a
+   light tint of itself (B-193, B-194). The see-through variants get the solid color: faded text is
+   unreadable here. light-contrast.spec.ts measures every text color class written in the app and
+   fails for one that is too pale. */
 :root.light .text-blue-400    { color: oklch(0.44 0.17 264); }
-:root.light .text-amber-400   { color: oklch(0.55 0.14 56);  }
-:root.light .text-orange-400  { color: oklch(0.53 0.17 36);  }
-:root.light .text-red-400     { color: oklch(0.49 0.17 22);  }
 :root.light .text-purple-400  { color: oklch(0.42 0.21 309); }
-:root.light .text-cyan-400    { color: oklch(0.52 0.11 207); }
-
-/* The 300 variants are paler still (B-193). As text they sit on tinted rows too, so they are a step
-   darker than the 400s above; on hover they go darker again, so that hovering still shows.
-   lightTheme.test.ts fails for a pale shade in use that has no color here. */
-:root.light .text-red-300        { color: oklch(0.45 0.17 22);  }
-:root.light .text-emerald-300    { color: oklch(0.42 0.12 162); }
-:root.light .text-amber-300\/80  { color: oklch(0.48 0.12 56);  }
-:root.light .hover\:text-red-300:hover     { color: oklch(0.38 0.15 22);  }
-:root.light .hover\:text-amber-300:hover   { color: oklch(0.42 0.11 56);  }
-:root.light .hover\:text-emerald-300:hover { color: oklch(0.36 0.10 162); }
+:root.light .text-orange-400  { color: oklch(0.51 0.17 36);  }
+:root.light .text-cyan-400    { color: oklch(0.48 0.10 207); }
+:root.light .text-sky-400     { color: oklch(0.48 0.12 237); }
+:root.light .text-violet-400,
+:root.light .text-violet-500  { color: oklch(0.47 0.21 293); }
+:root.light .text-red-400,
+:root.light .text-red-400\/60     { color: oklch(0.49 0.17 22);  }
+:root.light .text-emerald-400,
+:root.light .text-emerald-400\/60,
+:root.light .text-emerald-500     { color: oklch(0.47 0.14 162); }
+:root.light .text-amber-400,
+:root.light .text-amber-400\/60,
+:root.light .text-amber-400\/80   { color: oklch(0.50 0.13 56);  }
+/* folder icons only: an icon needs 3:1, and stays closer to amber */
+:root.light .text-amber-500       { color: oklch(0.58 0.13 65);  }
+/* the 300 variants are used where text sits on a tinted row, so they are a step darker */
+:root.light .text-red-300         { color: oklch(0.45 0.17 22);  }
+:root.light .text-emerald-300     { color: oklch(0.42 0.12 162); }
+:root.light .text-amber-300\/80   { color: oklch(0.48 0.12 56);  }
+/* on hover darker again, so that hovering still shows */
+:root.light .hover\:text-red-300:hover,
+:root.light .hover\:text-red-400:hover         { color: oklch(0.38 0.15 22);  }
+:root.light .hover\:text-amber-300:hover       { color: oklch(0.42 0.11 56);  }
+:root.light .hover\:text-emerald-300:hover,
+:root.light .hover\:text-emerald-400:hover     { color: oklch(0.36 0.10 162); }
+:root.light .hover\:text-violet-400:hover      { color: oklch(0.38 0.19 293); }
+/* faded text, and the border color used as text for the left bar's "Collapse" */
+:root.light .text-\[var\(--color-muted-foreground\)\]\/60,
+:root.light .text-\[var\(--color-border\)\]    { color: var(--color-muted-foreground); }
 
 /* Timing bar segments stay vivid in both themes */
 :root.light .bg-purple-500 { background-color: oklch(0.47 0.21 309); }

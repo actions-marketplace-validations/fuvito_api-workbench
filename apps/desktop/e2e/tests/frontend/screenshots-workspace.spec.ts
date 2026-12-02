@@ -5,7 +5,7 @@
  *
  * Run with: pnpm test -- --grep @screenshot-workspace
  */
-import { test, gotoApp } from '../../fixtures/test.js'
+import { test, expect, gotoApp } from '../../fixtures/test.js'
 import { tipImage } from '../../fixtures/tipImage.js'
 import type { Page } from '@playwright/test'
 import path from 'path'
@@ -117,7 +117,8 @@ for (const theme of ['dark', 'light'] as const) {
     await openWorkspacePage(page, theme)
     await page.locator('button[aria-label="CLI Command Builder"]').click()
     await page.getByTestId('sidebar-cli').getByRole('button', { name: /clrsig conform/ }).click()
-    await page.getByTestId('cli-command').waitFor({ timeout: 5_000 })
+    // wait for the command of the chosen one: until then the box holds a placeholder or the earlier command
+    await expect(page.getByTestId('cli-command')).toContainText('clrsig conform')
     await page.screenshot({ path: path.join(IMAGES_DIR, `19-cli-builder-sidebar${suffix}.png`), animations: 'disabled' })
   })
 }

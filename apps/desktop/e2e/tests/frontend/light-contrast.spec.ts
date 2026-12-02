@@ -1,5 +1,8 @@
 import { test, expect, gotoApp } from '../../fixtures/test.js'
 import type { Locator } from '@playwright/test'
+import { readdirSync, readFileSync, statSync } from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // The contrast between a text and what is painted behind it (WCAG ratio). The colors are painted on
 // a canvas, which turns any CSS color notation into pixels and blends the see-through layers.
@@ -57,3 +60,62 @@ for (const theme of ['light', 'dark'] as const) {
     expect(Math.min(...ratios), `contrast ratios: ${ratios.map(r => r.toFixed(2)).join(', ')}`).toBeGreaterThanOrEqual(4.5)
   })
 }
+
+// Every colored text class written in the app, found in its source, so a new one is measured too.
+// A class built from pieces at run time is not found.
+const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../frontend/src')
+const sourceFiles = (dir: string): string[] => readdirSync(dir).flatMap(name => {
+  const full = path.join(dir, name)
+  if (statSync(full).isDirectory()) return sourceFiles(full)
+  return /\.tsx?$/.test(name) && !/\.test\./.test(name) ? [full] : []
+})
+const TEXT_CLASS = /(?<![\w-])(?:(?:hover|focus|group-hover):)?text-(?:(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}|\[var\(--color-[a-z-]+\)\])(?:\/\d+)?/g
+const textClasses = [...new Set(sourceFiles(SRC).flatMap(file => readFileSync(file, 'utf8').match(TEXT_CLASS) ?? []))].sort()
+
+// Classes that are not text on the light theme's own backgrounds
+const SPECIAL: Record<string, { backgrounds?: string[]; minimum?: number; why: string }> = {
+  'text-[var(--color-background)]': { backgrounds: ['foreground'], why: 'inverted text, on a tooltip painted in the text color' },
+  'text-amber-500': { minimum: 3, why: 'colors folder icons only; WCAG asks 3:1 of an icon' },
+}
+
+test('every text color class in the app is readable in the light theme', async ({ page }) => {
+  test.setTimeout(120_000)
+  await page.addInitScript(() => {
+    ;((window as unknown as Record<string, Record<string, Record<string, unknown>>>)['__bridge']['settings'])['theme'] = 'light'
+  })
+  await gotoApp(page)
+  await page.waitForFunction(() => document.documentElement.classList.contains('light'))
+  expect(textClasses.length).toBeGreaterThan(25)
+
+  const tooPale: string[] = []
+  for (const name of textClasses) {
+    const family = name.match(/text-([a-z]+)-\d/)?.[1]
+    // the page, a card, a hovered or selected row, and a light tint of the text's own color
+    const backgrounds = SPECIAL[name]?.backgrounds ?? ['background', 'card', 'muted', ...(family ? ['tint'] : [])]
+    for (const background of backgrounds) {
+      await page.mouse.move(1200, 700)
+      await page.evaluate(([name, background, family]) => {
+        document.getElementById('probe')?.remove()
+        const box = document.createElement('div')
+        box.id = 'probe'
+        box.className = 'group'
+        box.style.cssText = `position:fixed;left:0;top:0;z-index:999;padding:20px;background:var(--color-${background === 'tint' ? 'background' : background})`
+        const inner = document.createElement('div')
+        if (background === 'tint') inner.style.background = `color-mix(in srgb, var(--color-${family}-500, transparent) 10%, transparent)`
+        const sample = document.createElement('span')
+        sample.className = name
+        sample.textContent = 'Sample text'
+        sample.style.transition = 'none'
+        inner.appendChild(sample)
+        box.appendChild(inner)
+        document.body.appendChild(box)
+      }, [name, background, family ?? ''])
+      const sample = page.locator('#probe span')
+      if (name.includes('hover:')) await sample.hover()
+      const ratio = await contrast(sample)
+      if (ratio < (SPECIAL[name]?.minimum ?? 4.5)) tooPale.push(`${name} on ${background}: ${ratio.toFixed(2)}`)
+    }
+  }
+  expect(tooPale, 'add a light-theme color for these in index.css').toEqual([])
+})
+
