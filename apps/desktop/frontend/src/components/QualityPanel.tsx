@@ -82,7 +82,7 @@ function QualitySection({
           : <ChevronRight size={11} className={cn('shrink-0', accentText)} />}
         <span className={cn('shrink-0', accentText)}>{icon}</span>
         <span className={cn('text-[10px] font-semibold uppercase tracking-widest', accentText)}>{title}</span>
-        <span className={cn('text-[10px] tabular-nums', accentText, 'opacity-60')}>{count}</span>
+        <span className={cn('text-[10px] tabular-nums', accentText)}>{count}</span>
         {open && <span className="ml-auto text-[10px] text-[var(--color-muted-foreground)] italic">{hint}</span>}
       </button>
       {open && children}
@@ -138,7 +138,7 @@ export function QualityPanel({ quality, compact = false }: Props) {
     <div className="border-t border-[var(--color-border)]">
       <div className="px-4 py-2 bg-[var(--color-background)] border-b border-[var(--color-border)] flex items-center gap-2">
         <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)]">Quality Signals</span>
-        <span className="text-[10px] text-[var(--color-muted-foreground)] opacity-60">what have you NOT proven?</span>
+        <span className="text-[10px] text-[var(--color-muted-foreground)]">what have you NOT proven?</span>
         <span className="ml-auto text-[10px] font-semibold text-amber-400 tabular-nums">
           {gapOperations} operation{gapOperations !== 1 ? 's' : ''} with gaps
         </span>

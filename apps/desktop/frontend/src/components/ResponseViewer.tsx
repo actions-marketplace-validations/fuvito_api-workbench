@@ -44,6 +44,7 @@ function HeadersTable({ headers }: { headers: Array<{ name: string; value: strin
           type="button"
           onClick={copyAll}
           title="Copy all headers"
+          aria-label="Copy all headers"
           className="flex items-center gap-1 text-[10px] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] transition-colors"
         >
           {copied ? <Check size={11} className="text-emerald-400" /> : <Copy size={11} />}
@@ -189,6 +190,7 @@ export function ResponseViewer({ response, previousResponse, loading, cachedAt, 
             type="button"
             onClick={onCollapse}
             title="Collapse response panel"
+            aria-label="Collapse response panel"
             className="p-1 rounded text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] hover:bg-[var(--color-muted)] transition-colors"
           >
             <ChevronRight size={12} />
@@ -210,7 +212,7 @@ export function ResponseViewer({ response, previousResponse, loading, cachedAt, 
               className="p-1 rounded flex items-center gap-1 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] hover:bg-[var(--color-muted)] transition-colors"
             >
               <Search size={12} />
-              <span className="text-[10px] font-mono opacity-60 hidden sm:inline">Ctrl+F</span>
+              <span className="text-[10px] font-mono hidden sm:inline">Ctrl+F</span>
             </button>
             <button
               type="button"
@@ -238,9 +240,10 @@ export function ResponseViewer({ response, previousResponse, loading, cachedAt, 
                 onClick={handleCopy}
                 title={copied ? 'Copied!' : 'Copy response body'}
                 aria-label="Copy response body"
-                className="p-1 rounded text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] hover:bg-[var(--color-muted)] transition-colors"
+                className="flex items-center gap-1 px-1.5 py-1 rounded text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] hover:bg-[var(--color-muted)] transition-colors"
               >
                 {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
+                <span className="text-[10px]">Copy</span>
               </button>
               {copied && (
                 <span className="absolute -top-7 left-1/2 -translate-x-1/2 bg-[var(--color-foreground)] text-[var(--color-background)] text-[10px] font-semibold px-1.5 py-0.5 rounded whitespace-nowrap pointer-events-none">

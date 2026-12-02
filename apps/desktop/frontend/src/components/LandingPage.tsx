@@ -127,7 +127,7 @@ export function LandingPage({
                     <FolderOpen size={12} className="shrink-0 opacity-50" />
                     <div className="flex-1 min-w-0">
                       <span className="font-medium text-[var(--color-foreground)] truncate block">{workspaceName(p)}</span>
-                      <span className="text-[10px] opacity-50 truncate block">{workspaceDir(p)}</span>
+                      <span className="text-[10px] text-[var(--color-muted-foreground)] truncate block">{workspaceDir(p)}</span>
                     </div>
                     <ChevronRight size={11} className="shrink-0 opacity-0 group-hover:opacity-60 transition-opacity" />
                   </button>

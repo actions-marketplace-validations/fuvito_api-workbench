@@ -95,7 +95,7 @@ export function VarValueInput({ value, onChange, placeholder, envVarNames }: Var
                 )}
               >
                 {item.label}
-                {item.hint && <span className="ml-2 font-sans text-[10px] opacity-70">{item.hint}</span>}
+                {item.hint && <span className="ml-2 font-sans text-[10px]">{item.hint}</span>}
               </button>
             </li>
           ))}

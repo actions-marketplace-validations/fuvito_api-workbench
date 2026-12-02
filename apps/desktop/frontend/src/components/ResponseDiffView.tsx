@@ -59,7 +59,7 @@ export const DiffView = memo(function DiffView({ prev, curr }: { prev: string; c
             'select-none w-4 shrink-0 font-semibold',
             line.type === 'add' && 'text-emerald-400',
             line.type === 'remove' && 'text-red-400',
-            line.type === 'equal' && 'opacity-20 text-[var(--color-foreground)]',
+            line.type === 'equal' && 'opacity-60 text-[var(--color-foreground)]',
           )}>
             {line.type === 'add' ? '+' : line.type === 'remove' ? '−' : ' '}
           </span>
@@ -67,7 +67,7 @@ export const DiffView = memo(function DiffView({ prev, curr }: { prev: string; c
             'flex-1 break-all',
             line.type === 'add' && 'text-emerald-300',
             line.type === 'remove' && 'text-red-400',
-            line.type === 'equal' && 'text-[var(--color-foreground)] opacity-30',
+            line.type === 'equal' && 'text-[var(--color-foreground)] opacity-60',
           )}>
             {line.text}
           </span>

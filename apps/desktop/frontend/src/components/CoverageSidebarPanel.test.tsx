@@ -29,6 +29,16 @@ describe('CoverageSidebarPanel', () => {
     expect(await screen.findByText('Nothing recorded in Contracts yet')).toBeInTheDocument()
   })
 
+  // Project rule: a scenario without a spec is information, never a problem, and a spec is not presented
+  // as a requirement for Contract Validation.
+  it('says that a scenario without a spec is not a problem, and never that a spec is required', async () => {
+    render(<CoverageSidebarPanel workspacePath="/ws" selectedSpecFile={null} onSelectSpec={vi.fn()} />)
+    const empty = (await screen.findByText('Nothing recorded in Contracts yet')).parentElement!
+    expect(empty).toHaveTextContent('A scenario without a spec does not appear here, and that is not a problem')
+    expect(empty).toHaveTextContent('Workspace page')
+    expect(empty.textContent).not.toMatch(/(required|must|need(s|ed)? a spec)/i)
+  })
+
   it('lists specs with percentage, ops and run summary', async () => {
     b.listAccumulatedCoverage.mockResolvedValue([entry({ failedRuns: 1, totalRuns: 1, passedRuns: 0 })])
     render(<CoverageSidebarPanel workspacePath="/ws" selectedSpecFile="specs/users.yaml" onSelectSpec={vi.fn()} />)

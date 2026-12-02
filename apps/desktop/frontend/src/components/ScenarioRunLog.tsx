@@ -315,7 +315,7 @@ export function ScenarioRunLog({ workspacePath, refreshTrigger, onSelectScenario
           <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
             <ScrollText size={20} className="text-[var(--color-muted-foreground)] opacity-30" />
             <p className="text-xs text-[var(--color-muted-foreground)]">No runs yet</p>
-            <p className="text-[11px] text-[var(--color-muted-foreground)] opacity-60">
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
               Run a scenario to see it here
             </p>
           </div>

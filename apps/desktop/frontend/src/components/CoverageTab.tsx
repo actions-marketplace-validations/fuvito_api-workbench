@@ -44,7 +44,7 @@ function StatTile({ label, count, total, hint, tone }: {
         <span className="text-sm tabular-nums text-[var(--color-muted-foreground)]">{share(count, total)}%</span>
       </div>
       <div className="text-[11px] text-[var(--color-muted-foreground)] mt-0.5">
-        {hint} <span className="opacity-70">· of {total}</span>
+        {hint} <span>· of {total}</span>
       </div>
     </div>
   )
@@ -69,7 +69,6 @@ function OpRow({ op, covered, lastResult }: {
   return (
     <div className={cn(
       'flex items-center gap-3 px-4 py-2 border-b border-[var(--color-border)] last:border-0 text-xs',
-      !covered && 'opacity-60',
     )}>
       <span className={cn(
         'font-mono font-bold w-16 shrink-0 px-1.5 py-0.5 rounded text-center text-[11px]',
@@ -441,7 +440,7 @@ export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) 
         <div className="flex flex-col items-center justify-center flex-1 gap-3">
           <BarChart2 size={36} className="text-[var(--color-muted-foreground)] opacity-20" />
           <p className="text-sm text-[var(--color-muted-foreground)]">Select a spec from the sidebar</p>
-          <p className="text-xs text-[var(--color-muted-foreground)] opacity-60">
+          <p className="text-xs text-[var(--color-muted-foreground)]">
             Click a spec in the Contracts panel to view its details
           </p>
         </div>
@@ -461,7 +460,7 @@ export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) 
         <div className="flex flex-col items-center justify-center flex-1 gap-3">
           <BarChart2 size={36} className="text-[var(--color-muted-foreground)] opacity-20" />
           <p className="text-sm text-[var(--color-muted-foreground)]">No data for this spec yet</p>
-          <p className="text-xs text-[var(--color-muted-foreground)] opacity-60">
+          <p className="text-xs text-[var(--color-muted-foreground)]">
             Run a scenario with <code className="font-mono">specFile: {specFile}</code>
           </p>
         </div>

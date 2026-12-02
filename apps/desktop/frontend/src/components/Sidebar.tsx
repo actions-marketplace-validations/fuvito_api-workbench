@@ -239,7 +239,7 @@ export function Sidebar({
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <Clock size={20} className="text-[var(--color-muted-foreground)] opacity-30" />
                 <p className="text-xs text-[var(--color-muted-foreground)]">No requests yet</p>
-                <p className="text-[11px] text-[var(--color-muted-foreground)] opacity-60">Send a request to see it here</p>
+                <p className="text-[11px] text-[var(--color-muted-foreground)]">Send a request to see it here</p>
               </div>
             ) : (
               <p className="px-3 py-1.5 text-[10px] text-[var(--color-muted-foreground)] italic border-b border-[var(--color-border)]">
@@ -248,7 +248,7 @@ export function Sidebar({
             )}
             {history.length > 0 && groupHistoryByDate(history).map(group => (
               <div key={group.label}>
-                <p className="sticky top-0 px-3 py-0.5 text-[9px] uppercase tracking-wider font-semibold text-[var(--color-muted-foreground)] opacity-60 border-b border-[var(--color-border)] bg-[var(--color-card)]">
+                <p className="sticky top-0 px-3 py-0.5 text-[9px] uppercase tracking-wider font-semibold text-[var(--color-muted-foreground)] border-b border-[var(--color-border)] bg-[var(--color-card)]">
                   {group.label}
                 </p>
                 <ul>

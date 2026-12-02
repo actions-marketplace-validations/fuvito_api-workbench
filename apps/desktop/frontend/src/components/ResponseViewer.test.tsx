@@ -106,6 +106,14 @@ describe('ResponseViewer — states', () => {
 })
 
 describe('ResponseViewer — header actions', () => {
+  it('names Copy in words, and every icon button of the response bar for a screen reader', () => {
+    renderViewer({ response: resp({}), onCollapse: vi.fn() })
+    expect(screen.getByText('Copy')).toBeVisible()
+    for (const name of ['Collapse response panel', 'Search body', 'Copy response body']) {
+      expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0)
+    }
+  })
+
   it('collapses the panel', () => {
     const onCollapse = vi.fn()
     renderViewer({ onCollapse })
