@@ -1589,3 +1589,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **What guards it:** the parity test walks the command tree with the words of each name; a new test parses the examples of every catalog entry (required inputs only, and every input) with the real command tree; build tests for each new command (rules, quoting of a path with a space in each shell, findings versus errors); Vitest for the grouping; Playwright for the headings, the two-word command and the workspace default, at 900 × 600. Writing the tests found that `csv` had no file extension.
 - **Behaviour:** none for the CLI. The builder shows three more commands.
 - **Not done:** not released; batches 2 and 3 (`coverage list`, `coverage reset`, `bundle`, `generate`, `request`, `init`, `config show`, `import`, and notes for `mcp` and `telemetry`); several scenario files in one argument; screenshots (`13`, `14`, `19`), the tips and the course still show three commands.
+
+### 2026-12-01 — Batch 1 of the CLI builder failed CI once (my check was empty)
+
+- **What happened:** the batch 1 push was red in "Desktop — build". Three test fixtures lacked the new `section` field. I had run `npx tsc --noEmit` in the frontend folder, which uses the root `tsconfig.json`; that file only lists references, so it checks no files and always passes. CI runs `tsc -b`, which checks the app and its tests.
+- **Fix:** fixtures given a section (`8ad49a9`); CI green on that commit, all 8 jobs.
+- **Guard:** the pre-release list and README-DEVELOPER already name `npx tsc --noEmit -p tsconfig.app.json`, which does check the files. Run that (or `npx tsc -b`) before a push, never the bare form.
+- **Not done:** nothing in CI changed; the checks there were right.
