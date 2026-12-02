@@ -1,6 +1,6 @@
 # Local test projects: run `clrsig` examples from the app, in development runs
 
-**Status:** In progress (accepted 2026-12-01; phase 1 built, not yet tried in the running app)
+**Status:** In progress (accepted 2026-12-01; phase 1 built, in the 0.22.0 program but shown only in development runs; phases 2 to 4 open)
 
 ## Summary
 

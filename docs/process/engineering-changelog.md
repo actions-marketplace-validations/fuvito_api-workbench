@@ -1566,11 +1566,19 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Found on the way:** the screenshot of the CLI Builder sidebar was taken before the chosen command was shown (the committed one held the placeholder, a rerun held the previous command's text), the same race as B-189. It now waits for the command.
 - **Limits:** measured on probe elements on the four backgrounds, not on every place in the app. A class built from pieces at run time is not found. Opacity fading, other colors and the dark theme are not measured (B-195). Not tried in the running app.
 
-### 2026-12-02 — CI was red for nine commits; two fixes before the 0.22.0 release
+### 2026-12-01 — CI was red for nine commits; two fixes before the 0.22.0 release
 
 - **What happened:** CI failed on every push from `ac44b37` (B-190 phase 1) to `c203724` (B-194). Nobody looked: the work was checked locally only. Found when pushing the release commit.
 - **Fix 1, the left bar:** the expanded bar was a fixed 184 px. On the Linux CI machine the font is wider, and "CLI Command Builder" did not fit (the test of B-190 caught it). It was also wrong on every system for a larger font: the setting goes to 24 px. The bar is now as wide as its longest name (`max-content`, at least 184, at most 40% of the window). A new test sets the largest font size and failed with the old code. A first version capped it at 320 px, which was still too narrow for 24 px in the Linux font, as the next CI run showed.
 - **Fix 2, the bindings check:** `scripts/check_bindings.py` reads only types written over several lines; `SandboxServer` and `SandboxCLI` were one-liners.
 - **Process:** the pre-release list in `release-process.md` lacked the two script checks; added. The rule is also in the notes for working here: look at `gh run list` after a batch of pushes, not only before a release.
 - **Not known:** whether other Linux-only differences exist; CI on the fix is the check.
+
+### 2026-12-01 — Released v0.22.0
+
+- Tag `v0.22.0` on `9fb964c`, after CI (8 jobs) and the vulnerability scan passed on that exact commit. The release workflow and every post-release smoke job passed.
+- **Not in order:** CI had been red on the nine commits before the fixes (see the entry above) and was found only when the release commit was pushed. The release commit `d724ef7` itself failed CI; the tag is on the third fix on top of it.
+- Checked: 13 release files, a checksum, the Homebrew and Scoop files (bumped by the bot, `c2715b3`), both Docker tags report `v0.22.0`.
+- **Sandbox check, run after the tag, not before:** all six expectation files and 60 fuzzed specs came out as expected, with `clrsig` built from the tag, against a sandbox server already running on this computer. No CLI or core code changed since 0.21.0, so the result was expected.
+- **Not checked:** `scoop update` and the installed desktop apps on this computer; the tips window, left bar and Workspace page of the release in the running app were seen by the owner in a practice run, not by Claude. The sandbox is not yet pinned to `clrsig` 0.22.0; the website, the course and the Learn cards are not yet updated.
 

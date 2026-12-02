@@ -1,6 +1,6 @@
 # Tips at start
 
-**Status:** In progress (accepted 2026-12-01; phases 1 and 2 built, not released, not tried in the running app)
+**Status:** Done (accepted 2026-12-01; phases 1 and 2 released in 0.22.0; the owner has not yet reviewed the wording)
 
 ## Summary
 

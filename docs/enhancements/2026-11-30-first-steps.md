@@ -1,6 +1,6 @@
 # First steps: a Workspace page that says what to do (B-190)
 
-**Status:** In progress (accepted 2026-11-30; phases 1 and 2 built, not released)
+**Status:** In progress (accepted 2026-11-30; phases 1 and 2 released in 0.22.0; phase 3, the new-user test, open)
 
 ## Summary
 
