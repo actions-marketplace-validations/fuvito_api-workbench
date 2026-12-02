@@ -9,7 +9,7 @@ Can a person who never saw the app find where to start, with no explanation? Abo
 ## Prepare (before they arrive)
 
 - [ ] Build the current `main`: `wails build` in `apps/desktop/wails`, then run `build/bin/clrsig.exe`. Releases up to 0.21.0 do **not** have these changes; 0.22.0 and later do.
-- [ ] Use a computer or user account that never ran the app, so the left bar, theme, tips and recent workspaces start fresh. If you cannot, write that down, check that the left bar shows names, and check that the **Tips** window appears at start (**Help → Tips…**: the box must be clear).
+- [ ] Use a computer or user account that never ran the app, so the left bar, theme, tips and recent workspaces start fresh. If you cannot, write that down, check that the left bar shows names, and check that the **Tips** window appears when the workspace opens (**Help → Tips…**: the box must be clear).
 - [ ] Make an empty folder for task A.
 - [ ] Try all three tasks yourself once, and compare with the answer key. Then close the app, and remove your traces if you used the same account (or write down what stayed).
 
@@ -24,7 +24,7 @@ Can a person who never saw the app find where to start, with no explanation? Abo
 
 ## The tips window
 
-A new user sees **Tips** first, starting with the two purposes. Say nothing about it. Write down: closed at once, or read (which tips, how long), whether the box was ticked, and whether they opened it again. It explains what some questions ask, so an answer after reading a tip does not show that the screens explain it by themselves.
+A new user sees **Tips** when the first workspace opens (not on the landing page), starting with the two purposes. Say nothing about it. Write down: closed at once, or read (which tips, how long), whether the box was ticked, and whether they opened it again. It explains what some questions ask, so an answer after reading a tip does not show that the screens explain it by themselves.
 
 ## Tasks
 

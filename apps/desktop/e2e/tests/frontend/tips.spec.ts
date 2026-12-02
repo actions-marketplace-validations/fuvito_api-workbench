@@ -18,7 +18,7 @@ test.describe('Tips', () => {
     const dialog = page.getByRole('dialog', { name: 'Tips' })
     await expect(dialog.getByRole('heading', { name: 'Two things Clear Signal checks' })).toBeVisible()
 
-    await dialog.getByRole('checkbox', { name: /show tips when the app starts/ }).check()
+    await dialog.getByRole('checkbox', { name: /show tips when a workspace opens/ }).check()
     await page.keyboard.press('Escape')
     await expect(dialog).toHaveCount(0)
     await page.reload()
@@ -27,7 +27,7 @@ test.describe('Tips', () => {
 
     await page.getByRole('menuitem', { name: 'Help' }).click()
     await page.getByRole('menuitem', { name: 'Tips…' }).click()
-    await expect(dialog.getByRole('checkbox', { name: /show tips when the app starts/ })).toBeChecked()
+    await expect(dialog.getByRole('checkbox', { name: /show tips when a workspace opens/ })).toBeChecked()
   })
 
   for (const theme of ['dark', 'light'] as const) {

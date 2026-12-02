@@ -96,7 +96,7 @@ export function TipsDialog({ theme, onClose }: { theme: string; onClose: () => v
         <footer className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-[var(--color-border)] px-4 py-2.5">
           <label className="flex cursor-pointer items-center gap-2 text-xs">
             <input type="checkbox" checked={!atStart} onChange={e => choose(e.target.checked)} />
-            Don’t show tips when the app starts
+            Don’t show tips when a workspace opens
           </label>
           <span className="text-[11px] text-[var(--color-muted-foreground)]">Always in Help → Tips</span>
           <div className="ml-auto flex items-center gap-2">

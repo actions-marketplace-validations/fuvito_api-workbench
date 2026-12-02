@@ -387,16 +387,24 @@ describe('App — local test projects', () => {
 describe('App — tips', () => {
   const dialog = () => screen.queryByRole('dialog', { name: 'Tips' })
 
-  it('shows them when the app starts, until they are switched off', async () => {
+  it('does not show them on the landing page, before a workspace is open', async () => {
     localStorage.removeItem('ui.tipsAtStart')
+    render(<App />)
+    await screen.findByRole('button', { name: /New Workspace/ })
+    expect(dialog()).not.toBeInTheDocument()
+  })
+
+  it('shows them when a workspace opens, until they are switched off', async () => {
+    localStorage.removeItem('ui.tipsAtStart')
+    primeBackend('/ws')
     const first = render(<App />)
     expect(await screen.findByRole('dialog', { name: 'Tips' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('checkbox', { name: /show tips when the app starts/ }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /show tips when a workspace opens/ }))
     fireEvent.keyDown(window, { key: 'Escape' })
     expect(dialog()).not.toBeInTheDocument()
     first.unmount()
     render(<App />)
-    await screen.findByRole('button', { name: /New Workspace/ })
+    await screen.findByRole('navigation', { name: 'Activity' })
     expect(dialog()).not.toBeInTheDocument()
   })
 
@@ -409,6 +417,6 @@ describe('App — tips', () => {
     fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Help' }))
     fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Tips…' }))
     expect(dialog()).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: /show tips when the app starts/ })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /show tips when a workspace opens/ })).toBeChecked()
   })
 })

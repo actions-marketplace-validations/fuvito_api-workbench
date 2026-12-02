@@ -43,7 +43,7 @@ The app always starts on the landing page; recent workspaces are listed there. T
 
 ### Tips
 
-When the app starts, a **Tips** window shows short highlights: what Contract Validation and Spec Conformance are, and things the app and `clrsig` can do, each with a command to copy or a picture of the app (with sample data) where one helps. The first time, the two purposes come first; after that the order is random. Move with **Previous** and **Next** or the arrow keys, and close it with **Close** or Escape.
+The first time a workspace opens after the app starts (not on the landing page, before one is open), a **Tips** window shows short highlights: what Contract Validation and Spec Conformance are, and things the app and `clrsig` can do, each with a command to copy or a picture of the app (with sample data) where one helps. The first time, the two purposes come first; after that the order is random. Move with **Previous** and **Next** or the arrow keys, and close it with **Close** or Escape.
 
 Tick **Don't show tips when the app starts** to stop it. **Help → Tips…** opens the tips at any time, with or without a workspace; clear the box there to see them at start again.
 
@@ -1146,7 +1146,7 @@ Open via the gear icon at the bottom of the Activity Rail (the icon bar on the f
 
 | Setting | Description |
 |---|---|
-| **Theme** | Dark or light. Applied immediately; reverts if you cancel. |
+| **Theme** | Light or dark. Light the first time the app runs. Applied immediately; reverts if you cancel. |
 | **Font size** | Scales all text in the editor and response viewer (10–20 px). |
 | **Default timeout** | Request timeout in milliseconds (applies when the per-request timeout is 0). |
 | **Proxy URL** | HTTP/HTTPS proxy for all outbound requests (e.g. `http://proxy:8080`). Leave empty to use the system proxy. |

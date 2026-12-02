@@ -231,7 +231,14 @@ export default function App() {
   // Modal / overlay state
   const [showAbout, setShowAbout] = useState(false)
   const [showSandbox, setShowSandbox] = useState(false)
-  const [showTips, setShowTips] = useState(tipsAtStart)
+  const [showTips, setShowTips] = useState(false)
+  const tipsOffered = useRef(false)
+  // Tips come when a workspace opens, once per run, not on the landing page. The user can switch them off.
+  useEffect(() => {
+    if (!workspace.workspacePath || tipsOffered.current) return
+    tipsOffered.current = true
+    if (tipsAtStart()) setShowTips(true)
+  }, [workspace.workspacePath])
   // Local test projects are shown only when the Go side says this is a development run
   const [localProjects, setLocalProjects] = useState(false)
   useEffect(() => {

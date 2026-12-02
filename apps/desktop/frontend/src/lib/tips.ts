@@ -1,4 +1,4 @@
-// The tips shown when the app starts and from Help. The content is data, so that a test in apps/cli
+// The tips shown when a workspace opens (once per run) and from Help. The content is data, so that a test in apps/cli
 // can check every command in it against the real command tree.
 import data from './tips.json'
 

@@ -7,7 +7,7 @@ const onClose = vi.fn()
 const open = (theme = 'dark') => render(<TipsDialog theme={theme} onClose={onClose} />)
 const title = () => screen.getByRole('article').getAttribute('aria-label')
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'Next' }))
-const box = () => screen.getByRole('checkbox', { name: /show tips when the app starts/ })
+const box = () => screen.getByRole('checkbox', { name: /show tips when a workspace opens/ })
 const firstTitle = TIPS.find(t => t.id === FIRST_TIP)!.title
 
 beforeEach(() => {

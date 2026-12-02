@@ -118,3 +118,4 @@ User guide (Tips, and how to switch them on again), engineering changelog, backl
 | 2026-12-01 | Asked for tips at start: highlights in random order with partial screenshots, capabilities and the two purposes, desktop and CLI examples, a checkbox to stop them, and access from Help | Owner |
 | 2026-12-01 | Accepted the recommendations, but build **before** the new-user test (decision 4) | Owner |
 | 2026-12-01 | Both phases built together, as the request included pictures. The commands are in `lib/tips.json`; `apps/cli/tips_test.go` parses each with the real command tree. Pictures: 9 tips, 18 files, about 200 KB | Claude, building |
+| 2026-12-02 | Not on the landing page: show the tips **when a workspace opens**, once per run (owner). The checkbox now says "Don’t show tips when a workspace opens" | Owner |

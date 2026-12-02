@@ -9,6 +9,8 @@ entry is the version the app reports. One `## <version> — <date>` heading per 
 - New, in the app: the commands are listed under headings (Run and check, Changes, Coverage, Files and setup), in the page and in the sidebar; the heading of the chosen command is open. Commands that need a workspace folder start with the open workspace. A closed Also exists section explains mcp and telemetry, which have no form, with a command to copy
 - New, in the app: a command that deletes, replaces or sends for real shows a warning that does not stop you copying it: coverage reset, generate with the replace option, bundle import with overwrite, bundle export with secret values kept, bundle run and request
 - Changed, in the app: a mistake that validate finds in a scenario is shown as a warning in the builder, not as an error that stops the command from being built, because finding mistakes is what validate is for. validate also no longer warns about a variable no environment defines: it sends nothing
+- Changed, in the app: the Tips window no longer opens on the landing page; it opens the first time a workspace opens after the app starts (once per run), and its checkbox now says so. Help, Tips still opens it at any time
+- Changed, in the app: the first time the app runs, the theme is light. Anyone who already chose a theme keeps it; Reset in Settings now returns to light
 - Fix, in the app: a report file suggested for a coverage report in CSV format ended in .txt; it now ends in .csv
 - Docs: the user guide lists the commands and the warnings; the builder's pictures show the real list of commands. No change to what any clrsig command does or to a file format
 
