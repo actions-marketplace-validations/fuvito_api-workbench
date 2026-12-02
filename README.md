@@ -211,9 +211,10 @@ Download the latest release for your platform from [GitHub Releases](https://git
 | Windows | `clrsig-windows-amd64-setup.exe` |
 | macOS (Apple Silicon) | `clrsig-darwin-arm64.zip` |
 | macOS (Intel) | `clrsig-darwin-amd64.zip` |
-| Linux | `clrsig` |
+| Linux (Ubuntu 22.04 or newer, Debian) | `clear-signal_<version>_amd64.deb` |
+| Linux (other distributions) | `clear-signal-linux-amd64.tar.gz` |
 
-> **Linux:** the desktop app is the file named `clrsig` (`clrsig-linux-amd64` is the command-line program, see below). Make it executable (`chmod +x clrsig`) and run it. It needs the WebKitGTK 4.1 library; on Ubuntu: `sudo apt install libwebkit2gtk-4.1-0`.
+> **Linux:** `sudo apt install ./clear-signal_<version>_amd64.deb` installs the app as `clear-signal` with the libraries it needs, adds it to the application launcher, and installs the command-line program `clrsig`; `sudo apt remove clear-signal` removes it. For other distributions, unpack `clear-signal-linux-amd64.tar.gz` and run `sh install.sh` (for you only, under `~/.local`, no `sudo`; `sh uninstall.sh` removes it). The plain executable is the file named `clrsig` in the release (`clrsig-linux-amd64` is the command-line program, see below): `chmod +x clrsig`, and install `libwebkit2gtk-4.1-0` first. Ubuntu 20.04 and older are not supported. The packages are not signed: check each against its `.sha256` file.
 
 > **macOS Gatekeeper:** right-click → Open → Open to approve on first launch, or run `xattr -d com.apple.quarantine clrsig-darwin-arm64`.
 
@@ -238,7 +239,7 @@ docker run --rm -v "$PWD:/workspace" ghcr.io/fuvito/api-workbench:latest \
 ### GitHub Actions
 
 ```yaml
-- uses: fuvito/api-workbench@v0.23.0
+- uses: fuvito/api-workbench@v0.24.0
   with:
     command: conform
     spec: openapi.yaml

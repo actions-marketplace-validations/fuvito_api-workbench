@@ -3,6 +3,16 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.24.0 — 2026-12-02
+
+- New, for Linux: a .deb package, clear-signal_0.24.0_amd64.deb, for Ubuntu 22.04 and newer (and Debian). sudo apt install ./clear-signal_0.24.0_amd64.deb installs the app as clear-signal with the libraries it needs, adds it to the application launcher with its icon, and installs the command-line program as clrsig; sudo apt remove clear-signal removes them. Tried in clean Ubuntu 22.04 and 24.04 containers, and on a real Ubuntu desktop: it installs, shows in the launcher with its icon, and the icon matches the window. Ubuntu 20.04 is not supported (its repositories lack WebKitGTK 4.1)
+- New, for Linux: a .tar.gz, clear-signal-linux-amd64.tar.gz, with install.sh and uninstall.sh for other distributions. They install for one user under ~/.local without sudo and remove exactly what they installed. Both packages come with .sha256 files; they are not signed
+- New, for people who build releases: a tag with a hyphen (such as v0.24.0-rc.1) publishes a pre-release that does not move the Docker latest tag, Homebrew or Scoop
+- Changed, in clrsig: a file that is not there is named in clrsig's own words, such as scenario file not found: x.yaml (also spec, environment, request, bundle and export files), instead of the operating system's text, which differs between systems. The exit code is still 2
+- Changed, in the app: in the dark theme, secondary text is a little lighter, and the left bar's Collapse label and the Dismiss buttons are easier to read. The dark theme is otherwise unchanged
+- Changed, in the app: the request tree writes DEL, PATCH and OPT instead of cut-off names; Check Conformance lights orange in the left bar instead of the blue of Requests; the status bar says Environment before the selector, its pencil has a name for screen readers, and the workspace name has a folder icon; the Requests panel names its Import button
+- Docs: the README and the user guide say how to install the app on Linux and what it needs. 0.24.0-rc.1 and 0.24.0-rc.2 were pre-releases of the Linux packages. No clrsig command or file format changed other than the wording above
+
 ## 0.24.0-rc.2 — 2026-12-02
 
 - Pre-release, for trying the Linux packages. It is not the newest stable release: the documents, Homebrew, Scoop and the Docker latest tag stay on 0.23.0. The app and clrsig are otherwise as in 0.23.0

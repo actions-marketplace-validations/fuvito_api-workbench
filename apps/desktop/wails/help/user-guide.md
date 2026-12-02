@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.24.0-rc.2
+**Version:** 0.24.0
 
 ---
 
@@ -1070,7 +1070,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.23.0
+- uses: fuvito/api-workbench@v0.24.0
   with:
     command: conform
     spec: openapi.yaml
@@ -1435,6 +1435,16 @@ No file format changed, and you do not have to convert anything. Some things tha
 | A job counted on `coverage quality -f csv`, `markdown` or `html` failing on gaps | It exits `0` | Add `--fail-on-gaps`. |
 
 **Coverage you have recorded.** Spec files are now named by their path from the workspace root. Each older entry is renamed the first time it is read, when its spec can be told for certain; otherwise it is kept under its old name. **Do not go back to 0.13.5 or earlier on the same workspace:** it does not find renamed entries and starts new ones. If a CI system caches the workspace, pin one version for that cache. To be able to go back, copy the workspace's `.clrsig-coverage` folder before you upgrade.
+
+### The app on Linux
+
+The Linux downloads are a `.deb` package (Ubuntu 22.04 or newer, Debian), a `.tar.gz` for other distributions, and the plain executable named `clrsig`. They need the GTK 3 and WebKitGTK 4.1 libraries; the `.deb` installs them for you.
+
+- **`.deb`:** `sudo apt install ./clear-signal_<version>_amd64.deb` (keep the `./`). The app is **Clear Signal** in the application launcher, or `clear-signal` in a terminal; `clrsig` is the command-line program. `sudo apt remove clear-signal` removes both.
+- **`.tar.gz`:** unpack it and run `sh install.sh`. It installs for you only, under `~/.local`, without `sudo`; `sh uninstall.sh` removes exactly that. It tells you if a library is missing (on Ubuntu or Debian: `sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0`) and if `~/.local/bin` is not on your `PATH`.
+- **Plain executable:** `chmod +x clrsig`, then run it; install the libraries above first.
+- **Check the download** against the `.sha256` file next to it: `echo "$(cat FILE.sha256)  FILE" | sha256sum -c -`. The packages are not signed.
+- Ubuntu 20.04 and older cannot install the `.deb`: they have no WebKitGTK 4.1.
 
 ### The app does not open after `wails dev`
 
