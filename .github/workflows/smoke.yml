@@ -137,6 +137,8 @@ jobs:
   homebrew:
     name: Smoke — Homebrew (macOS)
     runs-on: macos-latest
+    # The tap follows stable releases only, so there is nothing to check for a pre-release.
+    if: ${{ !contains(inputs.tag, '-') }}
     env:
       TAG: ${{ inputs.tag }}
       HOMEBREW_NO_AUTO_UPDATE: '1'

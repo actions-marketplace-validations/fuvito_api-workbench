@@ -3,6 +3,13 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.24.0-rc.1 — 2026-12-02
+
+- Pre-release, for trying the Linux packages. It is not the newest stable release: the documents, Homebrew, Scoop and the Docker latest tag stay on 0.23.0. The app and clrsig are otherwise as in 0.23.0
+- New, for Linux: a .deb package (clear-signal_0.24.0~rc.1_amd64.deb) for Ubuntu 22.04 and newer. sudo apt install ./clear-signal_0.24.0~rc.1_amd64.deb installs the app as clear-signal with the libraries it needs, adds it to the application launcher with its icon, and installs the command-line program as clrsig; removing the package removes them. Installing and starting were tried in clean Ubuntu 22.04 and 24.04 containers, not yet on a real desktop. Ubuntu 20.04 is not supported (its repositories lack WebKitGTK 4.1)
+- New, for Linux: a .tar.gz (clear-signal-linux-amd64.tar.gz) with install.sh and uninstall.sh, which install for one user under ~/.local without sudo and remove exactly what they installed, for other distributions. Both files come with .sha256 files; they are not signed
+- New, for people who build releases: a tag with a hyphen (such as v0.24.0-rc.1) publishes a pre-release that does not move the Docker latest tag, Homebrew or Scoop
+
 ## 0.23.0 — 2026-12-01
 
 - New, in the app: the CLI Command Builder builds, checks and explains every clrsig command, not only run, conform and diff: validate, impact, the three coverage commands, the four bundle commands, generate, request, init (and its GitHub Actions workflow), config show and import. Each has fields in plain words, a check before anything runs, the command for bash, PowerShell and cmd, what it prints, and what its exit codes mean for a pipeline

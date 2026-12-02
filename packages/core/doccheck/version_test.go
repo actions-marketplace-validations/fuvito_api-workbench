@@ -19,8 +19,8 @@ func TestVersionsAgree(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	app := regexp.MustCompile(`(?m)^## (\d+\.\d+\.\d+) — `).FindSubmatch(about)
-	doc := regexp.MustCompile(`(?m)^\*\*Version:\*\* (\d+\.\d+\.\d+)`).FindSubmatch(guide)
+	app := regexp.MustCompile(`(?m)^## (\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?) — `).FindSubmatch(about)
+	doc := regexp.MustCompile(`(?m)^\*\*Version:\*\* (\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)`).FindSubmatch(guide)
 	if app == nil || doc == nil {
 		t.Fatalf("the version was not found: changelog %v, user guide %v", app != nil, doc != nil)
 	}

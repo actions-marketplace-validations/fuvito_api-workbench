@@ -4,7 +4,8 @@ export interface Release {
   items: string[]
 }
 
-const HEADING = /^## (\d+\.\d+\.\d+) — (\d{4}-\d{2}-\d{2})\s*$/
+// A pre-release has a hyphen and a label, such as 0.24.0-rc.1.
+const HEADING = /^## (\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?) — (\d{4}-\d{2}-\d{2})\s*$/
 
 /** Reads help/changelog.md: a "## version — date" heading per release and a "- " line per change. */
 export function parseChangelog(markdown: string): Release[] {

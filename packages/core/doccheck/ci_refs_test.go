@@ -60,7 +60,7 @@ func currentDocs(t *testing.T, fn func(rel, text string)) {
 
 var reActionRef = regexp.MustCompile(`fuvito/api-workbench(?:/clrsig-action)?@([A-Za-z0-9._-]+)`)
 
-// Every Action reference a reader can copy names the release this tree is. A reference such as @v1,
+// Every Action reference a reader can copy names the newest stable release this tree has. A reference such as @v1,
 // for which no tag exists, fails the workflow before it starts. This compares with the version in
 // the changelog, not with git tags, because CI checks out without tags.
 func TestDocumentedActionRefsNameThisVersion(t *testing.T) {
@@ -68,9 +68,11 @@ func TestDocumentedActionRefsNameThisVersion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// The documents name the newest stable release: a pre-release (0.24.0-rc.1) has a tag, but readers
+	// are not sent to it, and `releases/latest` does not point at it.
 	m := regexp.MustCompile(`(?m)^## (\d+\.\d+\.\d+) — `).FindSubmatch(about)
 	if m == nil {
-		t.Fatal("the version was not found in help/changelog.md")
+		t.Fatal("no stable version was found in help/changelog.md")
 	}
 	want := "v" + string(m[1])
 	found := 0

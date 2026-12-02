@@ -238,6 +238,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A pre-release (a tag with a hyphen, such as v1.2.3-rc.1) is not "latest": whoever pulls
+      # latest keeps getting the newest stable release.
+      - name: Choose the image tags
+        id: tags
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          tags="$IMAGE:$TAG"
+          case "$TAG" in *-*) ;; *) tags="$tags,$IMAGE:latest" ;; esac
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
@@ -245,9 +257,7 @@ jobs:
           push: true
           build-args: |
             VERSION=${{ github.ref_name }}
-          tags: |
-            ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+          tags: ${{ steps.tags.outputs.tags }}
 
   publish:
     name: Publish GitHub Release
@@ -298,10 +308,12 @@ jobs:
             dist/clrsig-linux-packages/*.deb.sha256
             dist/clrsig-linux-packages/*.tar.gz.sha256
 
+  # Homebrew and Scoop follow stable releases only: a pre-release must not reach people who upgrade.
   update-tap:
     name: Update Homebrew formula and Scoop manifest
     runs-on: ubuntu-latest
     needs: [publish]
+    if: ${{ !contains(github.ref_name, '-') }}
     permissions:
       contents: write
     steps:
@@ -323,6 +335,8 @@ jobs:
   smoke:
     name: Post-release smoke
     needs: [publish, update-tap]
+    # update-tap is skipped for a pre-release; the smoke checks still run.
+    if: ${{ !failure() && !cancelled() && needs.publish.result == 'success' }}
     permissions:
       contents: read
     uses: ./.github/workflows/smoke.yml

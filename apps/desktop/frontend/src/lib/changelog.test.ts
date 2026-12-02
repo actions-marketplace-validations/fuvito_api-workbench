@@ -17,7 +17,19 @@ describe('parseChangelog', () => {
     expect(releases.every(r => r.items.length > 0)).toBe(true)
     // every "## " heading of the file was understood
     expect(releases.length).toBe(changelog.split('\n').filter(l => l.startsWith('## ')).length)
-    const order = releases.map(r => r.version.split('.').map(Number).reduce((n, part) => n * 1000 + part, 0))
+    // a pre-release (0.24.0-rc.1) comes before the release it leads to (0.24.0) and after the one before
+    const rank = (version: string) => {
+      const [base, label] = version.split('-')
+      return base.split('.').map(Number).reduce((n, part) => n * 1000 + part, 0) * 2 + (label ? 0 : 1)
+    }
+    const order = releases.map(r => rank(r.version))
     expect(order).toEqual([...new Set(order)].sort((a, b) => b - a))
+  })
+
+  it('reads a pre-release version with its label', () => {
+    const releases = parseChangelog('## 0.24.0-rc.1 — 2026-12-02\n\n- A change\n\n## 0.23.0 — 2026-12-01\n\n- An older change\n')
+    expect(releases.map(r => r.version)).toEqual(['0.24.0-rc.1', '0.23.0'])
+    expect(releases[0].items).toEqual(['A change'])
+    expect(releases[1].items).toEqual(['An older change'])
   })
 })

@@ -21,6 +21,17 @@ Clear Signal ships from five places simultaneously. This doc covers what to do b
 | New features, new CLI flags, new commands | Minor — `0.x.0` |
 | Breaking CLI/API/file-format changes | Major — `x.0.0` |
 
+### Pre-releases
+
+A tag with a hyphen (`v0.24.0-rc.1`, `v0.24.0-beta.1`) is a pre-release: a build for trying a release before it is the release. The workflow treats it differently on purpose:
+
+- GitHub marks it a pre-release, so `releases/latest` still points at the newest stable one.
+- The Docker image gets only its own tag, **not `latest`**.
+- `update-tap` is skipped: **Homebrew and Scoop stay on the newest stable release**. The smoke job skips its Homebrew check and runs the others.
+- The `.deb` version is written `0.24.0~rc.1`, so that it sorts before `0.24.0`.
+- `help/changelog.md` gets a `## 0.24.0-rc.1 — date` entry and the user guide's header the same version, so the app reports it. The documents' `uses:` references keep naming the **newest stable** release (`TestDocumentedActionRefsNameThisVersion`), and the README and the user guide do not send readers to files that only the pre-release has.
+- When the final release follows, add a `## 0.24.0` entry above the pre-release's, bump the references, and add whatever the documents should now say.
+
 ---
 
 ## 2. Before — prep work (local)

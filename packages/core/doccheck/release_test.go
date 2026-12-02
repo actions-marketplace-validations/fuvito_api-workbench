@@ -51,6 +51,7 @@ func TestBrewTapGivesTheRepositoryAddress(t *testing.T) {
 type workflowFile struct {
 	On   map[string]any `yaml:"on"`
 	Jobs map[string]struct {
+		If    string            `yaml:"if"`
 		Needs any               `yaml:"needs"`
 		Uses  string            `yaml:"uses"`
 		With  map[string]string `yaml:"with"`
@@ -122,6 +123,35 @@ func TestTheReleaseRunsTheSmokeChecksAfterPublishing(t *testing.T) {
 				t.Errorf("smoke.yml %s, step %q is not valid bash: %v\n%s", id, step.Name, err, out)
 			}
 		}
+	}
+}
+
+// A pre-release tag (with a hyphen, such as v1.2.3-rc.1) publishes files for trying, nothing more:
+// it must not become the Docker image "latest", move Homebrew and Scoop, or be checked as if it had.
+func TestAPreReleaseDoesNotReachLatestOrTheTaps(t *testing.T) {
+	release := workflow(t, "release.yml")
+	tap := release.Jobs["update-tap"]
+	if !strings.Contains(tap.If, "contains(github.ref_name, '-')") || !strings.Contains(tap.If, "!") {
+		t.Errorf("update-tap must be skipped for a tag with a hyphen, its condition is %q", tap.If)
+	}
+	var tagsStep string
+	for _, step := range release.Jobs["docker"].Steps {
+		if step.Name == "Choose the image tags" {
+			tagsStep = step.Run
+		}
+	}
+	if !strings.Contains(tagsStep, "*-*") || !strings.Contains(tagsStep, ":latest") {
+		t.Errorf("the docker job must add :latest only for a tag without a hyphen, its step is %q", tagsStep)
+	}
+	if !strings.Contains(repoFile(t, ".github", "workflows", "release.yml"), "tags: ${{ steps.tags.outputs.tags }}") {
+		t.Error("the image is not pushed with the tags that step chose")
+	}
+	smoke := release.Jobs["smoke"]
+	if !strings.Contains(smoke.If, "!failure()") || !strings.Contains(smoke.If, "needs.publish.result == 'success'") {
+		t.Errorf("smoke must still run when update-tap is skipped, its condition is %q", smoke.If)
+	}
+	if brew := workflow(t, "smoke.yml").Jobs["homebrew"]; !strings.Contains(brew.If, "contains(inputs.tag, '-')") {
+		t.Errorf("the Homebrew smoke check must be skipped for a pre-release, its condition is %q", brew.If)
 	}
 }
 

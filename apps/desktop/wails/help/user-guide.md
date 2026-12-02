@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.23.0
+**Version:** 0.24.0-rc.1
 
 ---
 
