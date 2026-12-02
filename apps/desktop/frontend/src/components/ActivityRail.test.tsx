@@ -93,6 +93,7 @@ describe('ActivityRail', () => {
     const rail = container.firstChild as HTMLElement
     expect(rail.style.width).toBe('max-content')
     expect(rail.style.minWidth).toBe('184px')
+    expect(rail.style.maxWidth).toBe('40vw')
     expect(screen.getByText('Requests')).toBeInTheDocument()
     expect(screen.getByText('Contracts')).toBeInTheDocument()
     expect(screen.getByText('Collapse')).toBeInTheDocument()

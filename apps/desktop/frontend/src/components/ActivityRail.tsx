@@ -41,8 +41,9 @@ export function ActivityRail({
     <div
       className="shrink-0 flex flex-col border-r border-[var(--color-border)] bg-[var(--color-card)] overflow-hidden"
       // expanded: as wide as the longest name needs, whatever the font and the font size setting, but not
-      // narrower than the look we designed (184), and not beyond 320 where a name is cut
-      style={expanded ? { width: 'max-content', minWidth: 184, maxWidth: 320 } : { width: 44 }}
+      // narrower than the look we designed (184), and not more than 40% of the window, so that an
+      // extreme font cannot take the whole screen (a fixed 320 cut a name at 24 px in a wide font)
+      style={expanded ? { width: 'max-content', minWidth: 184, maxWidth: '40vw' } : { width: 44 }}
     >
       {/* Primary nav */}
       <nav role="navigation" aria-label="Activity" className="flex flex-col py-1 mt-1">
