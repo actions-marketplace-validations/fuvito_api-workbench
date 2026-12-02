@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -225,5 +226,32 @@ func TestCliBuilder_BuildReportsProblems(t *testing.T) {
 	}
 	if out.Argv == nil || out.Renderings == nil || out.Needs == nil || out.Explanation.Parts == nil {
 		t.Error("lists must be non-nil so the UI can iterate them")
+	}
+}
+
+// The screenshots of the builder are made from the real catalog, not from a hand-written copy
+// of it. Run `UPDATE_CLI_FIXTURE=1 go test -run TestCliCatalogFixture` in apps/desktop/wails
+// after the catalog changes; without it the test fails when the file is out of date.
+func TestCliCatalogFixtureIsCurrent(t *testing.T) {
+	svc, _ := cliWorkspace(t)
+	got, err := json.MarshalIndent(map[string]any{"catalog": svc.GetCliCatalog(), "notes": svc.GetCliNotes()}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = append(got, '\n')
+	path := filepath.Join("..", "e2e", "fixtures", "cli-catalog.json")
+	if os.Getenv("UPDATE_CLI_FIXTURE") == "1" {
+		if err := os.WriteFile(path, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("%v: run with UPDATE_CLI_FIXTURE=1 to create it", err)
+	}
+	norm := func(b []byte) string { return strings.ReplaceAll(string(b), "\r\n", "\n") }
+	if norm(want) != norm(got) {
+		t.Errorf("%s is out of date: run `UPDATE_CLI_FIXTURE=1 go test -run TestCliCatalogFixtureIsCurrent` in apps/desktop/wails", path)
 	}
 }

@@ -1611,3 +1611,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Core changes:** `clispec.Notes()` and a service method `GetCliNotes` (the generated binding files were extended by hand; `models.ts` is generated and ignored). `import` is the first command whose first argument is a choice (`postman` or `insomnia`), and `config show` the first with an optional choice; both work with the existing input kinds, so no new kind was needed.
 - **What guards it:** the parity test now counts optional arguments (`[folder]`, `[command]` of `config show`) and still skips `[command]` where it means sub-commands; examples of the four entries and of both notes are parsed with the real command tree; build tests for each new command (argument order, choice errors, `--output` only with `--write`); Vitest and Playwright for *Also exists*.
 - **Not done:** not released; the repeatable flags; screenshots, tips and the course still show three commands (the next step is to regenerate `13`, `14`, `19` and look at them); several scenario files in one argument.
+
+### 2026-12-02 — CLI builder screenshots from the real catalog
+
+- **What:** the builder screenshots (`13`, `14`, `19`, dark and light) were regenerated and looked at: they show the 18 commands under four headings and *Also exists*. They are made from the real catalog now: `apps/desktop/e2e/fixtures/cli-catalog.json` is written by a Go test (`TestCliCatalogFixtureIsCurrent`) and loaded by the screenshot specs, instead of from the hand-written test-double catalog with three commands.
+- **Guard:** the same test fails when the file no longer matches the catalog, with the command to refresh it. The ordinary Playwright tests still use the small test-double catalog.
+- **Not done:** the tips pictures (the one tip image of the builder shows only the command box, which did not change), the course and the website screenshots; the other gallery images are untouched.

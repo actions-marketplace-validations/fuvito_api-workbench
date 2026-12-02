@@ -1,0 +1,2174 @@
+{
+  "catalog": [
+    {
+      "name": "run",
+      "section": "Run and check",
+      "goal": "Run scenarios (a file or a whole folder)",
+      "summary": "Runs scenario files step by step: sends each request, extracts values, and checks every assertion. Give it one file, several, or a folder to run everything inside it.",
+      "when": "To check a workflow such as login → create → fetch → delete, or a whole suite, locally or as a CI gate.",
+      "inputs": [
+        {
+          "name": "scenario-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "path",
+          "role": "scenario",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Scenario or folder",
+          "help": "A scenario file, or a folder to run every scenario inside it (and in its sub-folders, unless you turn that off). All scenarios are read first, and nothing runs if one of them is broken. With several scenarios you get one combined report and one exit code. Other files in the folder (environments, requests, specs) are skipped and listed.",
+          "example": "scenarios/",
+          "group": "essential"
+        },
+        {
+          "name": "env",
+          "short": "e",
+          "positional": false,
+          "required": false,
+          "kind": "file",
+          "role": "environment",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Environment",
+          "help": "Variables used by {{placeholders}} in your requests, such as baseUrl and tokens. Values written as ${NAME} are read from the machine's environment variables when the command runs.",
+          "example": "environments/ci.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "spec",
+          "short": "s",
+          "positional": false,
+          "required": false,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "OpenAPI spec",
+          "help": "The OpenAPI document to validate responses against. A relative path is relative to the folder you run the command from. A specFile: written inside the scenario is relative to the scenario file, and this option overrides it.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "coverage",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Coverage report",
+          "help": "After the run, list which operations of the spec the scenario exercised and which it never reached.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "workspace",
+          "short": "w",
+          "positional": false,
+          "required": false,
+          "kind": "dir",
+          "role": "workspace",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Accumulate coverage in workspace",
+          "help": "Record this run's coverage in a workspace so it appears on the desktop Contracts page and in clrsig coverage. Coverage builds up across runs.",
+          "example": ".",
+          "group": "advanced"
+        },
+        {
+          "name": "seed",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "int",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "0",
+          "label": "Seed for random values",
+          "help": "Random and dynamic values ({{$randomInt 1 9}}, {{$guid}}, …) are generated from a seed. Leave this at 0 for a fresh random seed each run (it is printed in the report); give a number to replay a run exactly.",
+          "example": "12345",
+          "group": "advanced"
+        },
+        {
+          "name": "show-extracted",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Show secret-looking extracted values",
+          "help": "Reports hide extracted values whose names look secret (token, password, key, session …) and any secret environment value. Turn this on only to debug locally; the values then appear in the report.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "fail-fast",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Stop at the first failing scenario",
+          "help": "When running several scenarios, stop after the first one that fails instead of running them all.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "no-recursive",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Do not search sub-folders",
+          "help": "When you give a folder, only run the scenarios directly inside it, not those in its sub-folders.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "timeout",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "int",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "0",
+          "label": "Step timeout (ms)",
+          "help": "Give every step this many milliseconds before it is abandoned. 0 keeps each step's own timeout.",
+          "example": "10000",
+          "group": "advanced"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json",
+            "junit",
+            "html",
+            "markdown"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "How the report is written. text is for people reading a terminal or a CI log; json is for scripts; junit is for CI test dashboards and pull-request annotations; html is a single page you can open in a browser or keep as a build artifact; markdown is for pull-request comments and the GitHub job summary.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save report to",
+          "help": "Write the report to this file instead of the screen. Missing folders are created. Nothing is written to disk unless you set this.",
+          "example": "reports/run.html",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "A report of every step and assertion, on the screen (or in the file you choose). With several scenarios, one combined report with an overall summary.",
+        "With a workspace: coverage recorded for the desktop Contracts page, scenario by scenario."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "Every step of every scenario passed every assertion.",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 1,
+          "meaning": "At least one assertion failed in at least one scenario.",
+          "forCI": "The pipeline step fails: the API no longer behaves as the scenarios expect."
+        },
+        {
+          "code": 2,
+          "meaning": "The run could not happen: a file could not be read or parsed (so nothing ran), nothing was found in a folder, or a configuration error.",
+          "forCI": "The pipeline step fails: fix the command or the files before trusting any result."
+        }
+      ]
+    },
+    {
+      "name": "conform",
+      "section": "Run and check",
+      "goal": "Spec Conformance: check an API against its OpenAPI spec",
+      "summary": "Sends a request to every operation in an OpenAPI spec and checks each response against the schema the spec declares.",
+      "when": "To prove a running API matches its spec with no test files to write.",
+      "inputs": [
+        {
+          "name": "spec",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "OpenAPI spec",
+          "help": "The OpenAPI 3.0/3.1 (or Swagger 2.0) document, as a file or an http(s) address.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "base-url",
+          "short": "b",
+          "positional": false,
+          "required": false,
+          "kind": "url",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Server address",
+          "help": "Where the API is running. Overrides the first server listed in the spec.",
+          "example": "http://localhost:8080",
+          "group": "essential"
+        },
+        {
+          "name": "env",
+          "short": "e",
+          "positional": false,
+          "required": false,
+          "kind": "file",
+          "role": "environment",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Environment",
+          "help": "Variables used by {{placeholders}} in your requests, such as baseUrl and tokens. Values written as ${NAME} are read from the machine's environment variables when the command runs. Use it to supply an auth token for secured operations.",
+          "example": "environments/ci.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "coverage",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Coverage summary",
+          "help": "Append a summary of how many operations received a response.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "negative",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Negative probes",
+          "help": "Also send deliberately wrong requests (missing required fields, wrong types, no credentials, missing parameters) and check the API rejects them with a 4xx.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "fail-fast",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Stop at the first failure",
+          "help": "Stop after the first violation or execution error instead of checking every operation.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "explain",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Explain failures",
+          "help": "Under each failing operation, say in plain language what the spec expected, what the server sent, why that fails and what to change. The JSON, HTML, Markdown and JUnit reports always include these explanations; the screen output only with this option, so existing logs do not change.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "read-only",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Read requests only",
+          "help": "Send only GET and HEAD requests. POST, PUT, PATCH and DELETE operations are skipped and never sent, so the check cannot create, change or delete data. Use it against a shared or production-like server.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "changed-against",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "string",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Only what changed since",
+          "help": "Check only the operations that are new or changed compared with the spec at this git ref, for pull requests: for example origin/main. It needs git and a local spec file (and in CI a checkout with full history). It follows the spec only, so a server fault with no spec change is not seen: keep a full run on your main branch.",
+          "example": "origin/main",
+          "group": "advanced"
+        },
+        {
+          "name": "setup",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "file",
+          "role": "",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Run a scenario first",
+          "help": "A scenario that runs before the check, usually a login. Whatever its steps extract (a token, an id) is available to the generated requests as {{name}}, so secured operations are sent instead of being reported as not sent. The scenario runs against the same environment; if it fails, the check does not start (exit code 2). Extracted values are never printed, and ones named like a credential are masked in reports.",
+          "example": "scenarios/login.yaml",
+          "group": "advanced"
+        },
+        {
+          "name": "fail-on",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "failure",
+            "warning"
+          ],
+          "default": "failure",
+          "label": "Fail the run on",
+          "help": "failure (the default) fails the run only on findings that are failures. warning also fails it on warnings. Warnings are always shown in the report. Notes never fail a run.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "tags",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "string",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Only these tags",
+          "help": "Only check operations that carry one of these OpenAPI tags. Separate several with commas.",
+          "example": "users,orders",
+          "group": "advanced"
+        },
+        {
+          "name": "paths",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "string",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Only these path prefixes",
+          "help": "Only check operations whose path, as the spec writes it, starts with one of these prefixes (so /latency/ also selects /latency/{ms}). Separate several with commas. A prefix that matches nothing is an error, not a pass.",
+          "example": "/users,/orders",
+          "group": "advanced"
+        },
+        {
+          "name": "request-timeout",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "int",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "10000",
+          "label": "Request timeout (ms)",
+          "help": "How long to wait for each request before giving up.",
+          "example": "10000",
+          "group": "advanced"
+        },
+        {
+          "name": "max-response-time",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "int",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "0",
+          "label": "Slowest acceptable response (ms)",
+          "help": "Fail an operation whose response takes longer than this. The response is still compared with the spec. 0 means no limit. Limits are wall-clock: leave a margin.",
+          "example": "500",
+          "group": "advanced"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json",
+            "junit",
+            "html",
+            "markdown"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "How the report is written. text is for people reading a terminal or a CI log; json is for scripts; junit is for CI test dashboards and pull-request annotations; html is a single page you can open in a browser or keep as a build artifact; markdown is for pull-request comments and the GitHub job summary.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save report to",
+          "help": "Write the report to this file instead of the screen. Missing folders are created. Nothing is written to disk unless you set this.",
+          "example": "reports/conform.html",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "A pass/fail line per operation with the violations found, on the screen (or in the file you choose).",
+        "The run is also recorded in your local history so coverage can build up across runs.",
+        "With negative probes: a second section showing which invalid requests the API wrongly accepted."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "Every operation conformed to the spec.",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 1,
+          "meaning": "At least one response broke the spec, a request failed, or a negative probe was accepted.",
+          "forCI": "The pipeline step fails: the API and its spec disagree."
+        },
+        {
+          "code": 2,
+          "meaning": "The spec could not be read or parsed, or a configuration error.",
+          "forCI": "The pipeline step fails: fix the command or the spec first."
+        }
+      ]
+    },
+    {
+      "name": "validate",
+      "section": "Run and check",
+      "goal": "Check scenario files for mistakes, without sending anything",
+      "summary": "Reads scenario files and reports mistakes. Nothing is sent. With Strict it also reports scenarios that are valid but weak; with a spec it checks the OpenAPI document itself.",
+      "when": "Before committing a scenario or a spec, or as a fast first step in a pipeline, before anything talks to an API.",
+      "inputs": [
+        {
+          "name": "scenario-file",
+          "short": "",
+          "positional": true,
+          "required": false,
+          "kind": "path",
+          "role": "scenario",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Scenario or folder",
+          "help": "A scenario file, or a folder to check every scenario inside it. Optional when you give a spec to check.",
+          "example": "scenarios/",
+          "group": "essential"
+        },
+        {
+          "name": "spec",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "file",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "OpenAPI spec to check",
+          "help": "Also check the spec itself: a missing operationId, a required property that is not declared, an example that breaks its format.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "strict",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Strict check",
+          "help": "Also warn about steps that check nothing and extract nothing, and extractions no later step uses. Warnings then fail the check.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "env",
+          "short": "e",
+          "positional": false,
+          "required": false,
+          "kind": "file",
+          "role": "environment",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Environment",
+          "help": "With Strict: the environment the scenarios will run against, so a {{name}} that nothing defines can be found.",
+          "example": "environments/local.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "no-recursive",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Top level of folders only",
+          "help": "For folders: do not look in sub-folders.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "text for people, json for scripts.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save result to",
+          "help": "Write the report to this file instead of the screen. Missing folders are created. Nothing is written to disk unless you set this.",
+          "example": "reports/validate.json",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "OK, or one line per mistake (with the step), on the screen or in the file you choose. It does not mean the scenario will pass: nothing was sent."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "No errors (and, with Strict, no warnings).",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 1,
+          "meaning": "A file has errors or warnings, or is not valid YAML or JSON.",
+          "forCI": "The pipeline step fails: fix the files the report names."
+        },
+        {
+          "code": 2,
+          "meaning": "A file could not be read (for example, it does not exist), or the command was wrong.",
+          "forCI": "The pipeline step fails: fix the command or the path first."
+        }
+      ]
+    },
+    {
+      "name": "diff",
+      "section": "Changes",
+      "goal": "Detect breaking changes between two specs",
+      "summary": "Compares two versions of an OpenAPI spec and classifies every change as breaking, potentially breaking, or informational.",
+      "when": "Before shipping a new API version, to see what would break existing clients.",
+      "inputs": [
+        {
+          "name": "base-spec",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Current spec",
+          "help": "The spec clients use today (the baseline).",
+          "example": "openapi-v1.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "revision-spec",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "New spec",
+          "help": "The spec you are about to ship. It is compared against the current one.",
+          "example": "openapi-v2.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "breaking-only",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Only breaking changes",
+          "help": "Hide informational and potentially-breaking changes.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "fail-on",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "breaking",
+            "warning",
+            "info"
+          ],
+          "default": "breaking",
+          "label": "Fail when a change is at least",
+          "help": "How serious a change must be before the command fails. breaking (the default) fails only on breaking changes; warning also fails on potentially breaking ones; info fails on any change. It cannot be combined with Only breaking changes.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json",
+            "junit",
+            "html",
+            "markdown"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "How the report is written. text is for people reading a terminal or a CI log; json is for scripts; junit is for CI test dashboards and pull-request annotations; html is a single page you can open in a browser or keep as a build artifact; markdown is for pull-request comments and the GitHub job summary.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save report to",
+          "help": "Write the report to this file instead of the screen. Missing folders are created. Nothing is written to disk unless you set this.",
+          "example": "reports/diff.html",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "A list of changes, each marked ERR (breaking), WARN or INFO, on the screen (or in the file you choose)."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "No change at or above the --fail-on level (breaking by default).",
+          "forCI": "The pipeline step succeeds: safe to ship."
+        },
+        {
+          "code": 1,
+          "meaning": "One or more changes at or above the --fail-on level (breaking by default).",
+          "forCI": "The pipeline step fails: review before shipping."
+        },
+        {
+          "code": 2,
+          "meaning": "A spec could not be read or parsed, or a configuration error.",
+          "forCI": "The pipeline step fails: fix the command or the specs first."
+        }
+      ]
+    },
+    {
+      "name": "impact",
+      "section": "Changes",
+      "goal": "Find which scenarios a spec change breaks",
+      "summary": "Compares two versions of a spec as diff does, then looks through your scenario files for steps that call something the change breaks. Nothing is sent.",
+      "when": "Before shipping a new API version, to see which of your own scenarios must change with it.",
+      "inputs": [
+        {
+          "name": "base-spec",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Current spec",
+          "help": "The spec clients use today (the baseline).",
+          "example": "openapi-v1.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "revision-spec",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "New spec",
+          "help": "The spec you are about to ship.",
+          "example": "openapi-v2.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "scenario-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "path",
+          "role": "scenario",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Scenario or folder",
+          "help": "The scenarios to look through. It knows only the files you give it: no result for the others.",
+          "example": "scenarios/",
+          "group": "essential"
+        },
+        {
+          "name": "no-recursive",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Top level of folders only",
+          "help": "For folders: do not look in sub-folders.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "text for people, json for scripts.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save report to",
+          "help": "Write the report to this file instead of the screen. Missing folders are created. Nothing is written to disk unless you set this.",
+          "example": "reports/impact.json",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "The breaking changes, then the scenarios with a step that calls one of them (file, step and reason), or a line saying none match."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "No scenario you gave is affected.",
+          "forCI": "The pipeline step succeeds. This speaks only for these files, not for all your clients."
+        },
+        {
+          "code": 1,
+          "meaning": "At least one step calls something the change breaks.",
+          "forCI": "The pipeline step fails: update the scenario together with the spec."
+        },
+        {
+          "code": 2,
+          "meaning": "A spec or a file could not be read.",
+          "forCI": "The pipeline step fails: fix the command or the files first."
+        }
+      ]
+    },
+    {
+      "name": "coverage list",
+      "section": "Coverage",
+      "goal": "See how much of each spec your tests have reached",
+      "summary": "One summary per spec in a workspace: how many operations were covered, how many not, and how they went. Nothing is sent.",
+      "when": "To see where coverage stands across your specs before looking at the gaps of one.",
+      "inputs": [
+        {
+          "name": "workspace",
+          "short": "w",
+          "positional": false,
+          "required": true,
+          "kind": "dir",
+          "role": "workspace",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Workspace folder",
+          "help": "The folder where runs recorded their coverage.",
+          "example": ".",
+          "group": "essential"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json",
+            "csv",
+            "markdown",
+            "html"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "text, json, csv, markdown or html.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save report to",
+          "help": "Write the report to this file instead of the screen. Missing folders are created. Nothing is written to disk unless you set this.",
+          "example": "reports/coverage-list.html",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "One line per spec: Covered, Not covered, Passing and Failing, with the number of operations."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The report was made.",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 2,
+          "meaning": "The command was wrong, or the workspace is not a folder.",
+          "forCI": "The pipeline step fails: fix the command first."
+        }
+      ]
+    },
+    {
+      "name": "coverage quality",
+      "section": "Coverage",
+      "goal": "Show what your tests have not proven about a spec",
+      "summary": "Reads the coverage recorded in a workspace over many runs and lists the gaps: operations never reached, only the happy path, secured operations never tried with credentials, and declared errors that never happened. Nothing is sent.",
+      "when": "After runs recorded with a spec and a workspace, to see what is untested, or as a gate that fails when there is a gap.",
+      "inputs": [
+        {
+          "name": "spec-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Spec",
+          "help": "The spec the runs were recorded against.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "workspace",
+          "short": "w",
+          "positional": false,
+          "required": true,
+          "kind": "dir",
+          "role": "workspace",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Workspace folder",
+          "help": "The folder where runs recorded their coverage (the one you gave run with its workspace option).",
+          "example": ".",
+          "group": "essential"
+        },
+        {
+          "name": "fail-on-gaps",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Fail when there is a gap",
+          "help": "Exit 1 when a gap exists, or when nothing was recorded for the spec. Without it, gaps are only reported.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json",
+            "csv",
+            "markdown",
+            "html"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "text, json, csv, markdown or html. With no data recorded, text prints a sentence; the others give a report with nothing covered.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save report to",
+          "help": "Write the report to this file instead of the screen. Missing folders are created. Nothing is written to disk unless you set this.",
+          "example": "reports/coverage.html",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "Per operation: NEVER EXERCISED, HAPPY PATH ONLY, SECURED NEVER AUTHED and UNTESTED ERROR PATHS, with a total."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The report was made (with Fail when there is a gap: there was data and no gap).",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 1,
+          "meaning": "With Fail when there is a gap: a gap, or nothing was recorded.",
+          "forCI": "The pipeline step fails: add the missing tests, or record runs first."
+        },
+        {
+          "code": 2,
+          "meaning": "The spec or the command was wrong, or the workspace is not a folder.",
+          "forCI": "The pipeline step fails: fix the command first."
+        }
+      ]
+    },
+    {
+      "name": "coverage reset",
+      "section": "Coverage",
+      "goal": "Forget the coverage recorded for one spec",
+      "summary": "Deletes what runs recorded for one spec in a workspace, so the next runs start from nothing.",
+      "when": "After a big change to the API, when old results would mislead.",
+      "inputs": [
+        {
+          "name": "spec-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Spec",
+          "help": "Written as it was in the runs: a file by its path, a web address by its exact text.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "workspace",
+          "short": "w",
+          "positional": false,
+          "required": true,
+          "kind": "dir",
+          "role": "workspace",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Workspace folder",
+          "help": "The folder where runs recorded their coverage.",
+          "example": ".",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "A line saying the coverage was reset, or that nothing was stored for the spec."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The coverage was reset, or there was nothing to reset.",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 2,
+          "meaning": "The spec or the command was wrong, or the workspace is not a folder.",
+          "forCI": "The pipeline step fails: fix the command first."
+        }
+      ]
+    },
+    {
+      "name": "bundle validate",
+      "section": "Files and setup",
+      "goal": "Check a bundle file for errors",
+      "summary": "Reads a bundle (environments, requests and scenarios in one file) and reports errors. Nothing is sent.",
+      "when": "Before running or importing a bundle you did not write, or one an AI assistant made.",
+      "inputs": [
+        {
+          "name": "bundle-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "file",
+          "role": "bundle",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Bundle file",
+          "help": "The bundle to check.",
+          "example": "bundle.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "spec",
+          "short": "s",
+          "positional": false,
+          "required": false,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "OpenAPI spec",
+          "help": "The spec you would give to run or import, so scenario checks against it are included.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "Bundle is valid, or one line per error. Warnings are printed and do not fail."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The bundle is valid (warnings are printed and do not fail).",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 1,
+          "meaning": "The bundle has errors.",
+          "forCI": "The pipeline step fails: fix the bundle."
+        },
+        {
+          "code": 2,
+          "meaning": "The file could not be read or parsed.",
+          "forCI": "The pipeline step fails: fix the command or the file first."
+        }
+      ]
+    },
+    {
+      "name": "bundle run",
+      "section": "Files and setup",
+      "goal": "Run the scenarios inside a bundle",
+      "summary": "Validates a bundle, then runs its scenarios step by step as run does. Any error stops the run before anything is sent.",
+      "when": "To run what someone shared, or what an AI assistant wrote, without saving it first.",
+      "inputs": [
+        {
+          "name": "bundle-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "file",
+          "role": "bundle",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Bundle file",
+          "help": "The bundle to run.",
+          "example": "bundle.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "env",
+          "short": "e",
+          "positional": false,
+          "required": false,
+          "kind": "string",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Bundle environment name",
+          "help": "The name of one of the bundle's own environments. Needed when it has more than one.",
+          "example": "ci",
+          "group": "essential"
+        },
+        {
+          "name": "spec",
+          "short": "s",
+          "positional": false,
+          "required": false,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "OpenAPI spec",
+          "help": "Replaces the spec of every scenario.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json",
+            "junit",
+            "html",
+            "markdown",
+            "github"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "How the report is written. text is for people reading a terminal or a CI log; json is for scripts; junit is for CI test dashboards and pull-request annotations; html is a single page you can open in a browser or keep as a build artifact; markdown is for pull-request comments and the GitHub job summary. github writes workflow commands that annotate a pull request.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save report to",
+          "help": "Write the report to this file instead of the screen. Missing folders are created. Nothing is written to disk unless you set this.",
+          "example": "reports/bundle.html",
+          "group": "essential"
+        },
+        {
+          "name": "env-file",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "file",
+          "role": "environment",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Environment file",
+          "help": "Use this environment file instead of the bundle's own.",
+          "example": "environments/ci.yaml",
+          "group": "advanced"
+        },
+        {
+          "name": "workspace",
+          "short": "w",
+          "positional": false,
+          "required": false,
+          "kind": "dir",
+          "role": "workspace",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Accumulate coverage in workspace",
+          "help": "Add what each scenario reached to this workspace's coverage. Needs a spec.",
+          "example": ".",
+          "group": "advanced"
+        },
+        {
+          "name": "seed",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "int",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "0",
+          "label": "Random seed",
+          "help": "Seed for random and dynamic values. Without it a random one is used and printed in the report.",
+          "example": "",
+          "group": "advanced"
+        },
+        {
+          "name": "show-extracted",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Show extracted values",
+          "help": "Also show extracted values whose names look secret. Secret environment values stay hidden.",
+          "example": "",
+          "group": "advanced"
+        }
+      ],
+      "outputs": [
+        "A result per scenario and step, like run, on the screen or in the file you choose."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "No scenario failed.",
+          "forCI": "The pipeline step succeeds. A bundle in which nothing was checked also exits 0: gate on the outcome in the JSON report."
+        },
+        {
+          "code": 1,
+          "meaning": "At least one scenario failed.",
+          "forCI": "The pipeline step fails: read the report."
+        },
+        {
+          "code": 2,
+          "meaning": "The bundle is invalid or unreadable, a named scenario matched nothing, or a spec could not be loaded. Nothing was sent.",
+          "forCI": "The pipeline step fails: fix the command or the bundle first."
+        }
+      ]
+    },
+    {
+      "name": "bundle import",
+      "section": "Files and setup",
+      "goal": "Save a bundle's files into a workspace",
+      "summary": "Writes the bundle's environments, requests and scenarios as ordinary files under the workspace. If the bundle has any error, nothing is written.",
+      "when": "To take a shared bundle into your own workspace.",
+      "inputs": [
+        {
+          "name": "bundle-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "file",
+          "role": "bundle",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Bundle file",
+          "help": "The bundle to import.",
+          "example": "bundle.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "workspace",
+          "short": "w",
+          "positional": false,
+          "required": true,
+          "kind": "dir",
+          "role": "workspace",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Workspace folder",
+          "help": "The workspace folder to write into.",
+          "example": ".",
+          "group": "essential"
+        },
+        {
+          "name": "dry-run",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Only show what would be written",
+          "help": "Shows what would be written without writing it. A good first step.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "on-conflict",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "rename",
+            "skip",
+            "overwrite"
+          ],
+          "default": "rename",
+          "label": "When a file already exists",
+          "help": "rename writes a new file next to it, skip leaves the old one, overwrite replaces it without keeping a copy.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "spec-file",
+          "short": "s",
+          "positional": false,
+          "required": false,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "OpenAPI spec",
+          "help": "Replaces the spec of every imported scenario.",
+          "example": "openapi.yaml",
+          "group": "advanced"
+        }
+      ],
+      "outputs": [
+        "What was written, renamed or skipped, in requests/, scenarios/ and environments/ of the workspace."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The files were written (or, with the dry run option, listed).",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 2,
+          "meaning": "The bundle is invalid or could not be read. Nothing was written.",
+          "forCI": "The pipeline step fails: fix the bundle or the command first."
+        }
+      ]
+    },
+    {
+      "name": "bundle export",
+      "section": "Files and setup",
+      "goal": "Write a workspace as one bundle file",
+      "summary": "Collects the workspace's environments, requests and scenarios into one file you can share. The workspace is not changed.",
+      "when": "To share a set of tests, or to keep a copy of a workspace.",
+      "inputs": [
+        {
+          "name": "workspace",
+          "short": "w",
+          "positional": false,
+          "required": true,
+          "kind": "dir",
+          "role": "workspace",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Workspace folder",
+          "help": "The workspace folder to export.",
+          "example": ".",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save bundle to",
+          "help": "The file to write. Without it the bundle is printed to the screen.",
+          "example": "bundle.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "keep-secrets",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Keep secret values",
+          "help": "Write secret values as they are, instead of CHANGE_ME.",
+          "example": "",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "The bundle, in the file you choose or on the screen. Secret values are CHANGE_ME unless you keep them."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The bundle was written.",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 2,
+          "meaning": "The workspace could not be read, or the command was wrong.",
+          "forCI": "The pipeline step fails: fix the command first."
+        }
+      ]
+    },
+    {
+      "name": "generate",
+      "section": "Files and setup",
+      "goal": "Make one request file per operation of a spec",
+      "summary": "Reads an OpenAPI spec and writes one request file for each operation, with the method, address, required headers and parameters.",
+      "when": "To start a collection of requests from a spec instead of typing each one.",
+      "inputs": [
+        {
+          "name": "spec-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Spec",
+          "help": "The OpenAPI document to read.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputDir",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Folder for the files",
+          "help": "Where to write them. Without it, a folder named after the spec's title is made where you run the command.",
+          "example": "requests",
+          "group": "essential"
+        },
+        {
+          "name": "dry-run",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Only show what would be generated",
+          "help": "Prints what would be generated without writing any file.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "force",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Replace files that exist",
+          "help": "Replace files that exist with other content. Without it, such a file stops the command.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "base-url",
+          "short": "b",
+          "positional": false,
+          "required": false,
+          "kind": "url",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Server address",
+          "help": "Use this address instead of the one in the spec.",
+          "example": "https://api.example.com/v1",
+          "group": "advanced"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "text for people, json for scripts.",
+          "example": "",
+          "group": "advanced"
+        }
+      ],
+      "outputs": [
+        "The list of files written, or already as they would be."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The files were written (or were already as they would be).",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 2,
+          "meaning": "The spec could not be read or is not valid, or a file is in the way.",
+          "forCI": "The pipeline step fails: fix the spec, or choose another folder or the replace option."
+        }
+      ]
+    },
+    {
+      "name": "request",
+      "section": "Files and setup",
+      "goal": "Send one saved request",
+      "summary": "Sends the request in one request file and shows the answer, with a note on what to check when it looks wrong.",
+      "when": "To try one request from a terminal, or as a single step in a script.",
+      "inputs": [
+        {
+          "name": "request-file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "file",
+          "role": "request",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Request file",
+          "help": "The saved request to send.",
+          "example": "requests/ping.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "env",
+          "short": "e",
+          "positional": false,
+          "required": false,
+          "kind": "file",
+          "role": "environment",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Environment",
+          "help": "Variables used by {{placeholders}} in your requests, such as baseUrl and tokens. Values written as ${NAME} are read from the machine's environment variables when the command runs.",
+          "example": "environments/local.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "text for people, json for scripts.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "timeout",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "int",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "0",
+          "label": "Timeout (ms)",
+          "help": "Overrides the timeout in the file. 0 uses the file's value.",
+          "example": "",
+          "group": "advanced"
+        }
+      ],
+      "outputs": [
+        "The status, headers, timing and body of the answer."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The server answered, with any status.",
+          "forCI": "The pipeline step succeeds, even for a 404 or 500: check the status yourself if it matters."
+        },
+        {
+          "code": 1,
+          "meaning": "Not sent (a {{name}} has no value), or no answer: it could not connect, timed out, or the address is not usable.",
+          "forCI": "The pipeline step fails."
+        },
+        {
+          "code": 2,
+          "meaning": "The file could not be read, or is not a request file.",
+          "forCI": "The pipeline step fails: fix the command or the file first."
+        }
+      ]
+    },
+    {
+      "name": "init",
+      "section": "Files and setup",
+      "goal": "Set up a project so commands need few or no flags",
+      "summary": "Creates a project file (clrsig.yaml), a local and a CI environment file, and empty scenarios, requests and specs folders. It only creates what is missing and never overwrites or deletes.",
+      "when": "At the start of a project, or to see what a project would need, with the dry run option.",
+      "inputs": [
+        {
+          "name": "folder",
+          "short": "",
+          "positional": true,
+          "required": false,
+          "kind": "outputDir",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Project folder",
+          "help": "Where to set up the project. Without it, the folder you run the command from.",
+          "example": ".",
+          "group": "essential"
+        },
+        {
+          "name": "spec",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "fileOrURL",
+          "role": "spec",
+          "accepts": [
+            ".yaml",
+            ".yml",
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "OpenAPI spec",
+          "help": "Written into the project file. A file is checked to parse, and the values its requests need are listed in the environment files. A web address is not fetched.",
+          "example": "openapi.yaml",
+          "group": "essential"
+        },
+        {
+          "name": "base-url",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "url",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Server to check",
+          "help": "Written into the project file and the local environment.",
+          "example": "http://localhost:8080",
+          "group": "essential"
+        },
+        {
+          "name": "dry-run",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Only show what would be created",
+          "help": "Prints what would be created and writes nothing.",
+          "example": "",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "A list of what was created and what was kept because it already existed."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "It did what it said.",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 2,
+          "meaning": "It could not: for example a spec file that does not parse.",
+          "forCI": "The pipeline step fails: fix the command or the spec first."
+        }
+      ]
+    },
+    {
+      "name": "init github-actions",
+      "section": "Files and setup",
+      "goal": "Get a GitHub Actions workflow that runs the check",
+      "summary": "Prints a ready workflow that runs conform on pull requests, using the spec and environment from the project file when there is one, and keeps the reports as an artifact.",
+      "when": "When you want the check to run on every pull request.",
+      "inputs": [
+        {
+          "name": "write",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Save the workflow",
+          "help": "Save it to .github/workflows/clrsig.yml instead of printing it. A file that exists is not replaced. Run it from the repository root.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "outputFile",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "",
+          "label": "Save to another file",
+          "help": "With Save the workflow: the file to create instead of .github/workflows/clrsig.yml.",
+          "example": ".github/workflows/api-check.yml",
+          "group": "advanced"
+        }
+      ],
+      "outputs": [
+        "The workflow on the screen, or a line saying where it was saved."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "It did what it said.",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 2,
+          "meaning": "It could not: for example, the file to save already exists.",
+          "forCI": "The pipeline step fails: choose another file or remove the old one."
+        }
+      ]
+    },
+    {
+      "name": "config show",
+      "section": "Files and setup",
+      "goal": "See what a command takes from the project file",
+      "summary": "For conform, run and validate, lists each setting the project file can supply, its value, and whether it comes from the file or is the built-in default. This is what the command uses when you give no flag and no argument.",
+      "when": "To find out why a command behaves as it does, or what it will do when you leave a value out.",
+      "inputs": [
+        {
+          "name": "command",
+          "short": "",
+          "positional": true,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "conform",
+            "run",
+            "validate"
+          ],
+          "default": "",
+          "label": "Command",
+          "help": "Show only this command's settings. Without it, all three.",
+          "example": "conform",
+          "group": "essential"
+        }
+      ],
+      "outputs": [
+        "One line per setting: its value and where it comes from."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The settings were shown.",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 2,
+          "meaning": "A command it does not cover, or a project file that cannot be read.",
+          "forCI": "The pipeline step fails: fix the command or the project file."
+        }
+      ]
+    },
+    {
+      "name": "import",
+      "section": "Files and setup",
+      "goal": "Bring in requests from Postman or Insomnia",
+      "summary": "Reads a Postman Collection (v2.1) or an Insomnia export (v4) and writes one request file per request, in the same layout the desktop app's import uses. Nothing existing is overwritten.",
+      "when": "To move a collection you already have into a workspace.",
+      "inputs": [
+        {
+          "name": "kind",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "postman",
+            "insomnia"
+          ],
+          "default": "",
+          "label": "Exported from",
+          "help": "Which tool made the file.",
+          "example": "postman",
+          "group": "essential"
+        },
+        {
+          "name": "file",
+          "short": "",
+          "positional": true,
+          "required": true,
+          "kind": "file",
+          "role": "",
+          "accepts": [
+            ".json"
+          ],
+          "enum": [],
+          "default": "",
+          "label": "Export file",
+          "help": "The collection or export to read.",
+          "example": "collection.json",
+          "group": "essential"
+        },
+        {
+          "name": "output",
+          "short": "o",
+          "positional": false,
+          "required": false,
+          "kind": "outputDir",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "requests",
+          "label": "Folder for the request files",
+          "help": "Where to write them. A name already taken gets a -2, -3 suffix.",
+          "example": "requests",
+          "group": "essential"
+        },
+        {
+          "name": "dry-run",
+          "short": "",
+          "positional": false,
+          "required": false,
+          "kind": "bool",
+          "role": "",
+          "accepts": [],
+          "enum": [],
+          "default": "false",
+          "label": "Only show the files",
+          "help": "Shows the files that would be written without writing them.",
+          "example": "",
+          "group": "essential"
+        },
+        {
+          "name": "format",
+          "short": "f",
+          "positional": false,
+          "required": false,
+          "kind": "enum",
+          "role": "",
+          "accepts": [],
+          "enum": [
+            "text",
+            "json"
+          ],
+          "default": "text",
+          "label": "Report format",
+          "help": "text for people, json for scripts.",
+          "example": "",
+          "group": "advanced"
+        }
+      ],
+      "outputs": [
+        "The files written, or listed with the dry run option."
+      ],
+      "exitCodes": [
+        {
+          "code": 0,
+          "meaning": "The requests were converted (or listed, with the dry run option).",
+          "forCI": "The pipeline step succeeds."
+        },
+        {
+          "code": 1,
+          "meaning": "Some requests could not be written.",
+          "forCI": "The pipeline step fails: read the list of what failed."
+        },
+        {
+          "code": 2,
+          "meaning": "The file could not be read or is not a supported export.",
+          "forCI": "The pipeline step fails: fix the command or the file."
+        }
+      ]
+    }
+  ],
+  "notes": [
+    {
+      "name": "mcp",
+      "goal": "Let an AI assistant use clrsig",
+      "why": "It starts a server that an AI client (Claude Desktop, Cursor) connects to. What it needs is a setting in that client, not a command line to build. It is read-only (GET and HEAD) unless started with --allow-writes.",
+      "example": [
+        "clrsig mcp"
+      ]
+    },
+    {
+      "name": "telemetry",
+      "goal": "Opt in or out of usage telemetry",
+      "why": "It changes a setting on this computer, so there is nothing to build or check. Telemetry is off until you opt in.",
+      "example": [
+        "clrsig telemetry status",
+        "clrsig telemetry enable",
+        "clrsig telemetry disable"
+      ]
+    }
+  ]
+}

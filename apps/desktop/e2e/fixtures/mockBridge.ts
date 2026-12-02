@@ -143,7 +143,7 @@ export function setupMockBridge() {
       CliBuilderService: {
         GetCliCatalog: () => Promise.resolve(bridge['cliCatalog']),
         GetCliContext: () => Promise.resolve(bridge['cliContext']),
-        GetCliNotes: () => Promise.resolve([{ name: 'mcp', goal: 'Let an AI assistant use clrsig', why: 'It needs a setting in the AI client.', example: ['clrsig mcp'] }]),
+        GetCliNotes: () => Promise.resolve(bridge['cliNotes'] ?? [{ name: 'mcp', goal: 'Let an AI assistant use clrsig', why: 'It needs a setting in the AI client.', example: ['clrsig mcp'] }]),
         PickCliFile: () => Promise.resolve(bridge['pickedFile'] ?? ''),
         PickCliFolder: () => Promise.resolve(''),
         BuildCliCommand: (input: { command: string; values: Record<string, string>; runFrom: string }) => {
