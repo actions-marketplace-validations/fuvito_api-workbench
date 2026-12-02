@@ -19,7 +19,7 @@ const exitCodes = [
 
 const catalog: CliCommand[] = [
   {
-    name: 'run', goal: 'Run a scenario', summary: 'Runs a scenario.', when: 'To check a workflow.',
+    name: 'run', section: 'Run and check', goal: 'Run a scenario', summary: 'Runs a scenario.', when: 'To check a workflow.',
     inputs: [
       { name: 'scenario-file', short: '', positional: true, required: true, kind: 'path', role: 'scenario', accepts: ['.yaml'], enum: [], default: '', label: 'Scenario or folder', help: 'The scenario to run.', example: 'scenarios/x.yaml', group: 'essential' },
       { name: 'env', short: 'e', positional: false, required: false, kind: 'file', role: 'environment', accepts: ['.yaml'], enum: [], default: '', label: 'Environment', help: 'Variables.', example: '', group: 'essential' },
@@ -31,7 +31,7 @@ const catalog: CliCommand[] = [
     outputs: ['A report of every step.'], exitCodes,
   },
   {
-    name: 'conform', goal: 'Check an API against its spec', summary: 'Sends a request per operation.', when: 'To prove an API matches its spec.',
+    name: 'conform', section: 'Run and check', goal: 'Check an API against its spec', summary: 'Sends a request per operation.', when: 'To prove an API matches its spec.',
     inputs: [
       { name: 'spec', short: '', positional: true, required: true, kind: 'fileOrURL', role: 'spec', accepts: [], enum: [], default: '', label: 'OpenAPI spec', help: 'The spec.', example: '', group: 'essential' },
       { name: 'base-url', short: 'b', positional: false, required: false, kind: 'url', role: '', accepts: [], enum: [], default: '', label: 'Server address', help: 'Where the API is running.', example: 'http://localhost:8080', group: 'essential' },
@@ -39,7 +39,7 @@ const catalog: CliCommand[] = [
     outputs: ['A pass/fail line per operation.'], exitCodes,
   },
   {
-    name: 'diff', goal: 'Detect breaking changes between two specs', summary: 'Compares specs.', when: 'Before shipping.',
+    name: 'diff', section: 'Run and check', goal: 'Detect breaking changes between two specs', summary: 'Compares specs.', when: 'Before shipping.',
     inputs: [
       { name: 'base-spec', short: '', positional: true, required: true, kind: 'fileOrURL', role: 'spec', accepts: [], enum: [], default: '', label: 'Current spec', help: 'Baseline.', example: '', group: 'essential' },
     ],
