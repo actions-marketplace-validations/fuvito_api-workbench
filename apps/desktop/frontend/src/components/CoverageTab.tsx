@@ -204,6 +204,8 @@ function SpecDetailPanel({
         </div>
       </div>
 
+      <div className="overflow-x-auto @3xl:overflow-visible">
+      <div className="min-w-[56rem] @3xl:min-w-0">
       {(covered.length > 0 || missed.length > 0) && <TableHeader />}
 
       <div className="divide-y divide-[var(--color-border)]">
@@ -252,6 +254,8 @@ function SpecDetailPanel({
             Run a scenario with this spec to populate operation details.
           </div>
         )}
+      </div>
+      </div>
       </div>
 
       {entry.quality && <QualityPanel quality={entry.quality} />}
@@ -403,16 +407,16 @@ export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) 
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="@container flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-background)]">
         <BarChart2 size={15} className="text-emerald-400 shrink-0" />
         {specFile ? (
           <>
             <div className="flex-1 min-w-0 flex items-baseline gap-1.5">
-              <span className="text-sm font-semibold text-[var(--color-foreground)] shrink-0">{specLabel(specFile)}</span>
+              <span className="text-sm font-semibold text-[var(--color-foreground)] min-w-0 truncate" title={specLabel(specFile)}>{specLabel(specFile)}</span>
               {specFile !== specLabel(specFile) && (
-                <span className="text-xs text-[var(--color-muted-foreground)] truncate" title={specFile}>
+                <span className="hidden @3xl:inline text-xs text-[var(--color-muted-foreground)] truncate" title={specFile}>
                   ({specFile})
                 </span>
               )}

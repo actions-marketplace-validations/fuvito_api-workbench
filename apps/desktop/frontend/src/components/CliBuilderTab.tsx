@@ -339,7 +339,7 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
   )
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-[var(--color-background)]">
+    <div className="@container flex flex-col h-full w-full overflow-hidden bg-[var(--color-background)]">
       <div className="shrink-0 px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-card)]">
         <h1 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-foreground)]">
           <Terminal size={15} className="text-sky-400" aria-hidden />
@@ -350,9 +350,9 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
         </p>
       </div>
 
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-col @3xl:flex-row flex-1 min-h-0 overflow-y-auto @3xl:overflow-hidden">
         {/* Form */}
-        <div className="w-[26rem] shrink-0 overflow-y-auto border-r border-[var(--color-border)] p-4 flex flex-col gap-4">
+        <div className="shrink-0 @3xl:w-[26rem] @3xl:overflow-y-auto border-b @3xl:border-b-0 @3xl:border-r border-[var(--color-border)] p-4 flex flex-col gap-4">
           <div role="radiogroup" aria-label="What do you want to do?" className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-[var(--color-foreground)]">What do you want to do?</span>
             {sections.map(sec => (
@@ -458,7 +458,7 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
         </div>
 
         {/* Result */}
-        <div className="flex-1 min-w-0 overflow-y-auto p-4 flex flex-col gap-4">
+        <div className="shrink-0 @3xl:shrink @3xl:flex-1 min-w-0 @3xl:overflow-y-auto p-4 flex flex-col gap-4">
           <section aria-label="Command">
             <div className="flex items-center gap-2 mb-2">
               <div role="tablist" aria-label="Shell" className="flex rounded border border-[var(--color-border)] overflow-hidden">

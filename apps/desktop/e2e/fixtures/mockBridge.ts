@@ -50,6 +50,12 @@ export function setupMockBridge() {
     scenarioResultCache: {} as Record<string, unknown>,
     recentWorkspaces: [] as unknown[],
     coverage: [] as Array<{ specFile: string }>,
+    conformContext: {
+      workspace: '/workspace',
+      activeEnvironment: '/workspace/environments/local.yaml',
+      specs: [{ path: '/workspace/specs/shop.yaml', label: 'specs/shop.yaml' }],
+      environments: [{ path: '/workspace/environments/local.yaml', label: 'environments/local.yaml' }],
+    } as unknown,
     workspaceOverview: {
       open: true, path: '/workspace', name: 'workspace', temporary: false,
       requests: 0, scenarios: 0, environments: 0,
@@ -272,12 +278,7 @@ export function setupMockBridge() {
         GetWorkspaceOverview: () => Promise.resolve(bridge['workspaceOverview']),
       },
       ConformanceService: {
-        GetConformContext: () => Promise.resolve({
-          workspace: '/workspace',
-          activeEnvironment: '/workspace/environments/local.yaml',
-          specs: [{ path: '/workspace/specs/shop.yaml', label: 'specs/shop.yaml' }],
-          environments: [{ path: '/workspace/environments/local.yaml', label: 'environments/local.yaml' }],
-        }),
+        GetConformContext: () => Promise.resolve(bridge['conformContext']),
         InspectConformSpec: () => Promise.resolve({ title: 'Shop', version: '1', serverUrl: 'http://localhost:8120', reads: 3, writes: 2 }),
         RunConformance: (input: { baseUrl: string; allowWrites: boolean; confirmedRemote: boolean; negative: boolean; tags: string[] }) => {
           bridge['conformRuns'] = [...((bridge['conformRuns'] as unknown[]) ?? []), input]

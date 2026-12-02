@@ -342,7 +342,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
   }
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-[var(--color-background)]">
+    <div className="@container flex flex-col h-full w-full overflow-hidden bg-[var(--color-background)]">
       <div className="shrink-0 px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-card)] flex items-start gap-3">
         <div className="flex-1 min-w-0">
           <h1 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-foreground)]">
@@ -369,8 +369,8 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
         )}
       </div>
 
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-      <div className="flex-1 min-w-0 overflow-y-auto p-5 flex flex-col gap-5">
+      <div className="flex flex-col @3xl:flex-row flex-1 min-h-0 overflow-y-auto @3xl:overflow-hidden">
+      <div className="shrink-0 @3xl:shrink @3xl:flex-1 min-w-0 @3xl:overflow-y-auto p-5 flex flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <label htmlFor="conf-spec" className="text-xs font-medium">Spec <span className="text-red-400">*</span></label>
@@ -738,7 +738,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
         )}
       </div>
 
-      <aside role="region" aria-label="Summary" className="w-80 shrink-0 overflow-y-auto border-l border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col gap-3">
+      <aside role="region" aria-label="Summary" className="@3xl:w-80 shrink-0 @3xl:overflow-y-auto border-t @3xl:border-t-0 @3xl:border-l border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col gap-3">
         <div className="flex items-center justify-end gap-2">
           <button
             type="button"
