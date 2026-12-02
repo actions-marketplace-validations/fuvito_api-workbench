@@ -1,6 +1,6 @@
 # Settings in groups: a list of groups beside the settings, so the dialog does not scroll
 
-**Status:** Proposed (2026-12-02)
+**Status:** Done in the code (accepted 2026-12-02: the owner agreed to all four decisions); to be released in 0.25.0.
 
 ## Summary
 
@@ -85,3 +85,4 @@ The user guide's Settings section (the table follows the groups), the settings s
 | Date | Decision | Who |
 |---|---|---|
 | 2026-12-02 | Asked whether the Settings screen should be arranged in tabs, because it is tall and needs scrolling; a proposal was requested | Owner |
+| 2026-12-02 | Agreed to all four open decisions: a list on the left, remember the last group, a dot on a group that differs from the defaults, release with 0.25.0. Built the same day; the Settings pictures (`09`) show the Network group | Owner |

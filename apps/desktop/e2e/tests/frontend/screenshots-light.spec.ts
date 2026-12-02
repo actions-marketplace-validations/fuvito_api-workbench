@@ -196,7 +196,10 @@ test('@screenshot-light settings panel', async ({ page }) => {
   await useLightTheme(page)
   await gotoApp(page)
   await page.locator('button[aria-label="Settings"]').click()
-  await page.getByText('Appearance').waitFor({ timeout: 3_000 })
+  await page.getByRole('tablist', { name: 'Settings groups' }).waitFor({ timeout: 3_000 })
+  // the group with the most controls shows what Settings can do
+  await page.getByRole('tab', { name: 'Network' }).click()
+  await page.getByRole('textbox', { name: 'CA certificate file' }).waitFor({ timeout: 3_000 })
 
   await page.screenshot({ path: shot('09-settings-light.png'), animations: 'disabled' })
 })

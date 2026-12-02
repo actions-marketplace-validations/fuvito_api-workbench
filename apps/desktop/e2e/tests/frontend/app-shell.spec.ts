@@ -85,6 +85,7 @@ test.describe('App shell', () => {
     await expect(rail('CLI Command Builder')).toBeVisible()
 
     await rail('Settings').click()
+    await page.getByRole('tab', { name: 'Left bar' }).click()
     await page.getByRole('checkbox', { name: 'CLI Command Builder' }).uncheck()
     await save()
     await expect(rail('CLI Command Builder')).toHaveCount(0)
@@ -94,9 +95,31 @@ test.describe('App shell', () => {
     }
 
     await rail('Settings').click()
+    await page.getByRole('tab', { name: 'Left bar' }).click()
     await page.getByRole('button', { name: 'Everything' }).click()
     await save()
     await expect(rail('CLI Command Builder')).toBeVisible()
+  })
+
+  // The reason for the groups: one long page scrolled at this size and pushed Save out of sight
+  test('every group of Settings fits the smallest window without scrolling, and Save, Cancel and Reset stay in view', async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 600 })
+    await gotoApp(page)
+    await page.locator('button[aria-label="Settings"]').click()
+    const dialog = page.locator('div.fixed').filter({ hasText: 'Reset to defaults' })
+    const list = dialog.getByRole('tablist', { name: 'Settings groups' })
+    const groups = ['Appearance', 'Left bar', 'Network', 'Dev servers', 'Privacy']
+    await expect(list.getByRole('tab')).toHaveCount(groups.length)
+    for (const name of groups) {
+      await list.getByRole('tab', { name }).click()
+      const panel = dialog.getByRole('tabpanel')
+      await expect(panel).toBeVisible()
+      const scrolls = await panel.evaluate(el => el.parentElement!.scrollHeight > el.parentElement!.clientHeight + 1)
+      expect(scrolls, `${name} needs scrolling`).toBe(false)
+      for (const button of ['Save', 'Cancel', 'Reset to defaults']) {
+        await expect(dialog.getByRole('button', { name: button, exact: true })).toBeInViewport()
+      }
+    }
   })
 
   test('the request URL field is not clipped at the smallest window, 900 px', async ({ page }) => {
