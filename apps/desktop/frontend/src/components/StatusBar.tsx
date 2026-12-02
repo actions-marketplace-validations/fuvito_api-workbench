@@ -1,4 +1,4 @@
-import { Pencil, X } from 'lucide-react'
+import { Folder, Pencil, X } from 'lucide-react'
 import { cn, shortenPath } from '@/lib/utils'
 import type { EnvInfo } from '@/lib/bridge'
 
@@ -32,8 +32,10 @@ export function StatusBar({
       <div className="flex items-center gap-1.5 min-w-0 flex-1 text-xs">
         {workspacePath && (
           <>
+            <span className="text-[var(--color-muted-foreground)] select-none">Environment</span>
             {environments.length > 0 && (
               <select
+                aria-label="Environment"
                 value={activeEnv?.path ?? ''}
                 onChange={e => onEnvChange(e.target.value)}
                 className={cn(
@@ -51,6 +53,7 @@ export function StatusBar({
               type="button"
               onClick={onEditEnv}
               title={activeEnv ? `Edit environment: ${activeEnv.name}` : 'Create environment'}
+              aria-label={activeEnv ? `Edit environment: ${activeEnv.name}` : 'Create environment'}
               className="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] transition-colors leading-none"
             >
               <Pencil size={10} />
@@ -138,10 +141,11 @@ export function StatusBar({
 
       {workspaceName && (
         <span
-          className="ml-auto text-xs text-[var(--color-muted-foreground)] truncate max-w-[200px] select-none"
+          className="ml-auto flex items-center gap-1 min-w-0 text-xs text-[var(--color-muted-foreground)] select-none"
           title={workspacePath}
         >
-          {workspaceName}
+          <Folder size={11} aria-hidden="true" className="shrink-0" />
+          <span className="truncate max-w-[200px]">{workspaceName}</span>
         </span>
       )}
     </footer>

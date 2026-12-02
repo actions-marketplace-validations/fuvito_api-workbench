@@ -4,8 +4,10 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -119,9 +121,9 @@ needs and the ones nothing provides, and exits 0 once the spec has been read.`,
 			}
 			var base *conformance.Baseline
 			if baselineFile != "" {
-				baseData, err := os.ReadFile(baselineFile)
+				baseData, err := readNamedFile("baseline file", baselineFile)
 				if err != nil {
-					return fmt.Errorf("reading baseline: %w (record one with --write-baseline %s)", err, baselineFile)
+					return fmt.Errorf("%w (record one with --write-baseline %s)", err, baselineFile)
 				}
 				if base, err = conformance.ParseBaseline(baseData, baselineFile); err != nil {
 					return err
@@ -140,9 +142,9 @@ needs and the ones nothing provides, and exits 0 once the spec has been read.`,
 
 			var env *domain.Environment
 			if envFile != "" {
-				envData, err := os.ReadFile(envFile)
+				envData, err := readNamedFile("environment file", envFile)
 				if err != nil {
-					return fmt.Errorf("reading environment: %w", err)
+					return err
 				}
 				env, err = serialization.ParseEnvironmentFile(envData, envFile)
 				if err != nil {
@@ -371,6 +373,20 @@ func printCumulativeCoverage(cmd *cobra.Command, specHash string) {
 }
 
 // fetchSpec retrieves spec bytes and detected format from a file path or URL.
+// readNamedFile reads a file the user named. A file that is not there is reported in this
+// program's words ("scenario file not found: x.yaml"), not the operating system's, whose text
+// differs between systems.
+func readNamedFile(kind, path string) ([]byte, error) {
+	data, err := os.ReadFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("%s not found: %s", kind, path)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading %s: %w", kind, err)
+	}
+	return data, nil
+}
+
 func fetchSpec(src string) (data []byte, format string, err error) {
 	if strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://") {
 		client := &http.Client{Timeout: 30 * time.Second}
@@ -394,9 +410,9 @@ func fetchSpec(src string) (data []byte, format string, err error) {
 		}
 		return data, format, nil
 	}
-	data, err = os.ReadFile(src)
+	data, err = readNamedFile("spec file", src)
 	if err != nil {
-		return nil, "", fmt.Errorf("reading spec: %w", err)
+		return nil, "", err
 	}
 	format = strings.TrimPrefix(strings.ToLower(filepath.Ext(src)), ".")
 	if format == "yml" {

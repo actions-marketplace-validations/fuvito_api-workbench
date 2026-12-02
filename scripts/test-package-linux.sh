@@ -38,6 +38,8 @@ printf '%s\n' "$contents" | grep -F './opt/clear-signal/clear-signal' | grep -q 
 dpkg-deb --extract "$deb" "$work/root"
 desktop-file-validate "$work/root/usr/share/applications/clear-signal.desktop" || fail "desktop-file-validate (.deb)"
 grep -qx 'Exec=/usr/bin/clear-signal' "$work/root/usr/share/applications/clear-signal.desktop" || fail "Exec line of the .deb"
+# the window the app opens has the class clear-signal (read from the running app); the entry says so
+grep -qx 'StartupWMClass=clear-signal' "$work/root/usr/share/applications/clear-signal.desktop" || fail "StartupWMClass of the .deb"
 [ "$("$work/root/usr/bin/clear-signal")" = stub-desktop ] || fail "clear-signal does not start the app"
 [ "$("$work/root/usr/bin/clrsig")" = stub-cli ] || fail "clrsig does not start the command-line program"
 [ "$(head -c 4 "$work/root/usr/share/icons/hicolor/256x256/apps/clear-signal.png" | tail -c 3)" = PNG ] || fail "the icon is not a PNG"

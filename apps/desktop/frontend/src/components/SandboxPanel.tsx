@@ -317,7 +317,7 @@ export function SandboxPanel({ onClose }: { onClose: () => void }) {
           <div className="min-w-0 flex-1">
             <h1 className="flex items-center gap-2 text-sm font-semibold">
               API Sandbox
-              <span className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-violet-500">development only</span>
+              <span className="rounded border border-violet-500/40 bg-violet-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-violet-400">development only</span>
             </h1>
             <p className="truncate text-xs text-[var(--color-muted-foreground)]">Run the sandbox’s command examples with the real clrsig, and read what happens.</p>
           </div>

@@ -74,9 +74,9 @@ when --spec is given.`,
 			var lintEnv *domain.Environment
 			envProblems := false
 			if strict && envFile != "" {
-				envData, err := os.ReadFile(envFile)
+				envData, err := readNamedFile("environment file", envFile)
 				if err != nil {
-					return fmt.Errorf("reading environment: %w", err)
+					return err
 				}
 				if lintEnv, err = serialization.ParseEnvironmentFile(envData, envFile); err != nil {
 					return fmt.Errorf("parsing environment: %w", err)
@@ -110,9 +110,9 @@ when --spec is given.`,
 				results = append(results, r)
 			}
 			for _, path := range files {
-				data, err := os.ReadFile(path)
+				data, err := readNamedFile("scenario file", path)
 				if err != nil {
-					results = append(results, result{path: path, err: fmt.Errorf("reading file: %w", err), unreadable: true})
+					results = append(results, result{path: path, err: err, unreadable: true})
 					continue
 				}
 				sc, err := serialization.ParseScenarioFile(data, path)

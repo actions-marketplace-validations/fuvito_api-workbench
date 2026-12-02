@@ -153,7 +153,7 @@ export function ActivityRail({
           title={expanded ? 'Collapse rail' : 'Expand rail'}
           onClick={onToggleExpanded}
           className={cn(
-            'flex items-center h-8 text-[var(--color-border)] hover:text-[var(--color-muted-foreground)] hover:bg-[var(--color-muted)] transition-colors',
+            'flex items-center h-8 text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] hover:bg-[var(--color-muted)] transition-colors',
             expanded ? 'gap-2.5 px-3' : 'justify-center w-11',
           )}
         >

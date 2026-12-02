@@ -82,6 +82,14 @@ describe('WorkspacePanelHeader', () => {
     expect(screen.queryByText('OpenAPI spec')).not.toBeInTheDocument()
   })
 
+  it('names the main action in words, and every icon-only button for a screen reader', () => {
+    setup({ onCreateFolder: vi.fn(), onRefresh: vi.fn(), onPasteToRoot: vi.fn() })
+    expect(screen.getByText('Import')).toBeVisible()
+    for (const name of ['New folder', 'Import collection', 'Paste here (workspace root)', 'Refresh file tree', 'Switch workspace folder']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
   it('disables import while importing', () => {
     setup({ importing: true })
     expect(screen.getByTitle('Import collection')).toBeDisabled()

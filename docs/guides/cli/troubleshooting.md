@@ -60,7 +60,7 @@ clrsig conform examples/server/openapi.yaml --base-url http://localhost:1 --env 
 |---|---|---|
 | `unknown flag: …` | The option does not exist for this command. | `clrsig <command> --help`. Check your version: `clrsig --version`. |
 | `needs a scenario file or folder` | No file was given, and the project file names none. | Give one, or set `run.scenarios` in `clrsig.yaml`. |
-| `reading scenario: open …` | The path is wrong from the folder you are in. | Paths on the command line start at the current folder. |
+| `scenario file not found: …` (also `spec file`, `environment file`, `request file`, `bundle file`, `export file`) | The path is wrong from the folder you are in. Releases up to 0.23.0 printed `reading scenario: open …` followed by the operating system's own text. | Paths on the command line start at the current folder. |
 | `schemaVersion "…" is not supported` | The file says a version this `clrsig` does not know. | Upgrade `clrsig`, or correct the file: request, scenario and environment files take `"1"`. |
 | `unknown key "…"` | A misspelled key, or one this file does not have. | Use the spelling suggested, or see the [format spec](../../../apps/desktop/wails/help/format-spec.md). For a key of your own, start it with `x-`. |
 | `the bundle has several environments` | `bundle run` cannot choose. | Add `--env <name>`. |

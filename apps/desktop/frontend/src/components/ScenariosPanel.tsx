@@ -131,7 +131,7 @@ export function ScenariosPanel({
       {templateError && (
         <div className="shrink-0 px-2 py-1.5 text-[10px] text-red-400 bg-red-500/10 border-b border-red-500/20 flex items-center gap-1">
           <span className="flex-1">Failed to create from template: {templateError}</span>
-          <button type="button" onClick={() => setTemplateError(null)} className="shrink-0 text-red-400/60 hover:text-red-400">✕</button>
+          <button type="button" onClick={() => setTemplateError(null)} className="shrink-0 text-red-400/80 hover:text-red-400">✕</button>
         </div>
       )}
 

@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"strings"
 	"time"
 
@@ -33,9 +32,9 @@ Exit codes:
 		RunE: func(cmd *cobra.Command, args []string) error {
 			reqPath := args[0]
 
-			data, err := os.ReadFile(reqPath)
+			data, err := readNamedFile("request file", reqPath)
 			if err != nil {
-				return fmt.Errorf("reading request: %w", err)
+				return err
 			}
 
 			req, err := serialization.ParseRequestFile(data, reqPath)
@@ -45,9 +44,9 @@ Exit codes:
 
 			var env *domain.Environment
 			if envFile != "" {
-				envData, err := os.ReadFile(envFile)
+				envData, err := readNamedFile("environment file", envFile)
 				if err != nil {
-					return fmt.Errorf("reading environment: %w", err)
+					return err
 				}
 				env, err = serialization.ParseEnvironmentFile(envData, envFile)
 				if err != nil {

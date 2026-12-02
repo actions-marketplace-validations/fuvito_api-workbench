@@ -127,9 +127,9 @@ for example the reply of an AI assistant, or an export of a workspace.
 }
 
 func loadBundle(path string) (*serialization.Bundle, error) {
-	data, err := os.ReadFile(path)
+	data, err := readNamedFile("bundle file", path)
 	if err != nil {
-		return nil, fmt.Errorf("reading bundle: %w", err)
+		return nil, err
 	}
 	b, err := bundle.ParseText(string(data))
 	if err != nil {
@@ -207,9 +207,9 @@ Exit codes:
 
 			var env *domain.Environment
 			if envFile != "" {
-				data, err := os.ReadFile(envFile)
+				data, err := readNamedFile("environment file", envFile)
 				if err != nil {
-					return fmt.Errorf("reading environment: %w", err)
+					return err
 				}
 				if env, err = serialization.ParseEnvironmentFile(data, envFile); err != nil {
 					return fmt.Errorf("parsing environment: %w", err)

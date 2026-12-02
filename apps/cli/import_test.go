@@ -121,7 +121,7 @@ func TestImport_Errors(t *testing.T) {
 		want string
 	}{
 		{"unknown source", []string{"curl", good}, "unknown source"},
-		{"missing file", []string{"postman", filepath.Join(t.TempDir(), "nope.json")}, "reading"},
+		{"missing file", []string{"postman", filepath.Join(t.TempDir(), "nope.json")}, "export file not found"},
 		{"wrong content", []string{"postman", bad}, ""},
 		{"no requests", []string{"postman", empty}, "no requests found"},
 		{"bad format", []string{"postman", good, "--format", "yaml"}, "unknown --format"},

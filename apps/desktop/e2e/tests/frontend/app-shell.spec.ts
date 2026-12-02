@@ -52,7 +52,7 @@ test.describe('App shell', () => {
   // Names are shown so people know where to go: a cut-off or wrapped name does not do that
   test('every rail name fits on one line', async ({ page }) => {
     await gotoApp(page)
-    const names = page.locator('button[aria-label] > span.text-xs')
+    const names = page.locator('div:has(> nav[aria-label="Activity"])').locator('button[aria-label] > span.text-xs')
     await expect(names).toHaveCount(8)
     const broken = await names.evaluateAll(spans => spans
       .filter(s => s.scrollWidth > s.clientWidth && getComputedStyle(s).overflow === 'hidden'
@@ -67,7 +67,7 @@ test.describe('App shell', () => {
       ;((window as unknown as Record<string, Record<string, Record<string, unknown>>>)['__bridge']['settings'])['fontSize'] = 24
     })
     await gotoApp(page)
-    const names = page.locator('button[aria-label] > span.text-xs')
+    const names = page.locator('div:has(> nav[aria-label="Activity"])').locator('button[aria-label] > span.text-xs')
     await expect(names).toHaveCount(8)
     const broken = await names.evaluateAll(spans => spans
       .filter(s => s.scrollWidth > s.clientWidth || s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5)

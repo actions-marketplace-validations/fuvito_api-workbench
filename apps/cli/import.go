@@ -3,7 +3,6 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -38,9 +37,9 @@ Exit codes:
 				return fmt.Errorf("unknown --format %q (use text or json)", format)
 			}
 
-			data, err := os.ReadFile(path)
+			data, err := readNamedFile("export file", path)
 			if err != nil {
-				return fmt.Errorf("reading %s: %w", path, err)
+				return err
 			}
 
 			var name string

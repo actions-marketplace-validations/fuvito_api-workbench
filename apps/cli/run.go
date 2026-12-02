@@ -230,9 +230,9 @@ func runScenarios(cmd *cobra.Command, args []string, o runOptions) error {
 }
 
 func loadScenario(path string, timeoutMs int) (*domain.Scenario, error) {
-	data, err := os.ReadFile(path)
+	data, err := readNamedFile("scenario file", path)
 	if err != nil {
-		return nil, fmt.Errorf("reading scenario: %w", err)
+		return nil, err
 	}
 	s, err := serialization.ParseScenarioFile(data, path)
 	if err != nil {
@@ -250,9 +250,9 @@ func loadRunEnvironment(envFile string) (*domain.Environment, error) {
 	if envFile == "" {
 		return nil, nil
 	}
-	envData, err := os.ReadFile(envFile)
+	envData, err := readNamedFile("environment file", envFile)
 	if err != nil {
-		return nil, fmt.Errorf("reading environment: %w", err)
+		return nil, err
 	}
 	env, err := serialization.ParseEnvironmentFile(envData, envFile)
 	if err != nil {

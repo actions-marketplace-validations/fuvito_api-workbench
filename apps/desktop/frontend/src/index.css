@@ -4,7 +4,7 @@
   --color-background: oklch(0.098 0.004 285);
   --color-foreground: oklch(0.94 0.003 285);
   --color-muted: oklch(0.16 0.005 285);
-  --color-muted-foreground: oklch(0.55 0.01 285);
+  --color-muted-foreground: oklch(0.60 0.01 285);
   --color-border: oklch(0.22 0.005 285);
   --color-accent: oklch(0.65 0.18 262);
   --color-accent-foreground: oklch(0.98 0 0);
@@ -104,9 +104,9 @@ button svg, a svg, .ui-icon svg, svg.ui-icon {
 :root.light .text-violet-400,
 :root.light .text-violet-500  { color: oklch(0.47 0.21 293); }
 :root.light .text-red-400,
-:root.light .text-red-400\/60     { color: oklch(0.49 0.17 22);  }
+:root.light .text-red-400\/80     { color: oklch(0.49 0.17 22);  }
 :root.light .text-emerald-400,
-:root.light .text-emerald-400\/60,
+:root.light .text-emerald-400\/80,
 :root.light .text-emerald-500     { color: oklch(0.47 0.14 162); }
 :root.light .text-amber-400,
 :root.light .text-amber-400\/60,
@@ -124,10 +124,6 @@ button svg, a svg, .ui-icon svg, svg.ui-icon {
 :root.light .hover\:text-emerald-300:hover,
 :root.light .hover\:text-emerald-400:hover     { color: oklch(0.36 0.10 162); }
 :root.light .hover\:text-violet-400:hover      { color: oklch(0.38 0.19 293); }
-/* faded text, and the border color used as text for the left bar's "Collapse" */
-:root.light .text-\[var\(--color-muted-foreground\)\]\/60,
-:root.light .text-\[var\(--color-border\)\]    { color: var(--color-muted-foreground); }
-
 /* Timing bar segments stay vivid in both themes */
 :root.light .bg-purple-500 { background-color: oklch(0.47 0.21 309); }
 :root.light .bg-blue-500   { background-color: oklch(0.45 0.18 264); }

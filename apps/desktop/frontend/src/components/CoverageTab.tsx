@@ -218,7 +218,7 @@ function SpecDetailPanel({
             >
               {coveredOpen ? <ChevronDown size={11} className="text-emerald-400 shrink-0" /> : <ChevronRight size={11} className="text-emerald-400 shrink-0" />}
               <span className="text-[10px] font-semibold uppercase tracking-widest text-emerald-400">Covered</span>
-              <span className="text-[10px] text-emerald-400/60 tabular-nums">{covered.length}</span>
+              <span className="text-[10px] text-emerald-400/80 tabular-nums">{covered.length}</span>
             </button>
             {coveredOpen && covered.map(op => (
               <OpRow key={op} op={op} covered={true} lastResult={entry.operationResults?.[op]} />

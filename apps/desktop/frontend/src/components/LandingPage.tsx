@@ -83,7 +83,7 @@ export function LandingPage({
           <p className="text-xs font-semibold text-[var(--color-foreground)] mb-1">Not sure where to start?</p>
           <p className="text-[11px] text-[var(--color-muted-foreground)] mb-3 leading-relaxed">
             Launch a local sample API server and explore Clear Signal in one click.
-            {' '}<span className="text-[var(--color-muted-foreground)]/60">Opens a temporary demo workspace.</span>
+            {' '}<span className="text-[var(--color-muted-foreground)]">Opens a temporary demo workspace.</span>
           </p>
           {demoRunning ? (
             <button
