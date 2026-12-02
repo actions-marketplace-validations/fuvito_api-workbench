@@ -1,10 +1,12 @@
 #!/bin/sh
 # Builds the Linux packages of a release: clear-signal_<version>_amd64.deb and
-# clear-signal-linux-amd64.tar.gz.
+# clear-signal-linux-amd64.tar.gz. The file name keeps the tag's hyphen (clear-signal_1.2.3-rc.1_amd64.deb)
+# because GitHub does not allow a ~ in a release file name and renames it; the version inside the
+# package is 1.2.3~rc.1, which is what dpkg needs to sort it before 1.2.3.
 #
 # Usage: sh scripts/package-linux.sh <desktop-binary> <cli-binary> <tag> <outdir>
-#   tag      the release tag, for example v1.2.3 or v1.2.3-rc.1 (a pre-release: the .deb version
-#            becomes 1.2.3~rc.1, so that it sorts before 1.2.3)
+#   tag      the release tag, for example v1.2.3 or v1.2.3-rc.1 (a pre-release: the version inside
+#            the .deb becomes 1.2.3~rc.1, so that it sorts before 1.2.3)
 #   MAINTAINER (environment) overrides the Maintainer field of the .deb
 #
 # The .deb installs the app as clear-signal, so that the command clrsig stays the command-line
@@ -81,7 +83,7 @@ Description: Clear Signal: API contract validation and spec conformance
  The desktop app is started as clear-signal; clrsig is the command line.
 EOF
 chmod 0644 "$deb/DEBIAN/control"
-dpkg-deb --root-owner-group --build "$deb" "$out/clear-signal_${debversion}_amd64.deb" >/dev/null
+dpkg-deb --root-owner-group --build "$deb" "$out/clear-signal_${version}_amd64.deb" >/dev/null
 
 # ---- .tar.gz
 tree=$stage/clear-signal-$version
@@ -94,5 +96,5 @@ install -m 0755 "$src/uninstall.sh" "$tree/uninstall.sh"
 install -m 0644 "$src/README.txt" "$tree/README.txt"
 tar --owner=0 --group=0 --numeric-owner -C "$stage" -czf "$out/clear-signal-linux-amd64.tar.gz" "clear-signal-$version"
 
-echo "$out/clear-signal_${debversion}_amd64.deb"
+echo "$out/clear-signal_${version}_amd64.deb"
 echo "$out/clear-signal-linux-amd64.tar.gz"

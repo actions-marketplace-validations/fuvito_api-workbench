@@ -95,8 +95,7 @@ jobs:
             apt-get update -qq >/dev/null
             apt-get install -y -qq curl ca-certificates xvfb dbus-x11 >/dev/null
             version="${TAG#v}"
-            debversion="$(printf "%s" "$version" | sed "s/-/~/")"
-            deb="clear-signal_${debversion}_amd64.deb"
+            deb="clear-signal_${version}_amd64.deb"
             base="https://github.com/${REPO}/releases/download/${TAG}"
             curl -fsSL -o "$deb" "$base/$deb"
             curl -fsSL -o "$deb.sha256" "$base/$deb.sha256"

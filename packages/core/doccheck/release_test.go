@@ -155,6 +155,20 @@ func TestAPreReleaseDoesNotReachLatestOrTheTaps(t *testing.T) {
 	}
 }
 
+// The packaging script and the post-release smoke job must name the .deb the same way. GitHub renames
+// a release file that has a ~ in its name, so the name keeps the tag's hyphen. The first pre-release
+// found out: the smoke job asked for 0.24.0~rc.1 and the file was published as 0.24.0.rc.1.
+func TestTheSmokeJobAsksForTheDebTheScriptNames(t *testing.T) {
+	const name = "clear-signal_${version}_amd64.deb"
+	if !strings.Contains(repoFile(t, "scripts", "package-linux.sh"), name) {
+		t.Errorf("scripts/package-linux.sh does not name the .deb %s", name)
+	}
+	smoke := repoFile(t, ".github", "workflows", "smoke.yml")
+	if !strings.Contains(smoke, "clear-signal_${version}_amd64.deb") || strings.Contains(smoke, "~") {
+		t.Error("smoke.yml must ask for clear-signal_${version}_amd64.deb and must not use a ~ in a file name")
+	}
+}
+
 // Wails is installed in CI and in the release at the version the app is built against, never at
 // latest: the bindings check compares generated files, so another version would report drift.
 func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {

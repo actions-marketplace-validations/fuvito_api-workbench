@@ -3,6 +3,11 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.24.0-rc.2 — 2026-12-02
+
+- Pre-release, for trying the Linux packages. It is not the newest stable release: the documents, Homebrew, Scoop and the Docker latest tag stay on 0.23.0. The app and clrsig are otherwise as in 0.23.0
+- Fix, for Linux: the .deb is published as clear-signal_0.24.0-rc.2_amd64.deb. For 0.24.0-rc.1 GitHub renamed it to clear-signal_0.24.0.rc.1_amd64.deb (it does not allow a ~ in a file name), which the check run after publishing did not expect. The package itself was fine; the version inside it is 0.24.0~rc.2. Nothing else changes since 0.24.0-rc.1
+
 ## 0.24.0-rc.1 — 2026-12-02
 
 - Pre-release, for trying the Linux packages. It is not the newest stable release: the documents, Homebrew, Scoop and the Docker latest tag stay on 0.23.0. The app and clrsig are otherwise as in 0.23.0

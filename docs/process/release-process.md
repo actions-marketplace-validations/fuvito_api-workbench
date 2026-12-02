@@ -28,7 +28,7 @@ A tag with a hyphen (`v0.24.0-rc.1`, `v0.24.0-beta.1`) is a pre-release: a build
 - GitHub marks it a pre-release, so `releases/latest` still points at the newest stable one.
 - The Docker image gets only its own tag, **not `latest`**.
 - `update-tap` is skipped: **Homebrew and Scoop stay on the newest stable release**. The smoke job skips its Homebrew check and runs the others.
-- The `.deb` version is written `0.24.0~rc.1`, so that it sorts before `0.24.0`.
+- The version inside the `.deb` is `0.24.0~rc.1`, so that it sorts before `0.24.0`; the **file name** keeps the hyphen (`clear-signal_0.24.0-rc.1_amd64.deb`), because GitHub renames a release file that has a `~` in its name.
 - `help/changelog.md` gets a `## 0.24.0-rc.1 — date` entry and the user guide's header the same version, so the app reports it. The documents' `uses:` references keep naming the **newest stable** release (`TestDocumentedActionRefsNameThisVersion`), and the README and the user guide do not send readers to files that only the pre-release has.
 - When the final release follows, add a `## 0.24.0` entry above the pre-release's, bump the references, and add whatever the documents should now say.
 

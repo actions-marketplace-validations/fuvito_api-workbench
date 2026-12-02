@@ -15,9 +15,9 @@ printf '#!/bin/sh\necho stub-cli\n' > "$work/cli"
 chmod 0755 "$work/desktop" "$work/cli"
 
 sh "$root/scripts/package-linux.sh" "$work/desktop" "$work/cli" v9.9.9-rc.1 "$work/out" > "$work/list"
-deb=$work/out/clear-signal_9.9.9~rc.1_amd64.deb
+deb=$work/out/clear-signal_9.9.9-rc.1_amd64.deb
 tgz=$work/out/clear-signal-linux-amd64.tar.gz
-[ -f "$deb" ] || fail "the .deb is not named after the pre-release version: $(cat "$work/list")"
+[ -f "$deb" ] || fail "the .deb file name must keep the hyphen (GitHub renames a ~): $(cat "$work/list")"
 [ -f "$tgz" ] || fail "the .tar.gz is missing"
 
 field() { dpkg-deb --field "$deb" "$1"; }
