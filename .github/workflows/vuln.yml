@@ -1,13 +1,12 @@
 name: Vulnerability scan
 
 # govulncheck reports known flaws in the Go standard library and in modules, where the code calls
-# them. It runs weekly too, because a flaw can be published when nothing here changed.
+# them. A flaw can be published when nothing here changed, so run it before a release and now and then.
+# Automatic runs are off (2026-12-02): there are no users yet, and waiting for a macOS runner turned
+# green changes red. This workflow starts only when asked:  gh workflow run "Vulnerability scan" --ref main
+# Before a release run the full local check (python scripts/test_changed.py --all) and start this
+# workflow once. To turn automatic runs back on, restore the triggers (backlog B-210).
 on:
-  push:
-    branches: [main]
-  pull_request:
-  schedule:
-    - cron: "23 6 * * 1"
   workflow_dispatch:
 
 permissions:

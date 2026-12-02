@@ -102,10 +102,17 @@ git commit -m "chore: prepare v0.x.0 release"
 git push origin main
 ```
 
-Wait for CI to go green on `main` before tagging, and tag **the commit CI tested**: after a push, bots commit to `main` (the demo GIF workflow and, after a release, the tap bump), so run `git fetch` and tag the SHA whose CI run is green (`git tag v0.x.0 <sha>`), not whatever is at the top. If a push is rejected because a bot got there first, `git pull --rebase` and push again.
+**CI does not start by itself since 2026-12-02** (no users yet, and waiting for a macOS runner made green changes red; backlog B-210 turns it back on). Before tagging:
 
-- [ ] CI is green on `main`
-- [ ] The *Vulnerability scan* workflow is green on the same commit
+1. Run the full local check: `python scripts/test_changed.py --all` (the Go, frontend, browser, document, script and package tests; not the screenshots and not the sandbox).
+2. Push, then start the checks by hand on that commit: `gh workflow run CI --ref main` and `gh workflow run "Vulnerability scan" --ref main`, and wait for both (`gh run list --branch main`). The macOS leg of the Action self-test only runs when the Action's files changed.
+3. Tag **the commit they passed on** (`git tag v0.x.0 <sha>`), not whatever is at the top: a bot can commit to `main` after a push (after a release, the tap bump; the demo GIF job only runs when started). If a push is rejected because a bot got there first, `git pull --rebase` and push again.
+
+The release workflow itself still starts from the tag, and still needs a macOS runner for the macOS app: if that job is cancelled while it waits, re-run the failed jobs (`gh run rerun <id> --failed`), and check the clock before cancelling anything.
+
+- [ ] The full local check passed (`python scripts/test_changed.py --all`)
+- [ ] CI was started on the commit you tag, and is green
+- [ ] The *Vulnerability scan* was started on the same commit, and is green
 
 ---
 

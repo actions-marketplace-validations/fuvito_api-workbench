@@ -530,6 +530,8 @@ python scripts/test_changed.py --all      # everything: the gate before a push o
 
 It maps the changed files to the tests that read them (Go modules with Go's test cache, which skips a package whose code and imports did not change; the frontend type check and only the unit tests of changed files; the browser tests only when the frontend or its browser tests changed; document and script tests for documents, workflows and scripts; the package test where `dpkg-deb` and `desktop-file-validate` exist). A path it does not know is **reported, never ignored**. It is a fast loop, not the gate: CI on `main` and every release run everything, and `--all` is always right. The mapping is `plan_for` in `scripts/test_changed.py`, with its tests in `scripts/test_test_changed.py`; add a rule there when you add a kind of file that a test reads.
 
+**CI starts only when asked** (since 2026-12-02): `gh workflow run CI --ref main`, `gh workflow run "Vulnerability scan" --ref main`; the same for the demo GIF job (`"Regenerate demo GIF"`) and for the sandbox's CI. Only the release starts by itself, from a tag. Use `python scripts/test_changed.py` while you work and `--all` before a push you care about. To turn automatic runs back on, restore the `push` and `pull_request` triggers (and the weekly and nightly schedules) in the four workflow files; backlog B-210.
+
 In CI, the macOS leg of the Action self-test runs only when `action.yml`, `clrsig-action/action.yml`, `examples/` or `ci.yml` changed (the `changes` job), because macOS runners are scarce; when the change cannot be determined it runs.
 
 ### Run all Go tests
