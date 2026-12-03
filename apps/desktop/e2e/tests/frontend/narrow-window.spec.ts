@@ -67,3 +67,49 @@ test.describe('main pages at 900 px with long names', () => {
     await noSidewaysPageScroll(page)
   })
 })
+
+test.describe('scenario and request editors at 900 px with long names', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 900, height: 600 })
+    await page.addInitScript((L) => {
+      const b = (window as any).__bridge
+      b.workspacePath = '/workspace'
+      b.environments = [{ name: `${L}-staging-eu-west`, path: `/workspace/environments/${L}.yaml` }]
+      b.activeEnv = b.environments[0]
+      b.scenarios = [{ title: 'Long flow', path: '/workspace/scenarios/long.yaml', stepCount: 1 }]
+      b.scenarioDetail = { path: '/workspace/scenarios/long.yaml', title: `${L} happy path`, description: '', error: '', steps: [{ label: `Create ${L} reconciliation statement`, method: 'POST', url: `https://billing.example.com/v2/${L}`, requestRef: '', failPolicy: '', assertions: [], extractions: [] }] }
+    }, LONG)
+    await gotoApp(page)
+  })
+
+  async function openScenario(page: import('@playwright/test').Page) {
+    await page.getByRole('button', { name: 'Scenarios', exact: true }).first().click()
+    await page.locator('aside').getByRole('button', { name: 'Long flow' }).click()
+    await expect(page.getByRole('listbox', { name: 'Scenario steps' }).getByRole('option').first()).toBeVisible()
+  }
+
+  test('the step list shows the step label, and its buttons appear on hover without taking its room', async ({ page }) => {
+    await openScenario(page)
+    const row = page.getByRole('listbox', { name: 'Scenario steps' }).getByRole('option').first()
+    const label = row.getByText(/^Create /)
+    expect((await label.boundingBox())!.width, 'the label has no room').toBeGreaterThanOrEqual(60)
+    await row.hover()
+    await expect(row.getByTitle('Remove step')).toBeVisible()
+    expect((await label.boundingBox())!.width).toBeGreaterThanOrEqual(60)
+  })
+
+  test('a long environment name does not push Run off the screen', async ({ page }) => {
+    await openScenario(page)
+    await expect(page.getByRole('button', { name: /^Run/ }).first()).toBeInViewport({ ratio: 1 })
+    const select = (await page.getByTitle('Environment for this run').boundingBox())!
+    expect(select.x + select.width).toBeLessThanOrEqual(900)
+  })
+
+  test('the request tabs stay on one line and Auth can be reached', async ({ page }) => {
+    const params = page.getByRole('button', { name: 'Query Params' })
+    expect((await params.boundingBox())!.height, '"Query Params" wraps').toBeLessThanOrEqual(32)
+    const auth = page.getByRole('button', { name: 'Auth', exact: true })
+    await auth.click()
+    await expect(auth).toBeInViewport({ ratio: 0.95 })
+  })
+})

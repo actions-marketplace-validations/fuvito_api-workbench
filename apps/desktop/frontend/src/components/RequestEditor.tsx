@@ -191,14 +191,14 @@ export function RequestEditor({
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-[var(--color-border)] px-3 shrink-0">
+      <div className="flex overflow-x-auto border-b border-[var(--color-border)] px-3 shrink-0">
         {(['Query Params', 'Headers', 'Body', 'Auth'] as const).map(tab => (
           <button
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
             className={cn(
-              'flex items-center gap-1 px-3 py-1.5 text-xs border-b-2 transition-colors',
+              'shrink-0 whitespace-nowrap flex items-center gap-1 px-3 py-1.5 text-xs border-b-2 transition-colors',
               activeTab === tab
                 ? 'border-[var(--color-accent)] text-[var(--color-foreground)]'
                 : 'border-transparent text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]',

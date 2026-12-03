@@ -1817,3 +1817,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 
 - **Measured** with a local server built to misbehave, through the real MCP handlers: failed assertions quote the actual value with no limit (3,000 characters gave a 3,090-character line), extracted values and response property names are printed as read (a 600-character name gave a 2,684-character line), errors quote values taken from the server, and `Content-Type` and redirect hosts appear. Line breaks arrived escaped in the cases tried.
 - **Written:** `docs/enhancements/2026-12-02-mcp-server-text.md` (a notice that quoted values are data, a 300-character line limit and a 20,000-character reply limit keeping the verdict; marking at the source later). Nothing built.
+
+### 2026-12-02 — The scenario and request editors at 900 px with long names (B-203, part 2)
+
+- **Found** with screenshots of long names: in the scenario editor the step list showed only "1 POST" (the row's five buttons were invisible until hover but still took about 100 px, leaving the label 0 px); the toolbar's environment selector could not shrink, so a long environment name pushed it past the window (to 1009 of 900 px) and Run with it; on the request editor "Query Params" wrapped onto two lines. The Workspace page held up.
+- **Changed:** the step row's buttons (and "from here") now lie over the row's corner on hover or keyboard focus and take no room; the scenario toolbar wraps and its environment selector is at most 12rem and can shrink; the request tabs stay on one line and scroll sideways.
+- **What guards it:** three tests in `narrow-window.spec.ts`; checked: without the fixes each fails (label 0 px, tabs 49 px tall, selector ending at 1009 px).
+- **Not done:** the gallery screenshots; the Last result card of Check Conformance. Not released.
