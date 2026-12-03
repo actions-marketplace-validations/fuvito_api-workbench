@@ -151,7 +151,7 @@ func junitSuiteFor(result *scenario.Result) jUnitSuite {
 			var lines []string
 			for _, ar := range sr.Assertions {
 				if !ar.Passed {
-					lines = append(lines, fmt.Sprintf("  ✗ %s: %s", assertionLabel(ar.Assertion), x.text(ar.Message)))
+					lines = append(lines, fmt.Sprintf("  ✗ %s: %s", AssertionLabel(ar.Assertion), x.text(ar.Message)))
 				}
 			}
 			tc.Failure = &jUnitFailure{

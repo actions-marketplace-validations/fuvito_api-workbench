@@ -552,6 +552,8 @@ Open a scenario tab and click **Run** in the scenario header bar. While the scen
 
 After a run, select a step to see exactly what happened: a blue **Request** section shows the request as it was sent (the URL with its query parameters, the headers and the body, with variables and dynamic values filled in) and a green **Response** section shows the status, time, headers and body that came back. Credentials are masked in the request: `Authorization`, cookies, API keys, tokens and any value of a secret variable appear as `***`. In the run log, the same two sections appear only for a run whose result is still saved, which is the latest run of that scenario; other rows show a summary and say so. If the environment you chose cannot be read, nothing is sent and the result says which file and why.
 
+**Cookies are not kept between steps** (from 0.28.6; up to 0.28.5 the app, unlike `clrsig`, sent them back by itself). For a session, add an extraction to the login step (source `header`, path `Set-Cookie`, variable `sessionCookie`) and give the later steps a header `Cookie: {{sessionCookie}}`.
+
 #### Which run counts
 
 The same scenario often runs against several environments, so the app keeps a current result **for each scenario in each environment**. A pass in one never replaces a failure in another.

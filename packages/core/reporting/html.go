@@ -181,7 +181,7 @@ func scenarioSection(result *scenario.Result) htmlSection {
 			row.Lines = append(row.Lines, htmlLine{Mark: "!", Text: note})
 		}
 		for _, ar := range sr.Assertions {
-			label := assertionLabel(ar.Assertion)
+			label := AssertionLabel(ar.Assertion)
 			if ar.Passed {
 				row.Lines = append(row.Lines, htmlLine{Mark: "✓", Text: label, OK: true})
 			} else {

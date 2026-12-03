@@ -152,6 +152,29 @@ export function useWorkspace(deps: {
     }
   }
 
+  function closeTabsOfWorkspace(path: string = workspacePath) {
+    if (path) {
+      setTabsState(prev => {
+        const norm = (p: string) => p.replace(/\\/g, '/')
+        const prefix = norm(path).replace(/\/?$/, '/')
+        const remaining = prev.tabs.filter(t =>
+          !norm(t.filePath ?? '').startsWith(prefix) &&
+          !norm(t.scenarioPath ?? '').startsWith(prefix)
+        )
+        if (remaining.length === prev.tabs.length) return prev
+        if (remaining.length === 0) {
+          const blank = createBlankTab()
+          return { tabs: [blank], activeTabId: blank.id }
+        }
+        const activeStillOpen = remaining.some(t => t.id === prev.activeTabId)
+        return {
+          tabs: remaining,
+          activeTabId: activeStillOpen ? prev.activeTabId : remaining[remaining.length - 1].id,
+        }
+      })
+    }
+  }
+
   async function handleCloseWorkspace() {
     try {
       const path = workspacePath
@@ -161,26 +184,7 @@ export function useWorkspace(deps: {
       setEnvironments([])
       setActiveEnv(null)
       setEnvVarMap({})
-      if (path) {
-        setTabsState(prev => {
-          const norm = (p: string) => p.replace(/\\/g, '/')
-          const prefix = norm(path).replace(/\/?$/, '/')
-          const remaining = prev.tabs.filter(t =>
-            !norm(t.filePath ?? '').startsWith(prefix) &&
-            !norm(t.scenarioPath ?? '').startsWith(prefix)
-          )
-          if (remaining.length === prev.tabs.length) return prev
-          if (remaining.length === 0) {
-            const blank = createBlankTab()
-            return { tabs: [blank], activeTabId: blank.id }
-          }
-          const activeStillOpen = remaining.some(t => t.id === prev.activeTabId)
-          return {
-            tabs: remaining,
-            activeTabId: activeStillOpen ? prev.activeTabId : remaining[remaining.length - 1].id,
-          }
-        })
-      }
+      closeTabsOfWorkspace(path)
     } catch (err) {
       console.error('close workspace:', err)
     }
@@ -457,7 +461,7 @@ export function useWorkspace(deps: {
   return {
     workspacePath, fileTree, environments, activeEnv, envVarMap, importing, importError, history, scenarioList, recentWorkspaces,
     refreshFileTree, refreshWorkspace, refreshHistory, openFirstFileInTree,
-    handleOpenWorkspace, handleNewWorkspace, handleCloseWorkspace, handleOpenWorkspaceByPath,
+    handleOpenWorkspace, handleNewWorkspace, handleCloseWorkspace, handleOpenWorkspaceByPath, closeTabsOfWorkspace,
     handleSelectFile, handleOpenRequest, handleEnvChange,
     handleClearHistory, handleDuplicateFile, handleMoveFile,
     deletingFilePath, setDeletingFilePath, confirmDeleteFile, handleDeleteFile,

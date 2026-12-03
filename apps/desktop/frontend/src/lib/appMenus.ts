@@ -17,6 +17,7 @@ export type AppMenuContext = {
   handleStartContractServer: () => Promise<void>
   handleStopContractServer: () => Promise<void>
   requestWorkspaceSwitch: (action: () => void) => void
+  requestDevServerStart: (action: () => void) => void
   requestCloseWorkspace: () => void
   handleExportWorkspace: () => void
   handleImportWorkspace: () => void
@@ -35,7 +36,7 @@ export function buildAppMenus({
   tabs, workspace, settings, demo,
   conformancePort, conformanceStarting, handleStartConformanceServer, handleStopConformanceServer,
   contractPort, contractStarting, handleStartContractServer, handleStopContractServer,
-  requestWorkspaceSwitch, requestCloseWorkspace,
+  requestWorkspaceSwitch, requestDevServerStart, requestCloseWorkspace,
   handleExportWorkspace, handleImportWorkspace, handleExportBundle,
   showHelp, showAbout, showTips, showBundleImport, showStartFromSpec, localProjects, showSandbox,
 }: AppMenuContext): MenuDef[] {
@@ -50,8 +51,9 @@ export function buildAppMenus({
           {
             kind: 'action',
             label: demo.demoStarting ? 'Starting…' : demo.demoRunning ? 'Stop Demo Server' : 'Start Demo Server',
-            onClick: demo.demoRunning ? demo.handleStopDemo : () => requestWorkspaceSwitch(demo.handleStartDemo),
-            disabled: demo.demoStarting,
+            onClick: demo.demoRunning ? demo.handleStopDemo : () => requestDevServerStart(demo.handleStartDemo),
+            disabled: demo.demoStarting || (!demo.demoRunning && (conformancePort > 0 || contractPort > 0)),
+            title: !demo.demoRunning && (conformancePort > 0 || contractPort > 0) ? 'Stop the other dev server first: its workspace is open' : undefined,
           },
           {
             kind: 'action',
@@ -68,7 +70,7 @@ export function buildAppMenus({
             title: conformancePort === 0 && (demo.demoRunning || contractPort > 0)
               ? 'Stop the other dev server first: its workspace is open'
               : 'A deliberately imperfect API (six operations break its spec). Starting it opens a workspace with its spec, a local environment and a sample scenario',
-            onClick: conformancePort > 0 ? handleStopConformanceServer : () => requestWorkspaceSwitch(handleStartConformanceServer),
+            onClick: conformancePort > 0 ? handleStopConformanceServer : () => requestDevServerStart(handleStartConformanceServer),
           },
           {
             kind: 'action',
@@ -85,7 +87,7 @@ export function buildAppMenus({
             title: contractPort === 0 && (demo.demoRunning || conformancePort > 0)
               ? 'Stop the other dev server first: its workspace is open'
               : 'A shop API with no spec, before and after a change. Starting it opens a workspace with scenarios that say what is relied on',
-            onClick: contractPort > 0 ? handleStopContractServer : () => requestWorkspaceSwitch(handleStartContractServer),
+            onClick: contractPort > 0 ? handleStopContractServer : () => requestDevServerStart(handleStartContractServer),
           },
         ],
       },

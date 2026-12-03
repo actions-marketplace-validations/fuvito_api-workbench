@@ -330,6 +330,8 @@ Every assertion may also carry an optional `name:` label. It is saved with the a
 
 A header the server sent more than once (`Set-Cookie`, a repeated `X-Dup`) is read as one list joined with `, `, so `contains` sees every value.
 
+**Cookies are not kept between steps.** A cookie is sent only by a step that sets a `Cookie` header. For a session, extract it from the login response (`source: header`, `path: Set-Cookie`) into a variable such as `sessionCookie`, and send it with a header `Cookie: "{{sessionCookie}}"`.
+
 ### `type: schema` — schema validation
 
 Checks the response body against a schema. **It passes only when the body was compared with a schema and fits it.** `schema` is one of two things:

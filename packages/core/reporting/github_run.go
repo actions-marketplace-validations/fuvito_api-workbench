@@ -73,7 +73,7 @@ func RunGitHub(runs []GitHubRun) string {
 				if ar.Passed {
 					continue
 				}
-				msg := assertionLabel(ar.Assertion)
+				msg := AssertionLabel(ar.Assertion)
 				if ar.Message != "" {
 					msg += ": " + ar.Message
 				}

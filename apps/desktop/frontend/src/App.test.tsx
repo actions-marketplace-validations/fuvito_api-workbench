@@ -420,3 +420,39 @@ describe('App — tips', () => {
     expect(screen.getByRole('checkbox', { name: /show tips when a workspace opens/ })).toBeChecked()
   })
 })
+
+describe('App — starting a dev server with a workspace open', () => {
+  beforeEach(() => {
+    primeBackend('/ws')
+    b.openContractWorkspace.mockResolvedValue({ port: 8140, workspacePath: '/tmp/shop' } as never)
+  })
+
+  function fromDevServers(item: string) {
+    fireEvent.mouseDown(screen.getByRole('menuitem', { name: 'Help' }))
+    fireEvent.mouseEnter(screen.getByText('Dev Servers'))
+    fireEvent.mouseDown(screen.getByText(item))
+  }
+
+  async function ready() {
+    render(<App />)
+    await screen.findByRole('navigation', { name: 'Activity' })
+    await screen.findByText('health')
+  }
+
+  // The server's service reopens the workspace that is open when it starts, so it must still be open.
+  it('leaves the open workspace for the server to remember', async () => {
+    await ready()
+    fromDevServers('Start Contract Validation Server')
+    await waitFor(() => expect(b.openContractWorkspace).toHaveBeenCalledTimes(1))
+    expect(b.closeWorkspace).not.toHaveBeenCalled()
+  })
+
+  it('does not offer another dev server while one is running', async () => {
+    await ready()
+    fromDevServers('Start Contract Validation Server')
+    await screen.findByText(/Contract :8140/)
+    fromDevServers('Start Demo Server')
+    expect(b.startDemo).not.toHaveBeenCalled()
+  })
+})
+

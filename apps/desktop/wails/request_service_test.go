@@ -191,7 +191,7 @@ func TestRebuildExecutorAppliesSettings(t *testing.T) {
 	if rs.exec == before {
 		t.Error("executor should be recreated")
 	}
-	if buildExecutor(nil) == nil || buildExecutorWithCookies(nil) == nil || buildExecutorWithCookies(rs.settings) == nil {
+	if buildExecutor(nil) == nil || buildExecutor(rs.settings) == nil {
 		t.Error("builders should always return an executor")
 	}
 }

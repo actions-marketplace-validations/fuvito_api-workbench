@@ -151,22 +151,13 @@ func NewRequestService(ws *WorkspaceService, ss *SettingsService) *RequestServic
 }
 
 func buildExecutor(ss *SettingsService) *executor.Executor {
-	return buildExecutorOpts(ss, false)
-}
-
-func buildExecutorWithCookies(ss *SettingsService) *executor.Executor {
-	return buildExecutorOpts(ss, true)
-}
-
-func buildExecutorOpts(ss *SettingsService, withCookies bool) *executor.Executor {
 	if ss == nil {
-		return executor.New(executor.Options{WithCookies: withCookies})
+		return executor.New(executor.Options{})
 	}
 	cfg := ss.GetSettings()
 	opts := executor.Options{
 		TLSSkipVerify: cfg.TLSSkipVerify,
 		ProxyURL:      cfg.ProxyURL,
-		WithCookies:   withCookies,
 		TLS:           executor.TLSFiles{ClientCertFile: cfg.ClientCertFile, ClientKeyFile: cfg.ClientKeyFile, CAFile: cfg.CAFile},
 	}
 	if cfg.DefaultTimeoutMs > 0 {

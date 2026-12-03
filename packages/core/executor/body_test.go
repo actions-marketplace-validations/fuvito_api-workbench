@@ -155,25 +155,17 @@ func TestBodyContentTypes(t *testing.T) {
 	}
 }
 
-func TestWithCookies_ReplaysSetCookie(t *testing.T) {
+// A cookie goes out only when a request sets it, so the app and clrsig give one result.
+func TestSetCookieIsNotReplayed(t *testing.T) {
 	srv, s := captureServer(t)
-	ex := executor.New(executor.Options{WithCookies: true})
+	ex := executor.New(executor.Options{})
 	for i := 0; i < 2; i++ {
 		if _, err := ex.Execute(context.Background(), &domain.Request{Method: domain.MethodGET, URL: srv.URL}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if s.cookie != "abc" {
-		t.Errorf("cookie not replayed, got %q", s.cookie)
-	}
-
-	s.cookie = ""
-	stateless := executor.New(executor.Options{})
-	for i := 0; i < 2; i++ {
-		stateless.Execute(context.Background(), &domain.Request{Method: domain.MethodGET, URL: srv.URL})
-	}
 	if s.cookie != "" {
-		t.Error("stateless executor must not keep cookies")
+		t.Errorf("a cookie nobody set was sent: %q", s.cookie)
 	}
 }
 

@@ -72,7 +72,7 @@ func textScenario(result *scenario.Result, showSeed bool) string {
 			if !ar.Passed {
 				mark = "✗"
 			}
-			label := assertionLabel(ar.Assertion)
+			label := AssertionLabel(ar.Assertion)
 			if ar.Passed {
 				fmt.Fprintf(&b, "         %s %s\n", mark, label)
 			} else {
@@ -171,8 +171,8 @@ func expectedText(v any) string {
 	return domain.ScalarText(v)
 }
 
-// assertionLabel names an assertion in a report. The expected value it shows may hold a password.
-func assertionLabel(a domain.Assertion) string { return redact.Credentials(rawAssertionLabel(a)) }
+// AssertionLabel names an assertion in a report. The expected value it shows may hold a password.
+func AssertionLabel(a domain.Assertion) string { return redact.Credentials(rawAssertionLabel(a)) }
 
 func rawAssertionLabel(a domain.Assertion) string {
 	op := string(a.Operator)

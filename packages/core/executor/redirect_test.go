@@ -33,7 +33,7 @@ func TestRedirectsAreFollowedByDefault(t *testing.T) {
 
 func TestNoFollowRedirectsReturnsTheRedirectItself(t *testing.T) {
 	srv := redirectServer(t)
-	ex := executor.New(executor.Options{WithCookies: true})
+	ex := executor.New(executor.Options{})
 	resp, err := ex.Execute(context.Background(),
 		&domain.Request{Method: domain.MethodGET, URL: srv.URL + "/old", NoFollowRedirects: true})
 	if err != nil {

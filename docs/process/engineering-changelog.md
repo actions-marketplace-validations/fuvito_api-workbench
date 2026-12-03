@@ -1033,7 +1033,7 @@ User-facing release notes are in the About dialog (`AboutDialog.tsx`) and on the
 - **B-132:** OpenAPI 3.1 messages no longer begin with the library's path, which repeated segments (`/user/user/age`); a message now reads `at '/user/age': …`. A lone problem no longer starts `validation failed due to:`. **The 0.13.3 changelog and release notes said that was already so; it was not.** Baselines written by 0.13.3 and earlier still match (that text was never part of the identity).
 - **B-133:** `expected` is empty, not `<nil>`, for an assertion without an expected value.
 - **B-134:** the format guide now describes both forms of a `schema` assertion. Writing it showed that a YAML schema written in place never worked with nested keys: all indentation was removed. Only the shared indentation is now replaced. **Behaviour change:** such an assertion used to fail with "invalid schema"; it is now evaluated.
-- **Found, not fixed (B-135, CS-GAP-020):** a `schema` assertion passes any status it has no schema for, without reading the body; without a `specFile` the run passes. Fixing it can turn green runs red, so it waits for a decision. The format guide warns about it.
+- **Found, not fixed (B-135, the cookie gap, closed as CS-RUN-056):** a `schema` assertion passes any status it has no schema for, without reading the body; without a `specFile` the run passes. Fixing it can turn green runs red, so it waits for a decision. The format guide warns about it.
 - **Not done:** not released.
 
 ### 2026-11-25 — Detailed CLI guide, phase 2 (B-123)
@@ -2007,6 +2007,14 @@ Reorganised only; no behaviour change intended. One commit per file.
 
 ## 2026-12-03: three desktop findings recorded, none fixed
 
-- **What:** walking the desktop steps of the course on v0.28.5 found B-225 (stopping a dev server does not reopen the previous workspace), B-226 (passed assertions show no text) and B-227 (scenario cookies: replayed in the app, not in `clrsig`; CS-GAP-020).
+- **What:** walking the desktop steps of the course on v0.28.5 found B-225 (stopping a dev server does not reopen the previous workspace), B-226 (passed assertions show no text) and B-227 (scenario cookies: replayed in the app, not in `clrsig`; the cookie gap, closed as CS-RUN-056).
 - **Guarded by:** `TestScenarioCookies_AppReplaysThemTheCommandLineDoesNot_KnownGap` for the cookie difference.
 - **Not done:** no behaviour changed; the three wait for the owner.
+
+## 2026-12-03: B-225, B-226, B-227 fixed
+
+- **Behaviour change (B-227):** scenario runs in the app no longer keep cookies; `executor.Options.WithCookies` and the cookie jar are gone. The owner chose this over cookies in both, or a scenario setting. A scenario that logged in through an automatic cookie now needs a `Set-Cookie` extraction and a `Cookie` header.
+- **B-225:** starting a dev server closes the workspace's tabs but not the workspace, so the server's stop can reopen it. The Demo Server item is unavailable while another dev server runs, as the other two already were.
+- **B-226:** the app shows a passed assertion's label (`reporting.AssertionLabel`, credentials redacted).
+- **Guarded by** `TestRunScenario_SendsACookieOnlyWhenAStepSetsIt`, `TestSetCookieIsNotReplayed` and two app tests. Not released.
+

@@ -11,7 +11,6 @@ import (
 	"mime"
 	"mime/multipart"
 	"net/http"
-	"net/http/cookiejar"
 	"net/http/httptrace"
 	"net/textproto"
 	"net/url"
@@ -44,10 +43,6 @@ type Options struct {
 	MaxBodySize    int64
 	ProxyURL       string
 	TLSSkipVerify  bool
-	// WithCookies attaches an in-memory cookie jar so Set-Cookie headers are
-	// automatically replayed on subsequent requests. Use for scenario runs;
-	// leave false for stateless single-request execution.
-	WithCookies bool
 	// TLS names client-certificate and CA files for mutual TLS (see TLSFiles).
 	TLS TLSFiles
 	// ReadFile reads the files a multipart body attaches. Nil reads any file the user can, which is
@@ -84,10 +79,6 @@ func New(opts Options) *Executor {
 	}
 
 	client := &http.Client{Transport: transport}
-	if opts.WithCookies {
-		jar, _ := cookiejar.New(nil)
-		client.Jar = jar
-	}
 
 	return &Executor{
 		initErr:        initErr,

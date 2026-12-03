@@ -72,6 +72,7 @@ var docOnly = map[string]bool{
 	"CS-RUN-053":   true, // an operation without an answer fixes nothing in a baseline
 	"CS-RUN-054":   true, // recording keeps the entries of what got no answer
 	"CS-RUN-055":   true, // a variable name holding a secret value stays readable
+	"CS-RUN-056":   true, // the app and clrsig send the same cookies
 	"CS-SPEC-004":  true, // a web page given as a spec is said to be one
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,

@@ -173,7 +173,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		}
 	}
 
-	exec := buildExecutorWithCookies(s.settings)
+	exec := buildExecutor(s.settings)
 
 	// Load the OpenAPI spec now (before creating the runner) so that
 	// type:schema assertions with an operationId value can resolve against it. A spec that cannot
@@ -286,10 +286,14 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 			}
 		}
 		for _, ar := range sr.Assertions {
+			message := ar.Message
+			if ar.Passed && message == "" {
+				message = reporting.AssertionLabel(ar.Assertion)
+			}
 			step.Assertions = append(step.Assertions, AssertionResultIO{
 				Type:    string(ar.Assertion.Type),
 				Passed:  ar.Passed,
-				Message: ar.Message,
+				Message: message,
 			})
 		}
 		if step.Extracted == nil {

@@ -261,6 +261,7 @@ export default function App() {
   const [deletingScenario, setDeletingScenario] = useState<{ path: string; name: string; isDirty: boolean } | null>(null)
   const [pendingCloseWorkspace, setPendingCloseWorkspace] = useState(false)
   const [pendingWorkspaceAction, setPendingWorkspaceAction] = useState<(() => void) | null>(null)
+  const [pendingKeepsWorkspace, setPendingKeepsWorkspace] = useState(false)
 
   const { scenarioRenameError, scenarioActions } = useScenarioFileActions({ tabs, workspace, onAskDelete: setDeletingScenario })
 
@@ -288,15 +289,27 @@ export default function App() {
     }
   }
 
-  function requestWorkspaceSwitch(action: () => void) {
+  async function leaveWorkspace(keepOpen: boolean) {
+    if (keepOpen) workspace.closeTabsOfWorkspace()
+    else await doCloseWorkspace()
+  }
+
+  // A dev server reopens, when it is stopped, the workspace that was open when it started, so that
+  // one must not be closed first.
+  function requestDevServerStart(action: () => void) {
+    requestWorkspaceSwitch(action, true)
+  }
+
+  function requestWorkspaceSwitch(action: () => void, keepOpen = false) {
     if (!workspace.workspacePath) { action(); return }
     const hasDirty = tabs.tabs.some(t => isTabDirty(t) || (t.kind === 'scenario' && t.scenarioDirty))
     if (hasDirty) {
       setPendingWorkspaceAction(() => action)
+      setPendingKeepsWorkspace(keepOpen)
       getCloseReminder().then(setCloseReminder).catch(() => setCloseReminder(''))
       setPendingCloseWorkspace(true)
     } else {
-      doCloseWorkspace().then(() => action())
+      leaveWorkspace(keepOpen).then(() => action())
     }
   }
 
@@ -487,7 +500,7 @@ export default function App() {
     tabs, workspace, settings, demo,
     conformancePort, conformanceStarting, handleStartConformanceServer, handleStopConformanceServer,
     contractPort, contractStarting, handleStartContractServer, handleStopContractServer,
-    requestWorkspaceSwitch, requestCloseWorkspace,
+    requestWorkspaceSwitch, requestDevServerStart, requestCloseWorkspace,
     handleExportWorkspace, handleImportWorkspace, handleExportBundle,
     showHelp: tab => { setHelpInitialTab(tab); setShowHelp(true) },
     showAbout: () => setShowAbout(true),
@@ -635,7 +648,7 @@ export default function App() {
             onDiscard={() => {
               setPendingCloseWorkspace(false)
               setPendingWorkspaceAction(null)
-              doCloseWorkspace().then(() => action?.())
+              leaveWorkspace(action !== null && pendingKeepsWorkspace).then(() => action?.())
             }}
           />
         )
@@ -791,7 +804,7 @@ export default function App() {
                     onImportOpenAPI={workspace.handleImportOpenAPI}
                     onImportPostman={workspace.handleImportPostman}
                     onImportInsomnia={workspace.handleImportInsomnia}
-                    onTryDemo={() => requestWorkspaceSwitch(demo.handleStartDemo)}
+                    onTryDemo={() => requestDevServerStart(demo.handleStartDemo)}
                     demoStarting={demo.demoStarting}
                     onRefresh={workspace.refreshWorkspace}
                     importing={workspace.importing}
@@ -1111,7 +1124,7 @@ export default function App() {
           onOpenWorkspace={workspace.handleOpenWorkspace}
           onStartFromSpec={() => setStartFromSpec(true)}
           onOpenRecentWorkspace={workspace.handleOpenWorkspaceByPath}
-          onTryDemo={() => requestWorkspaceSwitch(demo.handleStartDemo)}
+          onTryDemo={() => requestDevServerStart(demo.handleStartDemo)}
           onStopDemo={demo.handleStopDemo}
         />
       )}

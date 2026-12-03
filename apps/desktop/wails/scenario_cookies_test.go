@@ -1,20 +1,15 @@
 package main
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
-
-	"github.com/fuvito/api-workbench/packages/core/executor"
-	"github.com/fuvito/api-workbench/packages/core/scenario"
-	"github.com/fuvito/api-workbench/packages/core/serialization"
 )
 
-// The app sends a scenario's cookies back on later steps; clrsig does not. So one file can pass on
-// one side and fail on the other.
-func TestScenarioCookies_AppReplaysThemTheCommandLineDoesNot_KnownGap(t *testing.T) {
+// A session cookie is carried only by a step that asks for it, as in clrsig run, so one file gives
+// one result in both and "refused without the cookie" can be asserted.
+func TestRunScenario_SendsACookieOnlyWhenAStepSetsIt(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/login" {
 			http.SetCookie(w, &http.Cookie{Name: "session", Value: "s1", Path: "/"})
@@ -30,26 +25,21 @@ title: Session
 steps:
   - label: Log in
     request: { method: GET, url: "` + srv.URL + `/login" }
-    assertions: [{ type: status, operator: eq, expected: 200 }]
+    extractions: [{ name: sessionCookie, source: header, path: Set-Cookie }]
   - label: Without the cookie
     request: { method: GET, url: "` + srv.URL + `/me" }
     assertions: [{ type: status, operator: eq, expected: 401 }]
+  - label: With the cookie
+    request: { method: GET, url: "` + srv.URL + `/me", headers: [{ name: Cookie, value: "{{sessionCookie}}" }] }
+    assertions: [{ type: status, operator: eq, expected: 200 }]
 `
-
 	ss, ws := newSS(t)
-	path := writeFile(t, filepath.Join(ws.workspacePath, "scenarios", "session.yaml"), file)
-	app := ss.RunScenario(path, "", 0)
-	if app.Error != "" || app.Passed || app.Steps[1].StatusCode != http.StatusOK {
-		t.Errorf("the app is expected to replay the cookie: %+v", app)
+	res := ss.RunScenario(writeFile(t, filepath.Join(ws.workspacePath, "scenarios", "session.yaml"), file), "", 0)
+	if res.Error != "" || !res.Passed {
+		t.Fatalf("run: %+v", res)
 	}
-
-	sc, err := serialization.ParseScenario([]byte(file), "yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	// executor.Options without WithCookies is how clrsig builds its executor.
-	cli := scenario.New(executor.New(executor.Options{})).Run(context.Background(), sc, nil)
-	if !cli.Passed {
-		t.Errorf("the command line is expected to send no cookie: %+v", cli)
+	// B-226: a passed assertion says what it checked, not a bare tick.
+	if got := res.Steps[1].Assertions[0].Message; got != "status eq 401" {
+		t.Errorf("passed assertion text = %q", got)
 	}
 }
