@@ -103,6 +103,7 @@ export type SidebarProps = {
   // The Workspace icon's panel, built by the app because it shares its snapshot with the Workspace page.
   workspacePanel?: React.ReactNode
   conformancePanel?: React.ReactNode
+  specReportPanel?: React.ReactNode
   cliPanel?: React.ReactNode
   request?: SidebarRequest | null
   onRequestHandled?: () => void
@@ -124,7 +125,7 @@ export function Sidebar({
   onRunFolder, onRunScenarioFolder, folderRunState, onDismissFolderRun, onCancelFolderRun,
   selectedCoverageSpecFile, onSelectCoverageSpec,
   clipboard, onCopyFile, onCutFile, onPasteToRequestFolder, onPasteToRequestRoot,
-  onMoveScenario, onCopyScenario, onCutScenario, onPasteToScenarioFolder, workspacePanel, conformancePanel, cliPanel, request, onRequestHandled,
+  onMoveScenario, onCopyScenario, onCutScenario, onPasteToScenarioFolder, workspacePanel, conformancePanel, specReportPanel, cliPanel, request, onRequestHandled,
 }: SidebarProps) {
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [requestsView, setRequestsView] = useState<'requests' | 'history'>(() => {
@@ -340,6 +341,8 @@ export function Sidebar({
       {tab === 'workspace' && (workspacePanel ?? null)}
 
       {tab === 'conformance' && (conformancePanel ?? null)}
+
+      {tab === 'specreport' && (specReportPanel ?? null)}
 
       {tab === 'cli' && (cliPanel ?? null)}
 

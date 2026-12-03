@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { ShieldCheck, Terminal, Play, Square, AlertTriangle, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { SpecReportDialog } from './SpecReportDialog'
 import {
   getConformContext, inspectConformSpec, runConformance, cancelConformance,
   exportConformReport, recordConformBaseline, saveContentToFile, openInSystemViewer, onConformanceProgress,
@@ -184,14 +183,14 @@ type Props = {
   // The spec and environment now chosen on the page, and the totals of the last run, for the sidebar.
   onSelectionChange?: (sel: { specPath: string; envPath: string }) => void
   onResult?: (summary: ConformSummary) => void
+  // Shows the Spec Report page for the chosen spec.
+  onOpenSpecReport?: (specPath: string) => void
 }
 
-export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, onResult }: Props) {
+export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, onResult, onOpenSpecReport }: Props) {
   const [ctx, setCtx] = useState<ConformContext | null>(null)
   const [loadError, setLoadError] = useState('')
   const [specPath, setSpecPath] = useState('')
-  const [reportFor, setReportFor] = useState('')
-  const [reportOther, setReportOther] = useState(false)
   const [info, setInfo] = useState<ConformSpecInfo | null>(null)
   const [baseUrl, setBaseUrl] = useState('')
   const [envPath, setEnvPath] = useState('')
@@ -385,14 +384,11 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
               <p className="text-[11px] text-[var(--color-muted-foreground)]">No OpenAPI spec was found in this workspace. Import one from the Requests panel.</p>
             )}
             {info?.error && <p role="alert" className="text-[11px] text-red-400">{info.error}</p>}
-            {specPath && (
-              <button type="button" onClick={() => setReportFor(specPath)} className="self-start text-[11px] underline text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
+            {specPath && onOpenSpecReport && (
+              <button type="button" onClick={() => onOpenSpecReport(specPath)} className="self-start text-[11px] underline text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
                 Spec report
               </button>
             )}
-            <button type="button" onClick={() => setReportOther(true)} className="self-start text-[11px] underline text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
-              Report on another file or address…
-            </button>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -798,8 +794,6 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
         )}
       </aside>
       </div>
-      {reportFor && <SpecReportDialog source={{ specPath: reportFor }} onClose={() => setReportFor('')} />}
-      {reportOther && <SpecReportDialog onClose={() => setReportOther(false)} />}
     </div>
   )
 }

@@ -27,7 +27,7 @@ type Settings struct {
 
 // LeftBarSections are the sections of the left bar a user may hide, in the bar's order. Workspace,
 // Settings and Help are not among them: they cannot be hidden, so nobody can lock themselves out.
-var LeftBarSections = []string{"explorer", "scenarios", "conformance", "coverage", "cli"}
+var LeftBarSections = []string{"explorer", "scenarios", "conformance", "specreport", "coverage", "cli"}
 
 // CleanHiddenSections keeps the names of known sections, once each, in the bar's order, and drops
 // everything else (a name from a newer version, a typo, a section that cannot be hidden).

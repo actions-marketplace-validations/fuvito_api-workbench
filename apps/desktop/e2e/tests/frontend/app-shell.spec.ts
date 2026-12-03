@@ -53,7 +53,7 @@ test.describe('App shell', () => {
   test('every rail name fits on one line', async ({ page }) => {
     await gotoApp(page)
     const names = page.locator('div:has(> nav[aria-label="Activity"])').locator('button[aria-label] > span.text-xs')
-    await expect(names).toHaveCount(8)
+    await expect(names).toHaveCount(9)
     const broken = await names.evaluateAll(spans => spans
       .filter(s => s.scrollWidth > s.clientWidth && getComputedStyle(s).overflow === 'hidden'
         || s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5)
@@ -68,7 +68,7 @@ test.describe('App shell', () => {
     })
     await gotoApp(page)
     const names = page.locator('div:has(> nav[aria-label="Activity"])').locator('button[aria-label] > span.text-xs')
-    await expect(names).toHaveCount(8)
+    await expect(names).toHaveCount(9)
     const broken = await names.evaluateAll(spans => spans
       .filter(s => s.scrollWidth > s.clientWidth || s.getBoundingClientRect().height > parseFloat(getComputedStyle(s).lineHeight) * 1.5)
       .map(s => s.textContent))

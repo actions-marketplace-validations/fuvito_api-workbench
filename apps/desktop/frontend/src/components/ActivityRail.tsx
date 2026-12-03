@@ -1,4 +1,4 @@
-import { FolderOpen, Play, BarChart2, Settings, HelpCircle, ChevronsRight, ChevronsLeft, Terminal, ShieldCheck, LayoutDashboard } from 'lucide-react'
+import { FolderOpen, Play, BarChart2, Settings, HelpCircle, ChevronsRight, ChevronsLeft, Terminal, ShieldCheck, LayoutDashboard, FileSearch } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 import type { RailIcon } from '@/lib/railIcons'
@@ -18,6 +18,7 @@ const NAV_ITEMS: NavItem[] = [
   { tab: 'scenarios', icon: Play,       label: 'Scenarios', title: 'Scenarios', activeColor: 'text-violet-400' },
   // beside Scenarios: the two purposes are equal, and Contracts shows what their runs covered
   { tab: 'conformance', icon: ShieldCheck, label: 'Check Conformance', title: 'Check Conformance', activeColor: 'text-orange-400' },
+  { tab: 'specreport', icon: FileSearch, label: 'Spec Report', title: 'Spec Report', activeColor: 'text-amber-400' },
   { tab: 'coverage',  icon: BarChart2,  label: 'Contracts', title: 'Contracts', activeColor: 'text-emerald-400' },
 ]
 

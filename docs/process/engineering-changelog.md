@@ -1980,3 +1980,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Added:** **Report on another file or address…** on Check Conformance. A file outside the workspace is read only after it was chosen in the file dialog; an address is fetched as typed; up to 64 MB (`startspec.ReadUpTo`). The download renders the report on screen without reading the spec again.
 - **Guarded by** `TestSpecReportOnAPickedFileOrAnAddress`, a dialog test and a browser test.
 - **Not done:** the lists’ 4 MB and Start from a spec’s 10 MB limits (B-223). Not tried by hand in the desktop app. Not released.
+
+### 2026-12-03 — The Spec Report page (B-224)
+
+- **Why:** the owner could not find the report on another file or address: two small links under a list. [Proposal](../enhancements/2026-12-03-spec-report-page.md); the owner chose a page of its own.
+- **Changed:** **Spec Report** in the left bar, with a sidebar listing the workspace specs. The link on Check Conformance and the one beside a scenario that could not start open it. The window (`SpecReportDialog`) and the second link are gone. The left-bar section `specreport` can be hidden; the **Requests only** and **Contract Validation** buttons tick it too.
+- **Guarded by** `SpecReportTab.test.tsx`, the rail, Check Conformance and scenario tests, two browser tests and a screenshot.
+- **Behaviour change:** whoever hid sections before sees the new icon until they hide it. Not tried by hand in the desktop app. Not released.

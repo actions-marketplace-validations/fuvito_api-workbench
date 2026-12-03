@@ -78,7 +78,7 @@ describe('ActivityRail', () => {
     setup()
     const names = (el: Element) => Array.from(el.querySelectorAll('button'), b => b.getAttribute('aria-label') ?? b.textContent)
     const nav = screen.getByRole('navigation', { name: 'Activity' })
-    expect(names(nav)).toEqual(['Workspace', 'Requests', 'Scenarios', 'Check Conformance', 'Contracts'])
+    expect(names(nav)).toEqual(['Workspace', 'Requests', 'Scenarios', 'Check Conformance', 'Spec Report', 'Contracts'])
     expect(names(nav.nextElementSibling!).slice(0, 3)).toEqual(['CLI Command Builder', 'Settings', 'Help'])
   })
 

@@ -24,6 +24,7 @@ const LEFT_BAR_SECTIONS = [
   { id: 'explorer', label: 'Requests' },
   { id: 'scenarios', label: 'Scenarios' },
   { id: 'conformance', label: 'Check Conformance' },
+  { id: 'specreport', label: 'Spec Report' },
   { id: 'coverage', label: 'Contracts' },
   { id: 'cli', label: 'CLI Command Builder' },
 ]
@@ -31,8 +32,8 @@ const LEFT_BAR_SECTIONS = [
 // Buttons that only tick the boxes above: they are not modes.
 const LEFT_BAR_PRESETS = [
   { label: 'Everything', hide: [] as string[] },
-  { label: 'Requests only', hide: ['scenarios', 'conformance', 'coverage', 'cli'] },
-  { label: 'Contract Validation', hide: ['conformance', 'cli'] },
+  { label: 'Requests only', hide: ['scenarios', 'conformance', 'specreport', 'coverage', 'cli'] },
+  { label: 'Contract Validation', hide: ['conformance', 'specreport', 'cli'] },
   { label: 'Spec Conformance', hide: ['scenarios', 'cli'] },
 ]
 

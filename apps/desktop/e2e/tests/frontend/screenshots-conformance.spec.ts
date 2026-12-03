@@ -279,7 +279,7 @@ async function openConformance(page: Page, theme: 'dark' | 'light') {
   )
   await gotoApp(page)
   await page.getByRole('button', { name: 'Check Conformance' }).click()
-  await page.getByLabel(/^Spec/).selectOption('/workspace/specs/conformance-openapi.yaml')
+  await page.locator('#conf-spec').selectOption('/workspace/specs/conformance-openapi.yaml')
   await page.getByLabel(/^Environment/).selectOption('/workspace/environments/local.yaml')
   await page.locator('summary', { hasText: 'Options' }).click()
   await page.locator('#conf-baseline').selectOption('/workspace/baselines/conformance.yaml')

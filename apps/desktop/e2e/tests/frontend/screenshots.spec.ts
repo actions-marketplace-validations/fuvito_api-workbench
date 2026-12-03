@@ -270,3 +270,14 @@ test('@screenshot settings panel', async ({ page }) => {
 
   await page.screenshot({ path: shot('09-settings.png'), animations: 'disabled' })
 })
+
+test('@screenshot spec report page', async ({ page }) => {
+  await page.setViewportSize(VIEWPORT)
+  await gotoApp(page)
+  await page.getByRole('navigation', { name: 'Activity' }).getByRole('button', { name: 'Spec Report' }).click()
+  const report = page.getByTestId('spec-report-page')
+  await report.getByLabel('Or any spec, by address or file').fill('https://example.com/shop/openapi.json')
+  await report.getByRole('button', { name: 'Show report' }).click()
+  await report.getByText('Operation without an operationId').click()
+  await page.screenshot({ path: shot('20-spec-report.png'), animations: 'disabled' })
+})

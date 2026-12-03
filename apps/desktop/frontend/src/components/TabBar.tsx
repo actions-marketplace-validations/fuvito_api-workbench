@@ -1,6 +1,6 @@
 import { methodClass } from '@/lib/methodColors'
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Plus, BarChart2, Play, Terminal, ShieldCheck, LayoutDashboard } from 'lucide-react'
+import { X, Plus, BarChart2, Play, Terminal, ShieldCheck, FileSearch, LayoutDashboard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ContextMenu } from '@/components/ContextMenu'
 
@@ -9,7 +9,7 @@ export type TabInfo = {
   name: string | null
   method: string
   isDirty: boolean
-  kind?: 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'workspace'
+  kind?: 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'specreport' | 'workspace'
   filePath?: string | null
 }
 
@@ -146,6 +146,8 @@ export function TabBar({ tabs, activeTabId, onSelect, onClose, onNew, onSave, on
                     ? (tab.name ?? 'CLI Command Builder')
                   : tab.kind === 'conformance'
                     ? (tab.name ?? 'Check Conformance')
+                  : tab.kind === 'specreport'
+                    ? (tab.name ?? 'Spec Report')
                   : tab.kind === 'workspace'
                     ? (tab.name ?? 'Workspace')
                   : tab.kind === 'runner'
@@ -248,6 +250,7 @@ const TAB_KIND_ICON = {
   scenario: { icon: Play, color: 'text-violet-400', label: 'Scenario' },
   cli: { icon: Terminal, color: 'text-sky-400', label: 'CLI Builder' },
   conformance: { icon: ShieldCheck, color: 'text-emerald-400', label: 'Check Conformance' },
+  specreport: { icon: FileSearch, color: 'text-amber-400', label: 'Spec Report' },
   workspace: { icon: LayoutDashboard, color: 'text-sky-400', label: 'Workspace' },
 } as const
 

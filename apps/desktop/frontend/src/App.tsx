@@ -20,6 +20,9 @@ import {ChevronLeft} from 'lucide-react'
 import {ScenarioViewer} from '@/components/ScenarioViewer'
 import {CoverageTab} from '@/components/CoverageTab'
 import {ConformanceTab} from '@/components/ConformanceTab'
+import {SpecReportTab} from '@/components/SpecReportTab'
+import type {SpecReportRequest} from '@/components/SpecReportTab'
+import {SpecReportSidebarPanel} from '@/components/SpecReportSidebarPanel'
 import {WorkspaceTab} from '@/components/WorkspaceTab'
 import type {StartAction} from '@/components/WorkspaceStart'
 import type {SidebarRequest} from '@/types'
@@ -199,6 +202,7 @@ export default function App() {
       if (id !== tabs.activeTabId) tabs.switchTo(id)
     } else if (icon === 'workspace') tabs.openWorkspaceTab()
     else if (icon === 'conformance') tabs.openConformanceTab()
+    else if (icon === 'specreport') tabs.openSpecReportTab()
     else if (icon === 'cli') openCliBuilder()
   }
 
@@ -317,6 +321,13 @@ export default function App() {
   const [conformSel, setConformSel] = useState({ specPath: '', envPath: '' })
   const [conformResult, setConformResult] = useState<ConformSummary | null>(null)
   const [cliCommand, setCliCommand] = useState('')
+  // Spec Report: other pages and the sidebar ask it for a spec, and it says which workspace spec it shows.
+  const [specReportRequest, setSpecReportRequest] = useState<SpecReportRequest | null>(null)
+  const [specReportSel, setSpecReportSel] = useState('')
+  function openSpecReport(source: {specPath?: string; scenarioPath?: string}) {
+    setSpecReportRequest(prev => ({ id: (prev?.id ?? 0) + 1, ...source }))
+    tabs.openSpecReportTab()
+  }
   function chooseConformInput(choice: { specPath?: string; envPath?: string }) {
     setConformRequest(prev => ({ id: (prev?.id ?? 0) + 1, ...choice }))
     tabs.openConformanceTab()
@@ -494,7 +505,7 @@ export default function App() {
     name: t.name,
     method: t.method,
     isDirty: isTabDirty(t),
-    kind: (t.kind ?? 'request') as 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'workspace',
+    kind: (t.kind ?? 'request') as 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'specreport' | 'workspace',
     filePath: t.kind === 'scenario' ? (t.scenarioPath ?? null) : (t.filePath ?? null),
   }))
 
@@ -829,6 +840,7 @@ export default function App() {
                         onSelectEnv={path => chooseConformInput({ envPath: path })}
                       />
                     }
+                    specReportPanel={<SpecReportSidebarPanel workspacePath={workspace.workspacePath} selectedSpec={specReportSel} onSelectSpec={specPath => openSpecReport({ specPath })} />}
                     cliPanel={<CliBuilderSidebarPanel selected={cliCommand} onSelect={name => openCliBuilder({ command: name })} />}
                     clipboard={fileClipboard}
                     onCopyFile={path => setFileClipboard({ op: 'copy', kind: 'request', srcPath: path })}
@@ -907,7 +919,19 @@ export default function App() {
                       request={conformRequest}
                       onSelectionChange={setConformSel}
                       onResult={setConformResult}
+                      onOpenSpecReport={specPath => openSpecReport({ specPath })}
                     />
+                  </div>
+                ))}
+
+                {/* Spec Report tab (single instance) */}
+                {tabList.filter(t => t.kind === 'specreport').map(t => (
+                  <div
+                    key={t.id}
+                    className="absolute inset-0 overflow-hidden"
+                    style={{ display: t.id === activeTabId ? 'flex' : 'none', flexDirection: 'column' }}
+                  >
+                    <SpecReportTab workspacePath={workspace.workspacePath} request={specReportRequest} onSelectionChange={setSpecReportSel} />
                   </div>
                 ))}
 
@@ -993,6 +1017,7 @@ export default function App() {
                       onDirtyChange={dirty => updateTab(t.id, { scenarioDirty: dirty })}
                       onRunComplete={() => { setRunLogTrigger(t => t + 1); setCoverageRefreshTrigger(t => t + 1) }}
                       onGetCliCommand={() => openCliBuilder({ command: 'run', values: { 'scenario-file': t.scenarioPath ?? '' } })}
+                      onOpenSpecReport={() => openSpecReport({ scenarioPath: t.scenarioPath ?? '' })}
                     />
                   </div>
                 ))}

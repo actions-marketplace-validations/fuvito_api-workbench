@@ -33,8 +33,8 @@ test.describe('main pages at 900 px with long names', () => {
 
   test('Check Conformance: the Spec and Environment lists are wide enough to read', async ({ page }) => {
     await page.getByRole('button', { name: 'Check Conformance', exact: true }).first().click()
-    for (const label of [/^Spec/, /^Environment/]) {
-      const box = await page.getByLabel(label).boundingBox()
+    for (const label of ['#conf-spec', '#conf-env']) {
+      const box = await page.locator(label).boundingBox()
       expect(box!.width, `${label} is ${box!.width}px wide`).toBeGreaterThanOrEqual(160)
     }
     await expect(page.getByRole('button', { name: 'Run conformance check' })).toBeInViewport()

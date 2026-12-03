@@ -10,7 +10,7 @@ test.describe('Check Conformance page', () => {
     const run = page.getByRole('button', { name: 'Run conformance check' })
     await expect(run).toBeDisabled()
 
-    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
+    await page.locator('#conf-spec').selectOption('/workspace/specs/shop.yaml')
     await expect(page.getByLabel(/^Base URL/)).toHaveValue('http://localhost:8120')
     await expect(page.getByTestId('conform-send-note')).toContainText('Will send 3 read requests. 2 write operations are skipped.')
 
@@ -34,26 +34,24 @@ test.describe('Check Conformance page', () => {
     expect(runs[0].allowWrites).toBe(false)
   })
 
-  test('opens the report about the chosen spec and closes it again', async ({ page }) => {
+  test('leads from the chosen spec to its report on the Spec Report page', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()
-    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
-    await page.getByRole('button', { name: 'Spec report' }).click()
-    const report = page.getByRole('dialog', { name: 'Spec report' })
+    await page.locator('#conf-spec').selectOption('/workspace/specs/shop.yaml')
+    await page.getByRole('button', { name: 'Spec report', exact: true }).click()
+    const report = page.getByTestId('spec-report-page')
     await expect(report.getByTestId('spec-report-verdict')).toHaveText('The spec loads: 0 errors, 1 warning')
+    await expect(page.getByRole('navigation', { name: 'Activity' }).getByRole('button', { name: 'Spec Report' })).toHaveAttribute('aria-current', 'page')
     await report.getByText('Operation without an operationId').click()
     await expect(report).toContainText('line 7')
     await expect(report.getByRole('button', { name: 'Download Markdown' })).toBeVisible()
-    await page.keyboard.press('Escape')
-    await expect(report).toBeHidden()
   })
 
-  test('reports on a spec given by address, without choosing one on the page', async ({ page }) => {
+  test('reports on a spec given by address, from the left bar', async ({ page }) => {
     await gotoApp(page)
-    await page.getByRole('button', { name: 'Check Conformance' }).click()
-    await page.getByRole('button', { name: 'Report on another file or address…' }).click()
-    const report = page.getByRole('dialog', { name: 'Spec report' })
-    await report.getByLabel('Spec address or file').fill('https://specs.test/api.json')
+    await page.getByRole('navigation', { name: 'Activity' }).getByRole('button', { name: 'Spec Report' }).click()
+    const report = page.getByTestId('spec-report-page')
+    await report.getByLabel('Or any spec, by address or file').fill('https://specs.test/api.json')
     await report.getByRole('button', { name: 'Show report' }).click()
     await expect(report.getByTestId('spec-report-verdict')).toHaveText('The spec loads: 0 errors, 1 warning')
   })
@@ -61,7 +59,7 @@ test.describe('Check Conformance page', () => {
   test('sending writes is an explicit choice and says how many', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()
-    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
+    await page.locator('#conf-spec').selectOption('/workspace/specs/shop.yaml')
 
     await page.getByLabel(/Also send write requests/).check()
     await expect(page.getByTestId('conform-send-note')).toContainText('Will send 3 read and 2 write requests')
@@ -74,7 +72,7 @@ test.describe('Check Conformance page', () => {
   test('a base URL that is not on this computer needs confirmation', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()
-    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
+    await page.locator('#conf-spec').selectOption('/workspace/specs/shop.yaml')
     await page.getByLabel(/^Base URL/).fill('https://api.example.com')
 
     const run = page.getByRole('button', { name: 'Run conformance check' })
@@ -88,7 +86,7 @@ test.describe('Check Conformance page', () => {
   test('negative probes are listed with the ones the server accepted', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()
-    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
+    await page.locator('#conf-spec').selectOption('/workspace/specs/shop.yaml')
     await page.getByText('Options', { exact: true }).click()
     await page.getByLabel(/Also run negative probes/).check()
     await page.getByRole('button', { name: 'Run conformance check' }).click()
@@ -99,7 +97,7 @@ test.describe('Check Conformance page', () => {
     await page.addInitScript(() => { (window as unknown as { __bridge: Record<string, unknown> }).__bridge['conformNeedsId'] = true })
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()
-    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
+    await page.locator('#conf-spec').selectOption('/workspace/specs/shop.yaml')
     await page.getByRole('button', { name: 'Run conformance check' }).click()
 
     await expect(page.getByTestId('conform-headline')).toHaveText('1 of 5 operations could not be checked')
@@ -149,7 +147,7 @@ test.describe('Check Conformance page', () => {
   test('Get CLI command carries the page choices, read-only included', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()
-    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
+    await page.locator('#conf-spec').selectOption('/workspace/specs/shop.yaml')
     await page.getByText('Options', { exact: true }).click()
     await page.getByLabel('Tags').fill('items, orders')
     await page.getByLabel(/Also run negative probes/).check()
@@ -201,7 +199,7 @@ test.describe('Check Conformance page', () => {
   test('with writes ticked the command has no --read-only', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()
-    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
+    await page.locator('#conf-spec').selectOption('/workspace/specs/shop.yaml')
     await page.getByLabel(/Also send write requests/).check()
     await page.getByRole('button', { name: 'Get CLI command' }).click()
     const command = page.getByTestId('cli-command')
