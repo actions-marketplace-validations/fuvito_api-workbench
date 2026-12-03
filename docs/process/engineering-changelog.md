@@ -1987,3 +1987,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Changed:** **Spec Report** in the left bar, with a sidebar listing the workspace specs. The link on Check Conformance and the one beside a scenario that could not start open it. The window (`SpecReportDialog`) and the second link are gone. The left-bar section `specreport` can be hidden; the **Requests only** and **Contract Validation** buttons tick it too.
 - **Guarded by** `SpecReportTab.test.tsx`, the rail, Check Conformance and scenario tests, two browser tests and a screenshot.
 - **Behaviour change:** whoever hid sections before sees the new icon until they hide it. Not tried by hand in the desktop app. Not released.
+
+### 2026-12-03 — JSON scenarios keep large whole numbers (B-213, part of CS-RUN-051)
+
+- **Why:** an `expected` above 2^53 in a JSON scenario was rounded when read: the assertion failed on the number itself and passed on its neighbour.
+- **Changed:** `serialization.ParseScenario` reads such a whole number of a JSON file as a 64-bit integer, as YAML does. Other values are read as before.
+- **Guarded by** `TestWholeNumbersAbove2To53InJSONScenarios` (real local server; also writing the file back).
+- **Behaviour change:** such an assertion can now give the opposite result, which is the correct one.
+- **Not done:** values from a spec are still rounded (inside kin-openapi; keeping them means reading the document a second time beside the library). Numbers beyond 64 bits are unchanged. The visual editor was not measured. Not released.

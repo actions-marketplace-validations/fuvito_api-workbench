@@ -67,7 +67,7 @@ var docOnly = map[string]bool{
 	"CS-RUN-048":   true, // MCP replies mark and shorten what a tested server says
 	"CS-RUN-049":   true, // smoke steps write a path parameter in its style
 	"CS-RUN-050":   true, // large numbers are written in full, not as 1e+06
-	"CS-RUN-051":   true, // whole numbers above 2^53 from a spec or a JSON scenario lose digits (a gap)
+	"CS-RUN-051":   true, // whole numbers above 2^53: kept in scenario files, lost from a spec
 	"CS-RUN-052":   true, // no baseline is recorded from a run nothing answered
 	"CS-RUN-053":   true, // an operation without an answer fixes nothing in a baseline
 	"CS-RUN-054":   true, // recording keeps the entries of what got no answer

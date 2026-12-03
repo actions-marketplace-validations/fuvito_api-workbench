@@ -72,6 +72,9 @@ func ParseScenario(data []byte, format string) (*domain.Scenario, error) {
 		if err := json.Unmarshal(data, &sf); err != nil {
 			return nil, fmt.Errorf("parsing json: %w", err)
 		}
+		if err := exactExpected(data, &sf); err != nil {
+			return nil, fmt.Errorf("parsing json: %w", err)
+		}
 	default:
 		return nil, fmt.Errorf("unknown format %q", format)
 	}
