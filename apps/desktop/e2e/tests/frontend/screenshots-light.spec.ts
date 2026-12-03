@@ -5,6 +5,7 @@
  * Run with: pnpm test -- --grep @screenshot-light
  */
 import { test, gotoApp } from '../../fixtures/test.js'
+import { showSpecReport } from '../../fixtures/specReport.js'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -202,4 +203,12 @@ test('@screenshot-light settings panel', async ({ page }) => {
   await page.getByRole('textbox', { name: 'CA certificate file' }).waitFor({ timeout: 3_000 })
 
   await page.screenshot({ path: shot('09-settings-light.png'), animations: 'disabled' })
+})
+
+test('@screenshot-light spec report page', async ({ page }) => {
+  await page.setViewportSize(VIEWPORT)
+  await useLightTheme(page)
+  await gotoApp(page)
+  await showSpecReport(page)
+  await page.screenshot({ path: shot('20-spec-report-light.png'), animations: 'disabled' })
 })

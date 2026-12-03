@@ -6,6 +6,7 @@
  * Run with: pnpm test -- --grep @screenshot
  */
 import { test, gotoApp } from '../../fixtures/test.js'
+import { showSpecReport } from '../../fixtures/specReport.js'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -274,10 +275,6 @@ test('@screenshot settings panel', async ({ page }) => {
 test('@screenshot spec report page', async ({ page }) => {
   await page.setViewportSize(VIEWPORT)
   await gotoApp(page)
-  await page.getByRole('navigation', { name: 'Activity' }).getByRole('button', { name: 'Spec Report' }).click()
-  const report = page.getByTestId('spec-report-page')
-  await report.getByLabel('Or any spec, by address or file').fill('https://example.com/shop/openapi.json')
-  await report.getByRole('button', { name: 'Show report' }).click()
-  await report.getByText('Operation without an operationId').click()
+  await showSpecReport(page)
   await page.screenshot({ path: shot('20-spec-report.png'), animations: 'disabled' })
 })
