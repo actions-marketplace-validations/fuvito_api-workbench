@@ -61,6 +61,9 @@ var docOnly = map[string]bool{
 	"CS-RUN-042":   true, // a run log row shows its own run
 	"CS-RUN-043":   true, // a later pass does not hide an earlier failure in the run log summary
 	"CS-RUN-044":   true, // a later pass can hide an earlier failure in coverage
+	"CS-RUN-045":   true, // MCP tools read files only inside one root
+	"CS-RUN-046":   true, // MCP reads only allowed process variables
+	"CS-RUN-047":   true, // MCP connects only to allowed hosts
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,

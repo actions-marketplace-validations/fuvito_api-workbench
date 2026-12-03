@@ -13,10 +13,26 @@ def names(paths, **kw):
     return [s.name for s in plan.steps], plan
 
 
+DOC_STEPS = ["Document tests", "Document tests: CLI", "Document tests: desktop service"]
+
+
 class PlanTests(unittest.TestCase):
+    def test_no_go_test_may_answer_from_the_cache(self):
+        # tests read documents outside their module, which the cache does not watch
+        for paths, run_all in ((["docs/guides/cli/mcp.md"], False), (["apps/cli/run.go"], False), ([], True)):
+            _, plan = names(paths, run_all=run_all)
+            go = [s.cmd for s in plan.steps if s.cmd[:2] == ["go", "test"]]
+            self.assertTrue(go)
+            for cmd in go:
+                self.assertIn("-count=1", cmd)
+
+    def test_a_change_of_the_check_catalog_runs_the_test_that_compares_it(self):
+        _, plan = names(["apps/desktop/wails/help/what-we-check.md"])
+        self.assertTrue(any("./checks" in s.cmd for s in plan.steps))
+
     def test_a_document_runs_only_the_document_tests(self):
         got, plan = names(["docs/process/engineering-changelog.md"])
-        self.assertEqual(got, ["Document tests"])
+        self.assertEqual(got, DOC_STEPS)
         self.assertEqual(plan.unmapped, [])
 
     def test_go_code_runs_every_go_module_but_neither_frontend_nor_browser(self):
@@ -44,7 +60,7 @@ class PlanTests(unittest.TestCase):
 
     def test_a_script_runs_the_script_tests_and_the_document_tests(self):
         got, _ = names(["scripts/check_bindings.py"])
-        self.assertEqual(sorted(got), ["Document tests", "Script tests"])
+        self.assertEqual(sorted(got), sorted([*DOC_STEPS, "Script tests"]))
 
     def test_packaging_runs_its_test_where_the_tools_exist_and_says_so_where_they_do_not(self):
         got, _ = names(["packaging/linux/install.sh"])

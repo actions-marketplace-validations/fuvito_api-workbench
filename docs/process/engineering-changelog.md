@@ -1784,3 +1784,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **What guards it:** `TestMCPReadsOnlyAllowedProcessVariables`, `TestMCPConnectsOnlyToAllowedHosts` (a listener on a non-loopback address of the machine counts connections: step, redirect, spec address, conform base address, unlisted name, wrong port, allowed forms; it is skipped on a machine with no such address), `TestMCPServerRefusesLimitsItCannotRead`; checked: with both limits off, nine sub-tests fail.
 - **Behaviour change (risk), the largest in this release:** an MCP user who tests a server on another machine, or uses a token through `${NAME}`, must add `--allow-host` and `--allow-env` after upgrading, or the requests are not sent. Said in the help changelog, the MCP guide and the user guide.
 - **Not done:** text from a tested server is still passed to the agent as it is (phase 3); an allowed host receives whatever the agent sends; not tried with a real agent app on this version.
+
+### 2026-12-02 — The local gate said "passed" while a catalog test was failing
+
+- **What happened:** CI on the 0.26.0 preparation commit failed `TestListAndCatalogDocumentAgree`: CS-RUN-045 to 047 were not registered in the test's documentation-only list. The local gate had passed three times, and `417f3d8` was pushed with the test already failing (automatic CI is off, so nothing told us).
+- **Cause:** the test reads `what-we-check.md`, outside its module, and Go's test cache does not watch such files, so `go test ./...` answered `ok` from the cache. The changed-files runner also ran only `./doccheck` for a document change, not the other packages that read documents.
+- **Fix:** the three IDs registered; every Go step of `scripts/test_changed.py` runs with `-count=1`; a document change runs the core packages that read documents and the CLI and desktop tests. Two new script tests pin both.
+- **Cost:** a document-only change takes longer in the fast loop (about the time of the CLI tests).

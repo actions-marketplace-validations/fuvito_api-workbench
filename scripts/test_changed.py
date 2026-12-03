@@ -45,6 +45,11 @@ class Plan:
 
 
 GO_FILES = ("go.work", "go.work.sum")
+# -count=1: many tests read documents outside their module, which Go's test cache does not watch; a cached
+# "ok" once let a failing catalog test reach main
+GO_TEST = ("go", "test", "-count=1")
+# the core packages with tests that read documents
+DOC_PACKAGES = ("./doccheck", "./checks", "./conformance", "./domain", "./openapi", "./reporting")
 DOC_PREFIXES = ("docs/", "apps/desktop/wails/help/", ".github/", "scripts/", "packaging/", "clrsig-action/", "examples/")
 DOC_FILES = ("action.yml", "README.md", "README-DEVELOPER.md", "CLAUDE.md", "LICENSE")
 FRONTEND = "apps/desktop/frontend/"
@@ -69,12 +74,15 @@ def plan_for(paths: list[str], base: str = "origin/main", run_all: bool = False,
 
     def go_steps() -> None:
         plan.add(Step("Go: formatting", ".", ["gofmt", "-l", "."], "a file is not formatted"))
-        plan.add(Step("Go: core (tests)", "packages/core", ["go", "test", "./..."], "Go code changed"))
-        plan.add(Step("Go: CLI", "apps/cli", ["go", "test", "./..."], "Go code changed"))
-        plan.add(Step("Go: desktop service", "apps/desktop/wails", ["go", "test", "./..."], "Go code changed"))
+        plan.add(Step("Go: core (tests)", "packages/core", [*GO_TEST, "./..."], "Go code changed"))
+        plan.add(Step("Go: CLI", "apps/cli", [*GO_TEST, "./..."], "Go code changed"))
+        plan.add(Step("Go: desktop service", "apps/desktop/wails", [*GO_TEST, "./..."], "Go code changed"))
 
     def doc_steps() -> None:
-        plan.add(Step("Document tests", "packages/core", ["go", "test", "./doccheck"], "a document, workflow or script changed"))
+        why = "a document, workflow or script changed"
+        plan.add(Step("Document tests", "packages/core", [*GO_TEST, *DOC_PACKAGES], why))
+        plan.add(Step("Document tests: CLI", "apps/cli", [*GO_TEST, "./..."], why))
+        plan.add(Step("Document tests: desktop service", "apps/desktop/wails", [*GO_TEST, "./..."], why))
 
     def frontend_steps() -> None:
         plan.add(Step("Frontend: type check", FRONTEND.rstrip("/"), ["npx", "tsc", "-b"], "frontend code changed"))
@@ -137,7 +145,7 @@ def plan_for(paths: list[str], base: str = "origin/main", run_all: bool = False,
 
     # the Go step already runs the document tests (they are part of core)
     if any(s.name.startswith("Go: core") for s in plan.steps):
-        plan.steps = [s for s in plan.steps if s.name != "Document tests"]
+        plan.steps = [s for s in plan.steps if not s.name.startswith("Document tests")]
     return plan
 
 
