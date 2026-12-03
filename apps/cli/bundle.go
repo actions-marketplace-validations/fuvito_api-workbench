@@ -58,7 +58,12 @@ func unusableSpecs(problems []string) error {
 // readSpec loads and parses the spec at a file path or http(s) URL. The caller decides whether a
 // spec that cannot be used is a warning or an error.
 func readSpec(src string) (*openapi.Spec, error) {
-	data, format, err := fetchSpec(src)
+	return readSpecWith(src, readNamedFile)
+}
+
+// readSpecWith is readSpec reading a file spec through read, which a caller may limit.
+func readSpecWith(src string, read func(kind, path string) ([]byte, error)) (*openapi.Spec, error) {
+	data, format, err := fetchSpecWith(src, read)
 	if err != nil {
 		return nil, fmt.Errorf("could not load spec %q: %w", src, err)
 	}

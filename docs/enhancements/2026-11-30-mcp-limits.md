@@ -1,6 +1,6 @@
 # Limit what the MCP tools can read and where they can send (B-167 phase 2)
 
-**Status:** Proposed. Only decision 6 (the early fix for item 1) is accepted, in the stricter form below; released in 0.20.1.
+**Status:** Proposed. Decision 6 (the early fix for item 1) is accepted, in the stricter form below; released in 0.20.1. **Phase 2a (`--root`) accepted by the owner 2026-12-02 and built (not released);** 2b and 2c are not agreed.
 
 ## Summary
 
@@ -128,4 +128,5 @@ Go tests with local servers that count connections, and temporary folders with f
 |---|---|---|
 | 2026-11-30 | Proposal asked for | Owner |
 | 2026-11-30 | Decision 6 accepted | Owner |
+| 2026-12-02 | Phase 2a (`--root` for every file) accepted; built: `--root`, refusal to start in a broad folder, every tool path through the root, `os.Root` for files and folders (a Windows junction is refused). Spec addresses stay unlimited (2c). | Owner |
 | 2026-11-30 | Built stricter than decision 6 was written: the scenario’s project does **not** count, because an agent chooses where a scenario (and a `clrsig.yaml`) is written. The folder of `--config` counts instead, and a start folder as broad as a home folder allows nothing. Confirmed by the owner | Claude, Owner |

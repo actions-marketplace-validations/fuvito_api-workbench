@@ -6,6 +6,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -26,6 +28,7 @@ import (
 
 func mcpCmd() *cobra.Command {
 	var allowWrites bool
+	var rootFlag string
 	cmd := &cobra.Command{
 		Use:   "mcp",
 		Short: "Start an MCP tool server over stdio",
@@ -42,19 +45,56 @@ project files. A multipart file field may attach a file only from the folder the
 or the folder of --config, and from no folder as broad as your home folder. This does not make an
 agent safe: a GET can change data, or carry a secret or a file from those folders to any address.
 
+Every file a tool is given (scenario, envFile, specFile, spec, baseSpec, revisionSpec, a request
+file named by a step, the coverage workspace) must lie inside one folder: the folder the server
+starts in, or the one --root names. A path that leads outside it, by "..", an absolute path or a
+link, reads nothing. A server started in a home folder, a folder that contains it, or the top of a
+drive refuses to start unless --root names the folder. Only the person who starts the server can
+set --root: an agent cannot widen it. Spec addresses (http, https) are not limited yet.
+
 Connect via stdio transport (newline-delimited JSON-RPC 2.0).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			srv := &mcpServer{
-				scanner: bufio.NewScanner(os.Stdin),
-				enc:     json.NewEncoder(os.Stdout),
-				writes:  mcpWritePolicy{allowed: allowWrites, cmd: cmd},
+			srv, err := newMCPServer(cmd, allowWrites, rootFlag, os.Stdin, os.Stdout)
+			if err != nil {
+				return err
 			}
-			srv.scanner.Buffer(make([]byte, 4*1024*1024), 4*1024*1024)
 			return srv.serve()
 		},
 	}
 	cmd.Flags().BoolVar(&allowWrites, "allow-writes", false, "Let conform and run_scenario send POST, PUT, PATCH, DELETE and other writes when a call asks for it")
+	cmd.Flags().StringVar(&rootFlag, "root", "", "The one folder the tools may read files from (default: the folder the server starts in; refused if that is a home folder or the top of a drive)")
 	return cmd
+}
+
+// newMCPServer builds the server with its limits. The root is always set: the folder named by --root, or
+// else the folder the server starts in, which must not be as broad as a home folder.
+func newMCPServer(cmd *cobra.Command, allowWrites bool, rootFlag string, in io.Reader, out io.Writer) (*mcpServer, error) {
+	home, _ := os.UserHomeDir()
+	root := rootFlag
+	if root == "" {
+		start, err := os.Getwd()
+		if err != nil {
+			return nil, fmt.Errorf("the server cannot tell which folder it started in: %w. Name the folder with --root", err)
+		}
+		if executor.FolderTooBroad(start, home) {
+			return nil, fmt.Errorf("refusing to start: the folder it starts in (%s) is a home folder, contains it, or is the top of a drive, so \"inside it\" would mean nearly every file. Start it in a project folder, or name the folder with --root", filepath.ToSlash(start))
+		}
+		root = start
+	}
+	abs, err := filepath.Abs(root)
+	if err != nil {
+		return nil, err
+	}
+	if info, err := os.Stat(abs); err != nil || !info.IsDir() {
+		return nil, fmt.Errorf("--root %s is not a folder", filepath.ToSlash(root))
+	}
+	srv := &mcpServer{
+		scanner: bufio.NewScanner(in),
+		enc:     json.NewEncoder(out),
+		writes:  mcpWritePolicy{allowed: allowWrites, cmd: cmd, root: abs},
+	}
+	srv.scanner.Buffer(make([]byte, 4*1024*1024), 4*1024*1024)
+	return srv, nil
 }
 
 // mcpWritePolicy says whether a call may send requests that change data. The zero value
@@ -63,6 +103,71 @@ Connect via stdio transport (newline-delimited JSON-RPC 2.0).`,
 type mcpWritePolicy struct {
 	allowed bool
 	cmd     *cobra.Command // for --config and --no-config; nil in a server built without them
+	// root is the one folder the tools read files from. A server always has one (newMCPServer); an empty
+	// root, in a policy built by hand, means no limit and is only for tests of other things.
+	root string
+}
+
+// readFile reads a file a tool was given. The reason it gives for a refusal is the same whether the file
+// exists or not, so an agent cannot use it to find out what is outside the root.
+func (p mcpWritePolicy) readFile(path string) ([]byte, error) {
+	if p.root == "" {
+		return os.ReadFile(path)
+	}
+	data, err := executor.ReadInside(p.root, path)
+	if err == nil {
+		return data, nil
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, &fs.PathError{Op: "open", Path: path, Err: fs.ErrNotExist}
+	}
+	return nil, fmt.Errorf("%s is outside the folder this server may read, or a link leads out of it (%s). Only the person who starts the server can change that, with --root", filepath.ToSlash(path), filepath.ToSlash(p.root))
+}
+
+// readNamed is readNamedFile through the root.
+func (p mcpWritePolicy) readNamed(kind, path string) ([]byte, error) {
+	data, err := p.readFile(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, fmt.Errorf("%s not found: %s", kind, path)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("reading %s: %w", kind, err)
+	}
+	return data, nil
+}
+
+func (p mcpWritePolicy) fetchSpec(src string) ([]byte, string, error) {
+	return fetchSpecWith(src, p.readNamed)
+}
+
+func (p mcpWritePolicy) readSpec(src string) (*openapi.Spec, error) {
+	return readSpecWith(src, p.readNamed)
+}
+
+// checkDir is readFile's rule for a folder a tool was given.
+func (p mcpWritePolicy) checkDir(path string) error {
+	if p.root == "" {
+		return nil
+	}
+	if err := executor.DirInside(p.root, path); err != nil {
+		return fmt.Errorf("%s is outside the folder this server may read (%s). Only the person who starts the server can change that, with --root", filepath.ToSlash(path), filepath.ToSlash(p.root))
+	}
+	return nil
+}
+
+func (p mcpWritePolicy) loadEnv(envFile string) (*domain.Environment, error) {
+	if envFile == "" {
+		return nil, nil
+	}
+	data, err := p.readFile(envFile)
+	if err != nil {
+		return nil, fmt.Errorf("reading env file: %w", err)
+	}
+	env, err := serialization.ParseEnvironmentFile(data, envFile)
+	if err != nil {
+		return nil, fmt.Errorf("parsing env file: %w", err)
+	}
+	return env, nil
 }
 
 var errNoWriteFlag = errors.New("writes are not allowed: this server was started without --allow-writes, which only the person who configures it can add. Nothing was sent")
@@ -121,7 +226,10 @@ func (p mcpWritePolicy) check(sources ...string) error {
 // configures the server chooses. The scenario's own folder does not count, because the agent chooses
 // it.
 func (p mcpWritePolicy) executor() *executor.Executor {
-	start, _ := os.Getwd()
+	start := p.root
+	if start == "" {
+		start, _ = os.Getwd()
+	}
 	folders := []string{start}
 	if p.cmd != nil {
 		if named, _ := p.cmd.Flags().GetString("config"); named != "" {
@@ -252,9 +360,9 @@ func (s *mcpServer) toolCall(req rpcRequest) rpcResponse {
 	case "run_scenario":
 		text, toolErr = mcpRunScenario(params.Arguments, s.writes)
 	case "diff":
-		text, toolErr = mcpDiff(params.Arguments)
+		text, toolErr = mcpDiff(params.Arguments, s.writes)
 	case "coverage":
-		text, toolErr = mcpCoverage(params.Arguments)
+		text, toolErr = mcpCoverage(params.Arguments, s.writes)
 	default:
 		return rpcResponse{JSONRPC: "2.0", ID: req.ID,
 			Error: &rpcError{Code: -32602, Message: "unknown tool: " + params.Name}}
@@ -378,7 +486,7 @@ func mcpConform(raw json.RawMessage, writes mcpWritePolicy) (string, error) {
 		}
 	}
 
-	data, specFmt, err := fetchSpec(args.Spec)
+	data, specFmt, err := writes.fetchSpec(args.Spec)
 	if err != nil {
 		return "", err
 	}
@@ -387,7 +495,7 @@ func mcpConform(raw json.RawMessage, writes mcpWritePolicy) (string, error) {
 		return "", fmt.Errorf("parsing spec: %w", err)
 	}
 
-	env, err := mcpLoadEnv(args.EnvFile)
+	env, err := writes.loadEnv(args.EnvFile)
 	if err != nil {
 		return "", err
 	}
@@ -425,7 +533,7 @@ func mcpRunScenario(raw json.RawMessage, writes mcpWritePolicy) (string, error) 
 		return "", fmt.Errorf("scenario is required")
 	}
 
-	data, err := os.ReadFile(args.Scenario)
+	data, err := writes.readFile(args.Scenario)
 	if err != nil {
 		return "", fmt.Errorf("reading scenario: %w", err)
 	}
@@ -434,7 +542,7 @@ func mcpRunScenario(raw json.RawMessage, writes mcpWritePolicy) (string, error) 
 		return "", fmt.Errorf("parsing scenario: %w", err)
 	}
 
-	env, err := mcpLoadEnv(args.EnvFile)
+	env, err := writes.loadEnv(args.EnvFile)
 	if err != nil {
 		return "", err
 	}
@@ -450,13 +558,13 @@ func mcpRunScenario(raw json.RawMessage, writes mcpWritePolicy) (string, error) 
 	}
 	var spec *openapi.Spec
 	if specSrc != "" {
-		if spec, err = readSpec(specSrc); err != nil {
+		if spec, err = writes.readSpec(specSrc); err != nil {
 			return "", fmt.Errorf("%w. The scenario was not run, because its responses could not be checked against the spec", err)
 		}
 	}
 
 	var warnings strings.Builder
-	for _, ref := range scenario.ResolveRequestRefs(sc, requestRefDirs(args.Scenario)...) {
+	for _, ref := range scenario.ResolveRequestRefsWith(writes.readFile, sc, requestRefDirs(args.Scenario)...) {
 		fmt.Fprintf(&warnings, "warning: requestRef %q could not be loaded\n", ref)
 	}
 
@@ -492,7 +600,7 @@ func mcpScenarioWrites(policy mcpWritePolicy, asked bool, writing []string, sour
 	return fmt.Errorf("the scenario was not run, because these steps can change data: %s. %s", strings.Join(writing, ", "), why)
 }
 
-func mcpDiff(raw json.RawMessage) (string, error) {
+func mcpDiff(raw json.RawMessage, files mcpWritePolicy) (string, error) {
 	var args struct {
 		BaseSpec     string `json:"baseSpec"`
 		RevisionSpec string `json:"revisionSpec"`
@@ -505,11 +613,11 @@ func mcpDiff(raw json.RawMessage) (string, error) {
 		return "", fmt.Errorf("baseSpec and revisionSpec are required")
 	}
 
-	baseData, baseFmt, err := fetchSpec(args.BaseSpec)
+	baseData, baseFmt, err := files.fetchSpec(args.BaseSpec)
 	if err != nil {
 		return "", err
 	}
-	revData, revFmt, err := fetchSpec(args.RevisionSpec)
+	revData, revFmt, err := files.fetchSpec(args.RevisionSpec)
 	if err != nil {
 		return "", err
 	}
@@ -572,7 +680,7 @@ func mcpDiff(raw json.RawMessage) (string, error) {
 	return sb.String(), nil
 }
 
-func mcpCoverage(raw json.RawMessage) (string, error) {
+func mcpCoverage(raw json.RawMessage, files mcpWritePolicy) (string, error) {
 	var args struct {
 		Workspace string `json:"workspace"`
 	}
@@ -583,6 +691,9 @@ func mcpCoverage(raw json.RawMessage) (string, error) {
 		return "", fmt.Errorf("workspace is required")
 	}
 
+	if err := files.checkDir(args.Workspace); err != nil {
+		return "", err
+	}
 	reports := coverage.ListAll(args.Workspace)
 	if len(reports) == 0 {
 		return "No coverage data found in workspace.", nil
@@ -597,16 +708,5 @@ func mcpCoverage(raw json.RawMessage) (string, error) {
 }
 
 func mcpLoadEnv(envFile string) (*domain.Environment, error) {
-	if envFile == "" {
-		return nil, nil
-	}
-	data, err := os.ReadFile(envFile)
-	if err != nil {
-		return nil, fmt.Errorf("reading env file: %w", err)
-	}
-	env, err := serialization.ParseEnvironmentFile(data, envFile)
-	if err != nil {
-		return nil, fmt.Errorf("parsing env file: %w", err)
-	}
-	return env, nil
+	return mcpWritePolicy{}.loadEnv(envFile)
 }

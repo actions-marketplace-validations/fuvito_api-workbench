@@ -13,6 +13,12 @@ import (
 // directory in dirs, in order; an absolute ref is used as it is. The step's RequestRef is
 // left in place. It returns the refs that could not be loaded.
 func ResolveRequestRefs(sc *domain.Scenario, dirs ...string) (unresolved []string) {
+	return ResolveRequestRefsWith(os.ReadFile, sc, dirs...)
+}
+
+// ResolveRequestRefsWith is ResolveRequestRefs reading through readFile, so a caller can limit which
+// files may be read. A file readFile refuses counts as not loaded.
+func ResolveRequestRefsWith(readFile func(string) ([]byte, error), sc *domain.Scenario, dirs ...string) (unresolved []string) {
 	for i := range sc.Steps {
 		step := &sc.Steps[i]
 		if step.Request != nil || step.RequestRef == "" {
@@ -30,7 +36,7 @@ func ResolveRequestRefs(sc *domain.Scenario, dirs ...string) (unresolved []strin
 		}
 		resolved := false
 		for _, path := range candidates {
-			data, err := os.ReadFile(path)
+			data, err := readFile(path)
 			if err != nil {
 				continue
 			}

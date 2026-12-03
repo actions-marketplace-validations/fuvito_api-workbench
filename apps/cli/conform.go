@@ -388,6 +388,11 @@ func readNamedFile(kind, path string) ([]byte, error) {
 }
 
 func fetchSpec(src string) (data []byte, format string, err error) {
+	return fetchSpecWith(src, readNamedFile)
+}
+
+// fetchSpecWith is fetchSpec reading a file spec through read, which a caller may limit.
+func fetchSpecWith(src string, read func(kind, path string) ([]byte, error)) (data []byte, format string, err error) {
 	if strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://") {
 		client := &http.Client{Timeout: 30 * time.Second}
 		resp, fetchErr := client.Get(src)
@@ -410,7 +415,7 @@ func fetchSpec(src string) (data []byte, format string, err error) {
 		}
 		return data, format, nil
 	}
-	data, err = readNamedFile("spec file", src)
+	data, err = read("spec file", src)
 	if err != nil {
 		return nil, "", err
 	}

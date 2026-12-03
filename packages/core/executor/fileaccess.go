@@ -1,8 +1,10 @@
 package executor
 
 import (
+	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -44,6 +46,69 @@ func FilesWithin(homeDir string, folders ...string) func(path string) ([]byte, e
 		}
 		return nil, fmt.Errorf("it is outside the folders files may be attached from (%s)", filepath.ToSlash(strings.Join(usable, ", ")))
 	}
+}
+
+// ReadInside reads one file that must lie inside folder. The file is opened through os.Root, so a link or
+// junction that leads out is refused at the moment of opening. The error names the folder, never the
+// file's content, and it is the same whether the file exists or not.
+func ReadInside(folder, path string) ([]byte, error) {
+	abs, err := filepath.Abs(path)
+	if err != nil {
+		return nil, err
+	}
+	base, err := filepath.Abs(folder)
+	if err != nil {
+		return nil, err
+	}
+	// the folder may itself be reached through a link (a temporary folder on macOS): try its real place too
+	for _, candidate := range []string{base, real(base)} {
+		if rel, err := filepath.Rel(candidate, abs); err == nil && filepath.IsLocal(rel) {
+			return readInRoot(candidate, rel)
+		}
+	}
+	return nil, fmt.Errorf("it is outside %s", filepath.ToSlash(base))
+}
+
+// DirInside says whether dir is folder or lies inside it. The folder is opened through os.Root, so a link or
+// junction that leads out is refused (filepath.EvalSymlinks does not follow a Windows junction). A folder
+// that does not exist but would lie inside is let through: the caller's own read then reports it.
+func DirInside(folder, dir string) error {
+	outside := fmt.Errorf("it is outside %s", filepath.ToSlash(folder))
+	abs, err := filepath.Abs(dir)
+	if err != nil {
+		return err
+	}
+	base, err := filepath.Abs(folder)
+	if err != nil {
+		return err
+	}
+	for _, candidate := range []string{base, real(base)} {
+		rel, err := filepath.Rel(candidate, abs)
+		if err != nil || (rel != "." && !filepath.IsLocal(rel)) {
+			continue
+		}
+		root, err := os.OpenRoot(candidate)
+		if err != nil {
+			return err
+		}
+		defer root.Close()
+		f, err := root.Open(rel)
+		if err == nil {
+			f.Close()
+			return nil
+		}
+		if errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		return outside
+	}
+	return outside
+}
+
+// FolderTooBroad reports whether folder is a home folder, contains it, or is the top of a drive.
+func FolderTooBroad(folder, homeDir string) bool {
+	abs, err := filepath.Abs(folder)
+	return err != nil || tooBroad(abs, homeDir)
 }
 
 func readInRoot(folder, rel string) ([]byte, error) {
