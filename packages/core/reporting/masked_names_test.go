@@ -43,3 +43,20 @@ func TestASecretInsideAVariableNameLeavesTheNameReadable(t *testing.T) {
 		}
 	}
 }
+
+// The message about a value nothing provides is where the name matters most, and nothing defines it.
+func TestANameNothingDefinesStaysReadableToo(t *testing.T) {
+	env := &domain.Environment{SchemaVersion: "1", Variables: []domain.EnvironmentVariable{
+		{Name: "password", Value: "shop", Secret: true},
+		{Name: "base", Value: "http://127.0.0.1:1/{{ shopTenant }}"},
+	}}
+	for name, url := range map[string]string{"shopToken": "http://127.0.0.1:1/{{shopToken}}", "shopTenant": "{{base}}/x"} {
+		sc := &domain.Scenario{SchemaVersion: "1", Title: "t", Steps: []domain.ScenarioStep{
+			{Label: "use it", Request: &domain.Request{SchemaVersion: "1", Method: "GET", URL: url}},
+		}}
+		out := reporting.Text(scenario.New(executor.New(executor.Options{})).Run(context.Background(), sc, env))
+		if !strings.Contains(out, "{{"+name+"}}") && !strings.Contains(out, "{{ "+name+" }}") {
+			t.Errorf("%s:\n%s", name, out)
+		}
+	}
+}

@@ -142,14 +142,31 @@ func SecretValues(env *domain.Environment) []string {
 	return out
 }
 
-// Names lists the variables an environment defines.
+// Names lists the variables an environment defines or its values refer to.
 func Names(env *domain.Environment) []string {
 	if env == nil {
 		return nil
 	}
-	out := make([]string, len(env.Variables))
-	for i, v := range env.Variables {
-		out[i] = v.Name
+	var out []string
+	for _, v := range env.Variables {
+		out = append(out, v.Name)
+		out = append(out, ReferencedNames(v.Value)...)
+	}
+	return out
+}
+
+// nameShape is what a reference must look like to count as a name: other text between braces is
+// not one, and must not escape masking.
+var nameShape = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_.-]*$`)
+
+// ReferencedNames lists the names text refers to as {{name}}, also those nothing defines: a message
+// about a missing value has to be able to say which one.
+func ReferencedNames(text string) []string {
+	var out []string
+	for _, name := range References(text) {
+		if name = strings.TrimSpace(name); nameShape.MatchString(name) {
+			out = append(out, name)
+		}
 	}
 	return out
 }

@@ -2,6 +2,7 @@ package scenario
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -455,7 +456,7 @@ func (res *Result) AssertionCounts() (passed, failed int) {
 	return
 }
 
-// variableNames lists every name a run of the scenario can give a value to.
+// variableNames lists every name the scenario can give a value to or refers to.
 func variableNames(s *domain.Scenario, env *domain.Environment) []string {
 	names := variables.Names(env)
 	for _, v := range s.Variables {
@@ -465,6 +466,10 @@ func variableNames(s *domain.Scenario, env *domain.Environment) []string {
 		for _, e := range step.Extractions {
 			names = append(names, e.Name)
 		}
+	}
+	// every place of the scenario that can hold a {{name}}
+	if written, err := json.Marshal(s); err == nil {
+		names = append(names, variables.ReferencedNames(string(written))...)
 	}
 	return names
 }

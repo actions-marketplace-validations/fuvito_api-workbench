@@ -1968,3 +1968,8 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Added:** CS-SPEC-007 (component nothing refers to), 008 (success response without a schema), 009 (secured operation without 401 or 403), with severity `possible`: they may or may not be errors, are listed apart, and change neither the verdict nor an exit code, also with `--strict`. Only the spec report has them; Spec health does not.
 - **Guarded by** `TestInspectListsPossibleProblemsApart`, `TestPossibleProblemsNeverFailValidate` and the dialog test.
 - **Limit:** a schema reached only through a discriminator without a mapping is listed as unused; the text says so.
+
+### 2026-12-03 — Masked names: also a name nothing defines (B-221, before the 0.28.3 tag)
+
+- **Fixed:** `{{shopToken}}` that nothing defines was still printed `{{***Token}}`. The names now include every `{{name}}` the scenario or an environment value refers to. Found by the new sandbox case, which stopped the release before the tag.
+- **Guarded by** `TestANameNothingDefinesStaysReadableToo`.
