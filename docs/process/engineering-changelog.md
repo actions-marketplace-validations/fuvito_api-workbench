@@ -1947,3 +1947,13 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Not changed:** the request-as-sent view and the quoting in response hints mask as before.
 - **Guarded by** `TestRecordingKeepsTheEntriesOfWhatGotNoAnswer`, `TestAProbeWithoutAnAnswerFixesNothingInABaselineFile`, `TestWriteBaselineKeepsWhatDidNotAnswer`, `TestHideValuesLeavesVariableNamesAlone`, `TestASecretInsideAVariableNameLeavesTheNameReadable` and one component test.
 - **Behaviour change:** text that used to show `***` inside a variable name now shows the name. A baseline entry whose wording held such a name differs from one recorded before. Not tried by hand in the app's screens. Not released.
+
+### 2026-12-03 — Spec report, phase 1 (B-220)
+
+- **Why:** a refused spec named one fault per run, and of the wrong examples only the first.
+- **Changed:** `openapi.Inspect` reports on any document; `validate --spec` prints a count (below the findings of a spec that loads: the sandbox showed that scripts match `OK` followed by the first note), every finding (20 of each check in text, all in JSON) and a line number. New ID CS-SPEC-006. Whether a spec loads is still decided by `ParseBytes`, and exit codes are unchanged.
+- **Line numbers:** the library gives no place, so the operation, path or component is read from its message and looked up in the document. The line is where that part starts.
+- **Tried:** GitHub's published spec: 3 errors and 607 warnings in about 4 seconds.
+- **Guarded by** `TestInspectListsEveryFaultOfARefusedSpec`, `TestInspectOfASpecThatLoads`, `TestInspectOfWhatCannotBeRead`, `TestValidateSpecListsEveryFaultOfARefusedSpec`.
+- **Behaviour change:** the text and JSON of `validate --spec` have more findings and fields; "why" and "fix" are printed once per check in text. Not released.
+- **Not done:** phase 2 (app panel, HTML and Markdown) and phase 3 (extra checks, shown as possible problems).

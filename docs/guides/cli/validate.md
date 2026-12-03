@@ -23,7 +23,7 @@ clrsig validate --spec <openapi-file>
 |---|---|---|
 | `--strict` | Also warns about a step that checks nothing and extracts nothing, an extraction no later step uses, and (with `--env`) a `{{name}}` that nothing defines. **Warnings then fail the check.** | |
 | `--env`, `-e` | With `--strict`: the environment the scenarios will run against. | |
-| `--spec` | Also checks this OpenAPI file: a missing `operationId`, a `required` property that is not declared, an example or default that does not fit its schema, paths that differ only in a parameter name. Errors fail; warnings are notes and fail only with `--strict`. | The scenario files are then optional. |
+| `--spec` | Also checks this OpenAPI file: a missing `operationId`, a `required` property that is not declared, an example or default that does not fit its schema, paths that differ only in a parameter name. Errors fail; warnings are notes and fail only with `--strict`. A refused spec lists every fault found in one pass, with line numbers; text shows 20 of each check, JSON all. | The scenario files are then optional. |
 | `--no-recursive` | For folders: only the top level. | |
 | `--format`, `-f` | `text` or `json`. | `text` |
 | `--output`, `-o` | Writes the result to a file. | |
@@ -99,6 +99,8 @@ clrsig validate docs/guides/cli/files/weak-scenario.yaml --strict --env examples
 ```bash
 clrsig validate --spec examples/server/openapi.yaml
 ```
+
+**Spec report (from 0.28.3).** The result says whether the spec loads and counts the errors and warnings (above the findings for a refused spec, below them otherwise). A spec that is **refused** lists every fault found in one pass (CS-SPEC-006), and each wrong example or default is named, not only the first. Each finding gives the line where the operation, path or component starts, which is not always the line of the faulty field. "In one pass" is not a promise of every fault: a document that cannot be read, or with a `$ref` that cannot be followed, stops at the first, so run it again after correcting. Text output lists 20 findings of each check and counts the rest; `--format json` holds them all, with `check`, `severity`, `where`, `line`, `why` and `fix`, and `loads` for the spec. Exit codes are unchanged.
 
 ## Reading the result
 

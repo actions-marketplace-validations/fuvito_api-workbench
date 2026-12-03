@@ -76,6 +76,7 @@ var all = []Check{
 	{"CS-SPEC-002", "Required property that is not declared", Failure, AreaSpec},
 	{"CS-SPEC-003", "Example or default that does not fit its schema", Warning, AreaSpec},
 	{"CS-SPEC-005", "Paths that differ only in a parameter name", Warning, AreaSpec},
+	{"CS-SPEC-006", "Document that breaks the OpenAPI rules", Failure, AreaSpec},
 
 	{"CS-NC-001", "Path not in the spec", Note, AreaNotChecked},
 	{"CS-NC-002", "No response content declared", Note, AreaNotChecked},

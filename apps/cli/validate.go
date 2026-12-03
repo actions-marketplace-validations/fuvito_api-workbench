@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/fuvito/api-workbench/packages/core/domain"
+	"github.com/fuvito/api-workbench/packages/core/openapi"
 	"github.com/fuvito/api-workbench/packages/core/scenario"
 	"github.com/fuvito/api-workbench/packages/core/serialization"
 	"github.com/fuvito/api-workbench/packages/core/variables"
@@ -51,7 +52,8 @@ With --strict, also report scenarios that are valid but weak, as warnings that f
 
 With --spec <openapi-file>, also check the spec itself, before conformance results are read against it: an operation
 without an operationId, a schema whose required lists a property it does not declare, an example or default that
-does not fit its schema, two paths that differ only in a parameter name. Errors fail the check; warnings are shown as notes and fail it only with --strict. The scenarios are optional
+does not fit its schema, two paths that differ only in a parameter name. A spec that is refused lists every fault found in one pass (there may
+be more), each with the line where the faulty part starts. Errors fail the check; warnings are shown as notes and fail it only with --strict. The scenarios are optional
 when --spec is given.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -68,6 +70,8 @@ when --spec is given.`,
 				issues   []scenario.Issue
 				warnings []scenario.Issue
 				err      error
+				// spec: the report of the --spec document, which is listed in its own way
+				spec *openapi.Report
 				// unreadable: the file itself could not be read, which exits 2 rather than 1
 				unreadable bool
 			}
@@ -97,14 +101,22 @@ when --spec is given.`,
 
 			results := make([]result, 0, len(files)+1)
 			if specFile != "" {
-				errs, warns, serr := lintSpecFile(specFile)
-				r := result{path: specFile, err: serr}
-				if serr == nil {
-					r.issues = errs
-					if strict {
-						r.warnings = warns
-					} else {
-						r.notes = warns
+				report, serr := inspectSpecFile(specFile)
+				r := result{path: specFile, err: serr, spec: report}
+				if report != nil {
+					if report.LoadError != nil {
+						r.err = fmt.Errorf("parsing spec: %w", report.LoadError)
+					}
+					for _, i := range report.Issues {
+						issue := scenario.Issue{Message: specSentence(i)}
+						switch {
+						case i.Severity == openapi.SpecError:
+							r.issues = append(r.issues, issue)
+						case strict:
+							r.warnings = append(r.warnings, issue)
+						default:
+							r.notes = append(r.notes, issue)
+						}
 					}
 				}
 				results = append(results, r)
@@ -147,6 +159,13 @@ when --spec is given.`,
 					Step    int    `json:"step"`
 					Name    string `json:"stepName,omitempty"`
 					Message string `json:"message"`
+					// the rest is only in the findings of the --spec document
+					Check    string `json:"check,omitempty"`
+					Severity string `json:"severity,omitempty"`
+					Where    string `json:"where,omitempty"`
+					Line     int    `json:"line,omitempty"`
+					Why      string `json:"why,omitempty"`
+					Fix      string `json:"fix,omitempty"`
 				}
 				type jsonResult struct {
 					Path   string      `json:"path"`
@@ -157,12 +176,33 @@ when --spec is given.`,
 					Warnings []jsonIssue `json:"warnings,omitempty"`
 					// Notes are spec findings that do not fail the check without --strict.
 					Notes []jsonIssue `json:"notes,omitempty"`
+					// Loads and SpecReportVersion are set for the --spec document.
+					Loads             *bool  `json:"loads,omitempty"`
+					SpecReportVersion string `json:"specReportVersion,omitempty"`
 				}
 				out := make([]jsonResult, 0, len(results))
 				for _, r := range results {
 					jr := jsonResult{Path: r.path, Valid: r.err == nil && len(r.issues) == 0 && len(r.warnings) == 0, Issues: []jsonIssue{}}
 					if r.err != nil {
 						jr.Error = r.err.Error()
+					}
+					if r.spec != nil {
+						loads := r.spec.Loads
+						jr.Loads, jr.SpecReportVersion = &loads, "1"
+						for _, i := range r.spec.Issues {
+							issue := jsonIssue{Message: specSentence(i) + " Why: " + i.Why + " Fix: " + i.Fix,
+								Check: i.Check, Severity: i.Severity, Where: i.Where, Line: i.Line, Why: i.Why, Fix: i.Fix}
+							switch {
+							case i.Severity == openapi.SpecError:
+								jr.Issues = append(jr.Issues, issue)
+							case strict:
+								jr.Warnings = append(jr.Warnings, issue)
+							default:
+								jr.Notes = append(jr.Notes, issue)
+							}
+						}
+						out = append(out, jr)
+						continue
 					}
 					for _, iss := range r.issues {
 						jr.Issues = append(jr.Issues, jsonIssue{Step: iss.Step, Name: iss.Name, Message: iss.Message})
@@ -182,7 +222,21 @@ when --spec is given.`,
 				var sb strings.Builder
 				for _, r := range results {
 					if r.err != nil {
-						fmt.Fprintf(&sb, "%s\n  PARSE ERROR: %s\n\n", r.path, r.err)
+						fmt.Fprintf(&sb, "%s\n  PARSE ERROR: %s\n", r.path, r.err)
+						if r.spec != nil {
+							writeSpecText(&sb, r.spec, strict)
+						}
+						sb.WriteByte('\n')
+						continue
+					}
+					if r.spec != nil {
+						if len(r.issues) == 0 && len(r.warnings) == 0 {
+							fmt.Fprintf(&sb, "%s  OK\n", r.path)
+						} else {
+							fmt.Fprintf(&sb, "%s\n", r.path)
+						}
+						writeSpecText(&sb, r.spec, strict)
+						sb.WriteByte('\n')
 						continue
 					}
 					if len(r.issues) == 0 && len(r.warnings) == 0 {

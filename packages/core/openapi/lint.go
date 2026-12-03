@@ -26,6 +26,8 @@ type SpecIssue struct {
 	What  string
 	Why   string
 	Fix   string
+	// Line is where that part starts in the document, 0 when not known. Only Inspect fills it.
+	Line int
 }
 
 // Lint reports what is wrong with the spec as a document. It reads only the spec. Problems the
