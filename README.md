@@ -57,6 +57,8 @@ One command. No test files to write. The spec is the source of truth.
 
 **Negative-path checks** — `clrsig conform --negative` also probes with missing required fields, wrong types, missing auth and missing parameters, to confirm the API rejects what the spec says it must reject.
 
+**Start from a spec** — have an OpenAPI 3.0 or 3.1 spec and no workspace yet? File > Start from a Spec makes one: a request per operation, a read-only project file and environments, with a preview first and nothing sent to the API. A spec is not needed to check that what worked still works.
+
 **AI-ready** — generate a whole test suite from an OpenAPI document with the built-in AI prompt and import it as a single bundle, or let an AI agent call `clrsig` directly through its MCP server (`clrsig mcp`).
 
 **Coverage reporting** — see which operations have never been exercised, which have only been tested on the happy path, which error codes have never been triggered, and which secured routes have never been called with credentials. Export as CSV, Markdown, or HTML.
