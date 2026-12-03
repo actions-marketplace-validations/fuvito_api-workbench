@@ -12,6 +12,7 @@ import { ScenarioSetupPane, type SetupTab } from './ScenarioSetupPane'
 import { StepListPanel } from './ScenarioStepListPanel'
 import { StepDetailPane } from './ScenarioDetailPane'
 import { ScenarioYamlDialog } from './ScenarioYamlDialog'
+import { SpecReportDialog } from './SpecReportDialog'
 import { ScenarioStatsDialog } from './ScenarioStatsDialog'
 
 type Props = {
@@ -45,6 +46,7 @@ export function ScenarioViewer({
   const setSelectedStepIndex = setSelection
 
   const [showYamlDialog, setShowYamlDialog] = useState(false)
+  const [showSpecReport, setShowSpecReport] = useState(false)
 
   const [visualDetail, setVisualDetail] = useState<ScenarioDetail | null>(null)
   const [visualDirty, setVisualDirty] = useState(false)
@@ -97,6 +99,7 @@ export function ScenarioViewer({
   const [prevScenarioPath, setPrevScenarioPath] = useState(scenarioPath)
   if (prevScenarioPath !== scenarioPath) {
     setPrevScenarioPath(scenarioPath)
+    setShowSpecReport(false)
     setDetail(null)
     setLoadError(null)
     setShowYamlDialog(false)
@@ -472,6 +475,7 @@ export function ScenarioViewer({
           <div className="flex items-center gap-2">
             <span className="font-semibold">Scenario could not start.</span>
             <button type="button" onClick={showSetupResult} className="underline hover:no-underline">Details in Setup</button>
+            {detail?.specFile && <button type="button" onClick={() => setShowSpecReport(true)} className="underline hover:no-underline">Spec report</button>}
           </div>
           <p className="max-h-20 overflow-y-auto break-all">{result.error}</p>
         </div>
@@ -537,6 +541,7 @@ export function ScenarioViewer({
         )}
       </div>
 
+      {showSpecReport && <SpecReportDialog source={{ scenarioPath }} onClose={() => setShowSpecReport(false)} />}
       {showYamlDialog && visualDetail && (
         <ScenarioYamlDialog
           theme={theme}

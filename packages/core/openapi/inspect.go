@@ -24,6 +24,45 @@ type Report struct {
 	Issues    []SpecIssue
 }
 
+// Counts returns how many findings are errors and how many are warnings.
+func (r *Report) Counts() (errs, warns int) {
+	for _, i := range r.Issues {
+		if i.Severity == SpecError {
+			errs++
+		} else {
+			warns++
+		}
+	}
+	return errs, warns
+}
+
+// IssueGroup is the findings of one check and severity. Why is said once for all of them; Fix too
+// when it is the same for each, and is empty when it is not.
+type IssueGroup struct {
+	Check    string
+	Severity string
+	Why      string
+	Fix      string
+	Issues   []SpecIssue
+}
+
+// Groups returns the findings by check, errors first.
+func (r *Report) Groups() []IssueGroup {
+	var out []IssueGroup
+	for _, i := range r.Issues {
+		n := len(out) - 1
+		if n < 0 || out[n].Check != i.Check || out[n].Severity != i.Severity {
+			out = append(out, IssueGroup{Check: i.Check, Severity: i.Severity, Why: i.Why, Fix: i.Fix})
+			n++
+		}
+		if out[n].Fix != i.Fix {
+			out[n].Fix = ""
+		}
+		out[n].Issues = append(out[n].Issues, i)
+	}
+	return out
+}
+
 // Inspect reports on a spec, also one that is refused. Whether it loads is decided by ParseBytes,
 // so nothing here changes what a run accepts. A refused document lists every fault found in one
 // pass; the OpenAPI library does not find every one everywhere, and a document that cannot be read

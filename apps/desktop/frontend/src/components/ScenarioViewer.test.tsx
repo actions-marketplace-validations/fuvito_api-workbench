@@ -7,6 +7,8 @@ import type { ScenarioDetail, ScenarioResult, StepDetail } from '@/lib/bridge'
 
 vi.mock('@/lib/bridge', () => ({
   loadScenario: vi.fn(),
+  getSpecReport: vi.fn(),
+  exportSpecReport: vi.fn(),
   runScenario: vi.fn(),
   saveScenarioRaw: vi.fn(),
   saveScenarioResult: vi.fn(),
@@ -557,6 +559,18 @@ describe('ScenarioViewer — running', () => {
     expect(screen.getByRole('button', { name: 'Setup' })).toHaveAttribute('aria-pressed', 'true')
     // under the header and in the Setup result: the reason is there without a click
     expect(screen.getAllByText(/variable "x" is bad/).length).toBeGreaterThan(1)
+  })
+
+  it('offers the spec report beside a run that could not start, when the scenario names a spec', async () => {
+    b.loadScenario.mockResolvedValue(detail({ specFile: 'api.yaml' }))
+    b.runScenario.mockResolvedValue({ ...resultOf([]), error: 'nothing was sent' })
+    b.getSpecReport.mockResolvedValue({ source: 'api.yaml', loads: false, errors: 1, warnings: 0, groups: [] })
+    mount()
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: /^Run/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Spec report' }))
+    expect(await screen.findByTestId('spec-report-verdict')).toHaveTextContent('does not load')
+    expect(b.getSpecReport).toHaveBeenCalledWith({ scenarioPath: expect.any(String) })
   })
 
   it('shows accumulated coverage returned by the run', async () => {

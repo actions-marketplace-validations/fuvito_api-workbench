@@ -34,6 +34,20 @@ test.describe('Check Conformance page', () => {
     expect(runs[0].allowWrites).toBe(false)
   })
 
+  test('opens the report about the chosen spec and closes it again', async ({ page }) => {
+    await gotoApp(page)
+    await page.getByRole('button', { name: 'Check Conformance' }).click()
+    await page.getByLabel(/^Spec/).selectOption('/workspace/specs/shop.yaml')
+    await page.getByRole('button', { name: 'Spec report' }).click()
+    const report = page.getByRole('dialog', { name: 'Spec report' })
+    await expect(report.getByTestId('spec-report-verdict')).toHaveText('The spec loads: 0 errors, 1 warning')
+    await report.getByText('Operation without an operationId').click()
+    await expect(report).toContainText('line 7')
+    await expect(report.getByRole('button', { name: 'Download Markdown' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(report).toBeHidden()
+  })
+
   test('sending writes is an explicit choice and says how many', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()

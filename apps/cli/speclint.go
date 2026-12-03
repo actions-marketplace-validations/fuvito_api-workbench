@@ -2,9 +2,14 @@ package main
 
 import (
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/fuvito/api-workbench/packages/core/openapi"
+	"github.com/fuvito/api-workbench/packages/core/redact"
+	"github.com/fuvito/api-workbench/packages/core/reporting"
+	"github.com/spf13/cobra"
 )
 
 // maxPerCheck is how many findings of one check the text output lists: a large published spec has
@@ -22,17 +27,6 @@ func inspectSpecFile(src string) (*openapi.Report, error) {
 	return &report, nil
 }
 
-func specCounts(report *openapi.Report) (errs, warns int) {
-	for _, i := range report.Issues {
-		if i.Severity == openapi.SpecError {
-			errs++
-		} else {
-			warns++
-		}
-	}
-	return errs, warns
-}
-
 func specSentence(i openapi.SpecIssue) string {
 	what := i.What
 	if !strings.HasSuffix(what, ".") {
@@ -48,7 +42,7 @@ func specSentence(i openapi.SpecIssue) string {
 // check, and a count. For a refused spec the count comes first; for one that loads it comes last,
 // so that "OK" is still followed by the first finding, which scripts match.
 func writeSpecText(sb *strings.Builder, report *openapi.Report, strict bool) {
-	errs, warns := specCounts(report)
+	errs, warns := report.Counts()
 	count := fmt.Sprintf("%d error%s, %d warning%s", errs, plural(errs), warns, plural(warns))
 	if report.Loads {
 		defer sb.WriteString("  loads: " + count + "\n")
@@ -83,4 +77,35 @@ func writeSpecText(sb *strings.Builder, report *openapi.Report, strict bool) {
 			fmt.Fprintf(sb, "  ... and %d more of %s (--format json lists them all)\n", total[key]-maxPerCheck, i.Check)
 		}
 	}
+}
+
+// writeSpecReport writes the report of a spec as a page. Exit codes are those of the text output.
+func writeSpecReport(cmd *cobra.Command, source, format, outputFile string, strict bool) error {
+	report, err := inspectSpecFile(source)
+	if err != nil {
+		fmt.Fprintf(cmd.ErrOrStderr(), "Error: %s: %v\n", redact.Credentials(source), err)
+		return &exitError{1}
+	}
+	var page []byte
+	if format == "html" {
+		if page, err = reporting.SpecHTML(source, report); err != nil {
+			return fmt.Errorf("writing the report: %w", err)
+		}
+	} else {
+		page = reporting.SpecMarkdown(source, report)
+	}
+	if outputFile == "" {
+		fmt.Fprint(cmd.OutOrStdout(), string(page))
+	} else {
+		if err := os.MkdirAll(filepath.Dir(outputFile), 0o755); err != nil {
+			return fmt.Errorf("creating output directory: %w", err)
+		}
+		if err := os.WriteFile(outputFile, page, 0o644); err != nil {
+			return fmt.Errorf("writing output file: %w", err)
+		}
+	}
+	if errs, warns := report.Counts(); !report.Loads || errs > 0 || strict && warns > 0 {
+		return &exitError{1}
+	}
+	return nil
 }

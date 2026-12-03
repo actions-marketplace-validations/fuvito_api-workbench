@@ -1,0 +1,49 @@
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { SpecReportDialog } from './SpecReportDialog'
+
+const bridge = vi.hoisted(() => ({ getSpecReport: vi.fn(), exportSpecReport: vi.fn(), saveContentToFile: vi.fn() }))
+vi.mock('@/lib/bridge', () => bridge)
+
+const refused = {
+  source: 'api.yaml', loads: false, errors: 1, warnings: 105,
+  groups: [
+    { check: 'CS-SPEC-006', title: 'Document that breaks the OpenAPI rules', severity: 'error', why: 'Not loaded.', fix: 'Correct it.', total: 1, items: [{ what: 'no description', fix: 'Correct it.', line: 5 }] },
+    { check: 'CS-SPEC-003', title: 'Example', severity: 'warning', why: 'Test data.', fix: '', total: 105, items: [{ what: 'schema S', fix: 'Correct the default.', line: 0 }] },
+  ],
+}
+
+describe('SpecReportDialog', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    bridge.getSpecReport.mockResolvedValue(refused)
+    bridge.exportSpecReport.mockResolvedValue({ content: '<html>' })
+  })
+
+  it('says whether the spec loads, lists the findings and how many are only in the download', async () => {
+    render(<SpecReportDialog source={{ specPath: '/ws/api.yaml' }} onClose={() => {}} />)
+    expect(await screen.findByTestId('spec-report-verdict')).toHaveTextContent('The spec does not load: 1 error, 105 warnings')
+    const dialog = screen.getByRole('dialog', { name: 'Spec report' })
+    expect(dialog).toHaveTextContent('there may be more')
+    expect(dialog).toHaveTextContent('line 5')
+    expect(dialog).toHaveTextContent('Fix: Correct the default.')
+    expect(dialog).toHaveTextContent('104 more are in the downloaded report.')
+  })
+
+  it('downloads the whole report', async () => {
+    render(<SpecReportDialog source={{ scenarioPath: '/ws/s.yaml' }} onClose={() => {}} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Download HTML' }))
+    await waitFor(() => expect(bridge.saveContentToFile).toHaveBeenCalledWith('<html>', 'spec-report.html'))
+    expect(bridge.exportSpecReport).toHaveBeenCalledWith({ scenarioPath: '/ws/s.yaml' }, 'html')
+  })
+
+  it('shows why a spec cannot be read, and closes with Escape', async () => {
+    bridge.getSpecReport.mockResolvedValue({ error: 'reading spec: not there', groups: [] })
+    const onClose = vi.fn()
+    render(<SpecReportDialog source={{ specPath: '/ws/x.yaml' }} onClose={onClose} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('not there')
+    expect(screen.queryByRole('button', { name: 'Download HTML' })).not.toBeInTheDocument()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    expect(onClose).toHaveBeenCalled()
+  })
+})

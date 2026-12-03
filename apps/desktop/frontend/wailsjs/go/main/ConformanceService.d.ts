@@ -6,6 +6,8 @@ export function CancelConformance():Promise<void>;
 
 export function ExportConformReport(arg1:string):Promise<main.RunReportIO>;
 
+export function ExportSpecReport(arg1:main.SpecSourceIO,arg2:string):Promise<main.RunReportIO>;
+
 export function GetConformContext():Promise<main.ConformContextIO>;
 
 export function InspectConformSpec(arg1:string):Promise<main.ConformSpecInfoIO>;
@@ -13,3 +15,5 @@ export function InspectConformSpec(arg1:string):Promise<main.ConformSpecInfoIO>;
 export function RecordConformBaseline(arg1:string):Promise<main.RecordedBaselineIO>;
 
 export function RunConformance(arg1:main.ConformRunInput):Promise<main.ConformRunOutputIO>;
+
+export function SpecReport(arg1:main.SpecSourceIO):Promise<main.SpecReportIO>;

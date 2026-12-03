@@ -139,3 +139,33 @@ func TestValidateSpecKeepsOKBeforeTheFirstNote(t *testing.T) {
 		t.Fatalf("%v\n%q", err, out)
 	}
 }
+
+func TestValidateSpecWritesAPage(t *testing.T) {
+	dir := t.TempDir()
+	spec := filepath.Join(dir, "refused.yaml")
+	if err := os.WriteFile(spec, []byte("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n  /a:\n    get:\n      responses: {'200': {}}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	page := filepath.Join(dir, "out", "spec.html")
+	if out, err := exec(t, "validate", "--spec", spec, "--format", "html", "--output", page); exitCodeOf(err) != 1 {
+		t.Fatalf("a refused spec exits 1: %v\n%s", err, out)
+	}
+	if data, err := os.ReadFile(page); err != nil || !strings.Contains(string(data), "DOES NOT LOAD") {
+		t.Fatalf("%v\n%s", err, data)
+	}
+	fine := filepath.Join(dir, "fine.yaml")
+	if err := os.WriteFile(fine, []byte("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n  /a:\n    get:\n      responses: {'200': {description: ok}}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := exec(t, "validate", "--spec", fine, "--format", "markdown"); err != nil || !strings.Contains(out, "**LOADS**") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if _, err := exec(t, "validate", "--spec", fine, "--format", "markdown", "--strict"); exitCodeOf(err) != 1 {
+		t.Errorf("with --strict its warning fails: %v", err)
+	}
+	for _, args := range [][]string{{"validate", "--format", "html", fine}, {"validate", "--spec", fine, "--format", "html", fine}} {
+		if _, err := exec(t, args...); err == nil || !strings.Contains(err.Error(), "no scenario files") {
+			t.Errorf("%v: %v", args, err)
+		}
+	}
+}

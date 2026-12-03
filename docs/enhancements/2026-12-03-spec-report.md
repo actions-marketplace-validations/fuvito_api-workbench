@@ -1,6 +1,6 @@
 # Spec report
 
-**Status:** In progress: phase 1 built 2026-12-03, not released · Accepted 2026-12-03 · Backlog: B-220 · Planned for 0.28.3
+**Status:** In progress: phases 1 and 2 built 2026-12-03, not released · Accepted 2026-12-03 · Backlog: B-220 · Planned for 0.28.3
 
 ## 1. Summary
 

@@ -53,13 +53,22 @@ With --strict, also report scenarios that are valid but weak, as warnings that f
 With --spec <openapi-file>, also check the spec itself, before conformance results are read against it: an operation
 without an operationId, a schema whose required lists a property it does not declare, an example or default that
 does not fit its schema, two paths that differ only in a parameter name. A spec that is refused lists every fault found in one pass (there may
-be more), each with the line where the faulty part starts. Errors fail the check; warnings are shown as notes and fail it only with --strict. The scenarios are optional
+be more), each with the line where the faulty part starts. Errors fail the check; warnings are shown as notes and fail it only with --strict.
+With --spec and no scenarios, --format html or markdown writes the report as a page to hand on. The scenarios are optional
 when --spec is given.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			named := len(args)
 			args, err := applyProjectConfig(cmd, args)
 			if err != nil {
 				return err
+			}
+			if page := strings.ToLower(format); page == "html" || page == "markdown" {
+				// a page is about the spec alone; scenarios a clrsig.yaml adds are left out of it
+				if specFile == "" || named > 0 {
+					return fmt.Errorf("--format %s writes the spec report: use it with --spec and no scenario files", page)
+				}
+				return writeSpecReport(cmd, specFile, page, outputFile, strict)
 			}
 			if len(args) == 0 && specFile == "" {
 				return fmt.Errorf("validate needs a scenario file or folder (or --spec <openapi-file>): pass one, or set run.scenarios in a clrsig.yaml")
@@ -298,7 +307,7 @@ when --spec is given.`,
 	cmd.Flags().StringVar(&specFile, "spec", "", "Also check this OpenAPI spec itself (missing operationId, required properties that are not declared, examples and defaults that do not fit, paths that differ only in a parameter name); errors fail the check, warnings only with --strict")
 	cmd.Flags().BoolVar(&strict, "strict", false, "Also report valid but weak scenarios (steps that check nothing, extractions nobody uses, with --env names nothing defines) as warnings that fail the check")
 	cmd.Flags().StringVarP(&envFile, "env", "e", "", "With --strict: the environment the scenarios will run against, so names nothing defines can be found")
-	cmd.Flags().StringVarP(&format, "format", "f", "text", "Output format: text or json")
+	cmd.Flags().StringVarP(&format, "format", "f", "text", "Output format: text or json; with --spec and no scenarios also html or markdown")
 	cmd.Flags().StringVarP(&outputFile, "output", "o", "", "Write report to file (parent directories created automatically)")
 	return cmd
 }

@@ -15,6 +15,8 @@ import {
   CancelConformance as WailsCancelConformance,
   ExportConformReport as WailsExportConformReport,
   RecordConformBaseline as WailsRecordConformBaseline,
+  SpecReport as WailsSpecReport,
+  ExportSpecReport as WailsExportSpecReport,
 } from '@wailsjs/go/main/ConformanceService'
 import {
   Stop as WailsStopConformanceServer,
@@ -243,6 +245,48 @@ export interface RecordedBaseline {
   /** What got no answer, and what of the replaced file was kept for it */
   warning?: string
   error?: string
+}
+
+/** A spec file of the workspace, or the one a saved scenario names */
+export interface SpecSource {
+  specPath?: string
+  scenarioPath?: string
+}
+
+export interface SpecItem {
+  what: string
+  fix: string
+  line: number
+}
+
+export interface SpecGroup {
+  check: string
+  title: string
+  severity: string
+  why: string
+  /** Empty when each finding has its own */
+  fix: string
+  total: number
+  items: SpecItem[]
+}
+
+export interface SpecReport {
+  source: string
+  loads: boolean
+  errors: number
+  warnings: number
+  groups: SpecGroup[]
+  error?: string
+}
+
+const specSource = (s: SpecSource) => ({ specPath: s.specPath ?? '', scenarioPath: s.scenarioPath ?? '' })
+
+export async function getSpecReport(source: SpecSource): Promise<SpecReport> {
+  return (await WailsSpecReport(specSource(source) as never)) as unknown as SpecReport
+}
+
+export async function exportSpecReport(source: SpecSource, format: 'html' | 'markdown'): Promise<RunReport> {
+  return (await WailsExportSpecReport(specSource(source) as never, format)) as unknown as RunReport
 }
 
 export type ConformReportFormat = 'html' | 'junit' | 'json' | 'markdown'

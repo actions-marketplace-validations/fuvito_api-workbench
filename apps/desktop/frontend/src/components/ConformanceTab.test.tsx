@@ -11,6 +11,8 @@ const bridge = vi.hoisted(() => ({
   onConformanceProgress: vi.fn((_cb: unknown): (() => void) => () => {}),
   exportConformReport: vi.fn(),
   recordConformBaseline: vi.fn(),
+  getSpecReport: vi.fn(),
+  exportSpecReport: vi.fn(),
   saveContentToFile: vi.fn(),
   openInSystemViewer: vi.fn(),
 }))
@@ -784,6 +786,18 @@ describe('baselines', () => {
     await chooseSpec()
     fireEvent.click(screen.getByRole('button', { name: /Run conformance check/ }))
     expect(await screen.findByTestId('conform-headline')).toHaveTextContent('all known to the baseline')
+  })
+
+  it('opens the spec report for the chosen spec, also for one that is refused', async () => {
+    bridge.inspectConformSpec.mockResolvedValue({ error: 'parsing spec: invalid OpenAPI spec', title: '', version: '', serverUrl: '', reads: 0, writes: 0, lint: [] })
+    bridge.getSpecReport.mockResolvedValue({ source: 'api.yaml', loads: false, errors: 2, warnings: 0, groups: [] })
+    render(<ConformanceTab />)
+    fireEvent.change(await screen.findByLabelText(/Spec/), { target: { value: '/ws/api.yaml' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Spec report' }))
+    expect(await screen.findByTestId('spec-report-verdict')).toHaveTextContent('does not load: 2 errors')
+    expect(bridge.getSpecReport).toHaveBeenCalledWith({ specPath: '/ws/api.yaml' })
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog', { name: 'Spec report' })).not.toBeInTheDocument()
   })
 
   it('records the run as a baseline, asking first before replacing one', async () => {
