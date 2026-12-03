@@ -3,11 +3,12 @@ package assertions
 import (
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"math"
 	"strconv"
 	"strings"
+
+	"github.com/fuvito/api-workbench/packages/core/domain"
 )
 
 // maxExactInt is the largest integer a float64 holds exactly (2^53).
@@ -65,11 +66,8 @@ func isBigIntegerText(s string) bool {
 // FormatValue is the text of a value found by jsonpath. A number is written in full (never in
 // exponent form: 1234567 is "1234567", not "1.234567e+06").
 func FormatValue(v any) string {
-	switch t := v.(type) {
-	case float64:
-		return strconv.FormatFloat(t, 'f', -1, 64)
-	case json.Number:
-		return t.String()
+	if n, ok := v.(json.Number); ok {
+		return n.String()
 	}
-	return fmt.Sprintf("%v", v)
+	return domain.ScalarText(v)
 }

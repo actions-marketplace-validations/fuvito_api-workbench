@@ -168,7 +168,7 @@ func expectedText(v any) string {
 	if v == nil {
 		return ""
 	}
-	return fmt.Sprintf("%v", v)
+	return domain.ScalarText(v)
 }
 
 // assertionLabel names an assertion in a report. The expected value it shows may hold a password.
@@ -181,15 +181,15 @@ func rawAssertionLabel(a domain.Assertion) string {
 	}
 	switch a.Type {
 	case domain.AssertionStatus:
-		return fmt.Sprintf("status %s %v", op, a.Expected)
+		return fmt.Sprintf("status %s %s", op, domain.ScalarText(a.Expected))
 	case domain.AssertionHeader:
-		return fmt.Sprintf("header %s %s %v", a.Path, op, a.Expected)
+		return fmt.Sprintf("header %s %s %s", a.Path, op, domain.ScalarText(a.Expected))
 	case domain.AssertionJSONPath:
-		return fmt.Sprintf("jsonpath %s %s %v", a.Path, op, a.Expected)
+		return fmt.Sprintf("jsonpath %s %s %s", a.Path, op, domain.ScalarText(a.Expected))
 	case domain.AssertionSchema:
 		return "schema"
 	case domain.AssertionDuration:
-		return fmt.Sprintf("duration %s %v ms", op, a.Expected)
+		return fmt.Sprintf("duration %s %s ms", op, domain.ScalarText(a.Expected))
 	default:
 		if a.Name != "" {
 			return a.Name

@@ -25,6 +25,8 @@ var styled = []struct{ name, param, want string }{
 	{"matrixobject", `style: matrix, schema: {type: object}, example: {a: 1, b: x}`, ";matrixobject=a,1,b,x"},
 	{"matrixobjects", `style: matrix, explode: true, schema: {type: object}, example: {a: 1, b: x}`, ";a=1;b=x"},
 	{"comma", `schema: {type: string}, example: "a,b"`, "a%2Cb"},
+	{"large", `schema: {type: integer}, example: 1000000`, "1000000"},
+	{"largelist", `style: label, schema: {type: array, items: {type: integer}}, example: [25000000, 2]`, ".25000000,2"},
 }
 
 var unwritable = []struct{ name, param string }{

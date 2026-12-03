@@ -2,11 +2,11 @@ package openapi
 
 import (
 	"encoding/json"
-	"fmt"
 	"net/url"
 	"sort"
 	"strings"
 
+	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/getkin/kin-openapi/openapi3"
 )
 
@@ -230,7 +230,7 @@ func buildOASFormStub(mt *openapi3.MediaType) string {
 	for _, n := range names {
 		v := "{{" + n + "}}"
 		if sv := st.Props[n].sample(); sv != nil {
-			v = url.QueryEscape(fmt.Sprint(sv))
+			v = url.QueryEscape(domain.ScalarText(sv))
 		}
 		pairs = append(pairs, url.QueryEscape(n)+"="+v)
 	}

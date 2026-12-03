@@ -1,7 +1,6 @@
 package openapi
 
 import (
-	"fmt"
 	"maps"
 	"net/http"
 	"net/url"
@@ -9,6 +8,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/getkin/kin-openapi/openapi3"
 )
 
@@ -127,7 +127,7 @@ func pathText(p *openapi3.Parameter, v any) (string, bool) {
 		case nil, []any, map[string]any:
 			good = false
 		}
-		s := fmt.Sprint(x)
+		s := domain.ScalarText(x)
 		if s == "" || strings.ContainsAny(s, "/\\?#%"+separators) {
 			good = false
 		}

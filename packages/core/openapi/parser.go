@@ -261,7 +261,7 @@ func parameterValues(p *openapi3.Parameter) []string {
 	case []any:
 		items := make([]string, len(x))
 		for i, it := range x {
-			items[i] = fmt.Sprint(it)
+			items[i] = domain.ScalarText(it)
 		}
 		explode := p.In == "query" || p.In == "cookie"
 		if p.Explode != nil {
@@ -286,11 +286,11 @@ func parameterValues(p *openapi3.Parameter) []string {
 		sort.Strings(keys)
 		parts := make([]string, 0, len(keys))
 		for _, k := range keys {
-			parts = append(parts, k, fmt.Sprint(x[k]))
+			parts = append(parts, k, domain.ScalarText(x[k]))
 		}
 		return []string{strings.Join(parts, ",")}
 	}
-	return []string{fmt.Sprint(v)}
+	return []string{domain.ScalarText(v)}
 }
 
 // securityRequirements is what the operation needs: its own list, or the spec's when it has none

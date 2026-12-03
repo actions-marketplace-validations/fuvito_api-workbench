@@ -338,5 +338,5 @@ func expectedStr(v any) string {
 	if v == nil {
 		return ""
 	}
-	return fmt.Sprintf("%v", v)
+	return domain.ScalarText(v)
 }
