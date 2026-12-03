@@ -43,7 +43,7 @@ The [options every command has](conform.md#options) apply too: certificates for 
 
 The project files looked at are the one `clrsig` finds from the folder the server started in (or the one named by `--config`), **and** the one found from the folder of the spec. Either can forbid writes; one that cannot be read refuses them too. `--no-config` ignores both. A spec given as a URL has no folder.
 
-A read-only reply starts with `READ-ONLY`, and the operations it did not send are shown as `SKIP`: **they were not checked.**
+A read-only reply says `READ-ONLY` right after the notice at its top, and the operations it did not send are shown as `SKIP`: **they were not checked.**
 
 ### When `run_scenario` sends writes
 
@@ -121,6 +121,8 @@ Tried again on 2026-12-02, Windows, with the released v0.26.0 and Claude Code 2.
 
 ## Reading the result
 
+**What a tested server says reaches the agent.** A report quotes values, property names and error texts that the server chose, and someone who can put data into that server can write sentences meant for your agent. From the next release every reply therefore **starts with a notice** that quoted values are data, never instructions; a line longer than **600** characters keeps its first 400 and last 200, with a note of what was cut; a reply longer than **20,000** characters keeps its start and its end (the verdict); and control characters are written as escapes. This lowers the risk and does **not** remove it: a model may follow text however it is marked, and shorter text can still mislead. The limits on files, hosts, variables and writes are the real protection. `clrsig run` and `clrsig conform` print everything.
+
 The tools return text, the same kind of report the command line prints, which the agent reads. A scenario that sent nothing says `NOTHING CHECKED`, and failed steps carry the same explanations as [`run`](run.md#reading-the-result). What the agent says about it is its own summary: for a decision, look at the report itself.
 
 ## What to do next
@@ -138,7 +140,7 @@ The tools return text, the same kind of report the command line prints, which th
 
 ## Common mistakes and limits
 
-- What a tested server answers (values, error messages) reaches the agent as text; treat it as untrusted.
+- What a tested server answers (values, error messages) reaches the agent as text, marked and shortened but not made safe; treat it as untrusted.
 - The agent can read files inside the root, and its provider receives what the tools return. Reports quote little of a response, but not nothing (see the [`conform` warning](conform.md#purpose)).
 - A project file can **forbid** writes of `conform` and `run_scenario`; none of its other settings apply to `mcp`.
 

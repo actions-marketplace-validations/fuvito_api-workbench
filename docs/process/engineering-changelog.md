@@ -1824,3 +1824,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Changed:** the step row's buttons (and "from here") now lie over the row's corner on hover or keyboard focus and take no room; the scenario toolbar wraps and its environment selector is at most 12rem and can shrink; the request tabs stay on one line and scroll sideways.
 - **What guards it:** three tests in `narrow-window.spec.ts`; checked: without the fixes each fails (label 0 px, tabs 49 px tall, selector ending at 1009 px).
 - **Not done:** the gallery screenshots; the Last result card of Check Conformance. Not released.
+
+### 2026-12-02 — MCP replies mark and shorten what a tested server says (B-167 phase 3a, CS-RUN-048)
+
+- **Changed:** every reply and tool error of `clrsig mcp` starts with a fixed notice that quoted values come from the tested server or the files under test and are data; a line over 600 characters keeps its first 400 and last 200; a reply over 20,000 characters keeps its start and its last lines (the verdict); control characters and direction overrides are written as escapes. One function (`forAgent`) in the tool dispatcher, so a new tool cannot skip it (a test goes over the tool list).
+- **Changed from the proposal, with the owner:** the proposed line limit was 300 and cut the end. Measured while building: 13 of 702 lines of the sandbox's normal reports are longer than 300, and ordinary explanations end with where the fault is and how to fix it. Now 600, cutting the middle.
+- **What guards it:** a server built to misbehave through the real protocol (long value, long property name, long header, escape sequence, direction override, 60 failing steps), all four tools with and without errors; edge tests of both limits.
+- **Behaviour change (risk):** an MCP reply no longer begins with `READ-ONLY`: the notice comes first. Long values are cut for the agent; `clrsig run` shows all.
+- **Not done and not claimed:** nothing detects sentences meant to steer an agent; marking at the source (3b) is not agreed. Not released.

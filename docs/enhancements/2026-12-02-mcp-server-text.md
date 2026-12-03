@@ -1,6 +1,6 @@
 # Text from a tested server, going to an AI agent (B-167 phase 3)
 
-**Status:** Proposed (2026-12-02). Not agreed; nothing is built.
+**Status:** Phase 3a accepted by the owner and built 2026-12-02 (not released), with the line limit changed (see the decision log). 3b is not agreed.
 
 ## Summary
 
@@ -86,3 +86,5 @@ Go tests with a local server that misbehaves in the five ways of the table, thro
 | Date | Decision | Who |
 |---|---|---|
 | 2026-12-02 | Asked for after phase 2; measured and proposed | Owner asked, Claude wrote |
+| 2026-12-02 | 3a accepted as proposed | Owner |
+| 2026-12-02 | While building, measured: 13 of 702 lines of normal reports exceed 300 characters (longest 559), and a 300 cut would remove the end of ordinary explanations (where, how to fix). **Line limit changed to 600, cutting the middle** (first 400 and last 200). Reply limit and notice as proposed | Owner |

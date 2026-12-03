@@ -415,6 +415,7 @@ func (s *mcpServer) toolCall(req rpcRequest) rpcResponse {
 	if isError {
 		text = toolErr.Error()
 	}
+	text = forAgent(text)
 	return rpcResponse{
 		JSONRPC: "2.0",
 		ID:      req.ID,
