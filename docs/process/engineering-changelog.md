@@ -1937,3 +1937,13 @@ Reorganised only; no behaviour change intended. One commit per file.
 - Tagged `44ca704` after CI and the vulnerability scan passed; the release and every post-release smoke job passed (17 files). It is the release of B-212, B-214 to B-216, B-218, B-219, the unanswered case of B-217, and the AI prompt change; entries above that say "not released" are in it.
 - The published Windows program ran the owner's GitHub bundle: all five scenarios run.
 - Not updated: `api-workbench-sandbox` and the course notes.
+
+### 2026-12-03 — Baselines keep what was not checked; masking leaves variable names alone (B-217, B-221)
+
+- **Why:** owner decisions after 0.28.2.
+- **Baselines:** `conformance.BaselineToRecord` records a run in which only some operations or probes got no answer, keeps the earlier file's entries for them and returns a warning that `clrsig` prints and the app shows. An earlier file that cannot be read stops the recording.
+- **Found on the way:** an entry of an unanswered probe was still listed as fixed when the baseline had been read from its file, because the file does not say an entry is a probe's. `WithoutUnchecked` now matches by description.
+- **Masking:** `redact.HideValues` replaces secrets by value but leaves a variable name that contains one, when it stands as a whole word. Reports, response explanations, baselines and the scenario run log use it.
+- **Not changed:** the request-as-sent view and the quoting in response hints mask as before.
+- **Guarded by** `TestRecordingKeepsTheEntriesOfWhatGotNoAnswer`, `TestAProbeWithoutAnAnswerFixesNothingInABaselineFile`, `TestWriteBaselineKeepsWhatDidNotAnswer`, `TestHideValuesLeavesVariableNamesAlone`, `TestASecretInsideAVariableNameLeavesTheNameReadable` and one component test.
+- **Behaviour change:** text that used to show `***` inside a variable name now shows the name. A baseline entry whose wording held such a name differs from one recorded before. Not tried by hand in the app's screens. Not released.

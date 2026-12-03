@@ -146,6 +146,8 @@ type ConformResult struct {
 	// replace them wherever they would otherwise be printed (for example inside an error that
 	// quotes the request URL).
 	Secrets []string
+	// Names are the environment's variables, left readable where one contains a secret.
+	Names []string
 
 	// FilterMatched is how many operations the --tags and --paths filters selected (every
 	// operation when there is no filter); it is 0 when a filter matches nothing, which a caller
@@ -273,6 +275,7 @@ func (r *Runner) Run(ctx context.Context, spec *openapi.Spec, baseURL string, en
 		BaseURL:     baseURL,
 		StartedAt:   time.Now(),
 		Secrets:     variables.SecretValues(env),
+		Names:       variables.Names(env),
 	}
 
 	resolver := variables.NewResolver(env)

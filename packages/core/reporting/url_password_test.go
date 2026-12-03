@@ -52,7 +52,7 @@ func conformReports(t *testing.T, r *conformance.ConformResult) map[string]strin
 		out["baseline "+name] = string(b)
 	}
 	for _, op := range r.Operations {
-		out["page findings"] += asJSON(reporting.Explain(op, r.Secrets))
+		out["page findings"] += asJSON(reporting.Explain(op, r.Secrets, r.Names))
 		for _, v := range op.Violations {
 			out["violations"] += v.Error()
 		}

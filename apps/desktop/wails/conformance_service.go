@@ -700,7 +700,7 @@ func conformOutputIO(out application.ConformOutput, baseURL string, writes bool)
 			Violations: []string{},
 			Findings:   []ConformFindingIO{},
 		}
-		item.Findings = append(item.Findings, findingsIO(reporting.Explain(op, r.Secrets))...)
+		item.Findings = append(item.Findings, findingsIO(reporting.Explain(op, r.Secrets, r.Names))...)
 		item.Warnings = len(op.Warnings())
 		for _, v := range op.RequestViolations {
 			item.Violations = append(item.Violations, "request: "+v.Error())
@@ -958,7 +958,9 @@ type RecordedBaselineIO struct {
 	Path       string `json:"path"`
 	Violations int    `json:"violations"`
 	Replaced   bool   `json:"replaced"`
-	Error      string `json:"error,omitempty"`
+	// Warning names what got no answer, and says what of the replaced file was kept for it.
+	Warning string `json:"warning,omitempty"`
+	Error   string `json:"error,omitempty"`
 }
 
 // RecordConformBaseline writes the violations of the latest run to a baseline file in the workspace
@@ -988,9 +990,12 @@ func (s *ConformanceService) RecordConformBaseline(path string) RecordedBaseline
 		return RecordedBaselineIO{Error: err.Error()}
 	}
 	_, statErr := os.Stat(path)
-	b := conformance.NewBaseline(last.Violations)
+	b, warning, err := conformance.BaselineToRecord(path, last.Violations, last.Result, last.Negative)
+	if err != nil {
+		return RecordedBaselineIO{Error: "no baseline was written: " + err.Error()}
+	}
 	if err := conformance.WriteBaselineFile(path, b); err != nil {
 		return RecordedBaselineIO{Error: "writing the baseline: " + err.Error()}
 	}
-	return RecordedBaselineIO{Path: path, Violations: len(b.Violations), Replaced: statErr == nil}
+	return RecordedBaselineIO{Path: path, Violations: len(b.Violations), Replaced: statErr == nil, Warning: warning}
 }

@@ -273,10 +273,17 @@ needs and the ones nothing provides, and exits 0 once the spec has been read.`,
 				if result.AnsweredNothing() {
 					return fmt.Errorf("no baseline was written to %s: no operation got an answer from %s, so the run says nothing about the API. Check that the server is running and the address is right, then record again; a file already there is unchanged", writeBaseline, redact.Credentials(result.BaseURL))
 				}
-				if err := conformance.WriteBaselineFile(writeBaseline, conformance.NewBaseline(out.Violations)); err != nil {
+				record, warning, err := conformance.BaselineToRecord(writeBaseline, out.Violations, result, negResult)
+				if err != nil {
+					return fmt.Errorf("no baseline was written: %w", err)
+				}
+				if err := conformance.WriteBaselineFile(writeBaseline, record); err != nil {
 					return fmt.Errorf("writing baseline: %w", err)
 				}
-				fmt.Fprintf(cmd.ErrOrStderr(), "Baseline written: %d violation%s recorded in %s\n", len(out.Violations), plural(len(out.Violations)), writeBaseline)
+				if warning != "" {
+					fmt.Fprintf(cmd.ErrOrStderr(), "Warning: %s\n", warning)
+				}
+				fmt.Fprintf(cmd.ErrOrStderr(), "Baseline written: %d violation%s recorded in %s\n", len(record.Violations), plural(len(record.Violations)), writeBaseline)
 				runFailed = false // recording the current state accepts it
 			}
 			if out.Diff != nil {

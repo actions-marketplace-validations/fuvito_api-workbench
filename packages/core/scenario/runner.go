@@ -69,6 +69,9 @@ type Result struct {
 	// Secrets are the resolved values of the environment variables marked secret. Reports
 	// replace them wherever they would otherwise be printed.
 	Secrets []string
+	// Names are the variables of the environment and the scenario. A message may hold one that
+	// contains a secret, which is then left readable (see redact.HideValues).
+	Names []string
 	// RevealExtracted lets reports print extracted values whose names look secret. It is a
 	// report-time choice made by the caller (clrsig run --show-extracted); it never reveals
 	// the values in Secrets.
@@ -139,6 +142,7 @@ func (r *Runner) RunFrom(ctx context.Context, s *domain.Scenario, env *domain.En
 		StartedAt: time.Now(),
 		Passed:    true,
 		Secrets:   variables.SecretValues(env),
+		Names:     variableNames(s, env),
 		HasSpec:   r.spec != nil,
 	}
 
@@ -194,7 +198,7 @@ func (r *Runner) RunFrom(ctx context.Context, s *domain.Scenario, env *domain.En
 			sr.Explanation = executor.ExplainResponse(sr.Request, sr.Response)
 		}
 		// here, not only in the reports: the app shows the explanation as it is
-		hideSecrets(sr.Explanation, result.Secrets)
+		hideSecrets(sr.Explanation, result.Secrets, result.Names)
 		result.Steps = append(result.Steps, sr)
 
 		if !sr.Passed && !sr.Skipped {
@@ -449,4 +453,18 @@ func (res *Result) AssertionCounts() (passed, failed int) {
 		}
 	}
 	return
+}
+
+// variableNames lists every name a run of the scenario can give a value to.
+func variableNames(s *domain.Scenario, env *domain.Environment) []string {
+	names := variables.Names(env)
+	for _, v := range s.Variables {
+		names = append(names, v.Name)
+	}
+	for _, step := range s.Steps {
+		for _, e := range step.Extractions {
+			names = append(names, e.Name)
+		}
+	}
+	return names
 }

@@ -270,7 +270,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 		for _, v := range sr.Spec.Violations {
 			step.SpecViolations = append(step.SpecViolations, v.Error())
 		}
-		step.SpecFindings = specFindings(sr, result.Secrets)
+		step.SpecFindings = specFindings(sr, result.Secrets, result.Names)
 		if sr.Request != nil {
 			step.RequestMethod, step.RequestURL, step.RequestHeaders, step.RequestBody = exchangeRequest(sr.Request, result.Secrets)
 		}
@@ -350,7 +350,7 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 	entry.Title, entry.DurationMs, entry.Seed = out.Title, out.DurationMs, out.Seed
 	entry.Status, entry.NotRunReason = runOutcome(result, entry.Cancelled)
 	entry.Targets = runTargets(result)
-	logSteps(&entry, out.Steps, result.Secrets)
+	logSteps(&entry, out.Steps, result.Secrets, result.Names)
 	out.RunID, out.RunNotes = s.logRun(entry)
 
 	return out
@@ -372,18 +372,18 @@ func (s *ScenarioService) notRun(entry history.ScenarioRunRecord, reason string,
 }
 
 // logSteps summarises the steps for the log, with the known secret values masked.
-func logSteps(entry *history.ScenarioRunRecord, steps []StepResultIO, secrets []string) {
-	entry.Title = hideSecretValues(entry.Title, secrets)
+func logSteps(entry *history.ScenarioRunRecord, steps []StepResultIO, secrets, names []string) {
+	entry.Title = hideSecretValues(entry.Title, secrets, names)
 	entry.StepTotal = len(steps)
 	entry.Steps = make([]history.ScenarioStepSummary, len(steps))
 	for i, sr := range steps {
 		entry.Steps[i] = history.ScenarioStepSummary{
-			Label:      hideSecretValues(sr.Label, secrets),
+			Label:      hideSecretValues(sr.Label, secrets, names),
 			Passed:     sr.Passed,
 			Skipped:    sr.Skipped,
 			StatusCode: sr.StatusCode,
 			DurationMs: sr.DurationMs,
-			Error:      hideSecretValues(sr.Error, secrets),
+			Error:      hideSecretValues(sr.Error, secrets, names),
 		}
 		switch {
 		case sr.Skipped:
@@ -451,7 +451,7 @@ func requestPath(raw string) string {
 
 // specFindings explains the spec violations of one step in plain language, as the Check Conformance
 // page does for an operation. The operation is the one the step called, so its path is the request's.
-func specFindings(sr scenario.StepResult, secrets []string) []ConformFindingIO {
+func specFindings(sr scenario.StepResult, secrets, names []string) []ConformFindingIO {
 	if len(sr.Spec.Violations) == 0 || sr.Request == nil {
 		return nil
 	}
@@ -459,7 +459,7 @@ func specFindings(sr scenario.StepResult, secrets []string) []ConformFindingIO {
 	if sr.Response != nil {
 		op.StatusCode = sr.Response.StatusCode
 	}
-	return findingsIO(reporting.Explain(op, secrets))
+	return findingsIO(reporting.Explain(op, secrets, names))
 }
 
 // withSteps gives a result without steps an empty list. A missing list reaches the app as null,

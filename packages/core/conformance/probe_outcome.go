@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"slices"
+	"strings"
 
 	"github.com/fuvito/api-workbench/packages/core/checks"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
@@ -144,7 +145,13 @@ func WithoutUnchecked(fixed []Violation, neg *NegativeResult) []Violation {
 	}
 	kept := fixed[:0:0]
 	for _, v := range fixed {
-		if v.Kind != "probe" || !unchecked[v.Operation+"\x00"+v.Summary] {
+		// a probe's entry is known by its description: a baseline file does not say what kind an
+		// entry is, and the old format holds the description only in its detail
+		description := v.Rule
+		if description == "" && v.Kind == "probe" {
+			_, description, _ = strings.Cut(v.Detail, ": ")
+		}
+		if !unchecked[v.Operation+"\x00"+description] {
 			kept = append(kept, v)
 		}
 	}

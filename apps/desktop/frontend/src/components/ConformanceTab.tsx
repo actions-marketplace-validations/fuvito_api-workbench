@@ -765,6 +765,9 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
             {recorded.error ? recorded.error : `Recorded ${recorded.violations} violation${recorded.violations === 1 ? '' : 's'} in ${recordLabel}${recorded.replaced ? ' (replaced the old file)' : ''}. Later runs can compare with it.`}
           </p>
         )}
+        {recorded?.warning && (
+          <p data-testid="baseline-warning" role="alert" className="text-[11px] text-amber-400">{recorded.warning}</p>
+        )}
         {output && !output.error ? (
           <>
             <div className="grid grid-cols-2 gap-2">

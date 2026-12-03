@@ -311,7 +311,7 @@ func conformDoc(result *conformance.ConformResult, cov *conformance.CoverageRepo
 		doc.Summary += fmt.Sprintf("  ·  %d with warnings", w)
 	}
 
-	x := newRedactor(result.Secrets, false)
+	x := newRedactor(result.Secrets, result.Names, false)
 	doc.Subtitle = x.text(doc.Subtitle)
 	if line := result.Scope.Line(); line != "" {
 		doc.Subtitle += " " + x.text(line)
@@ -391,7 +391,7 @@ func conformDoc(result *conformance.ConformResult, cov *conformance.CoverageRepo
 				row.Status = "SKIP"
 			case p.Error != "":
 				row.Status = "ERR"
-				row.Lines = append(row.Lines, htmlLine{Mark: "!", Text: "error: " + newRedactor(neg.Secrets, false).text(p.Error)})
+				row.Lines = append(row.Lines, htmlLine{Mark: "!", Text: "error: " + newRedactor(neg.Secrets, neg.Names, false).text(p.Error)})
 			case p.RateLimited():
 				row.Status = "WARN"
 				row.Meta = "not checked"

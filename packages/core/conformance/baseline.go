@@ -171,18 +171,11 @@ func Violations(r *ConformResult, neg *NegativeResult) []Violation {
 func ViolationsFor(r *ConformResult, neg *NegativeResult, failOn checks.Severity) []Violation {
 	seen := map[string]bool{}
 	var out []Violation
-	var secrets []string
+	var secrets, names []string
 	if r != nil {
-		secrets = r.Secrets
+		secrets, names = r.Secrets, r.Names
 	}
-	mask := func(s string) string {
-		for _, sec := range secrets {
-			if sec != "" {
-				s = strings.ReplaceAll(s, sec, "***")
-			}
-		}
-		return s
-	}
+	mask := func(s string) string { return redact.HideValues(s, secrets, names, redact.Mask) }
 	add := func(v Violation) {
 		// a baseline is committed to the repository, so a secret never reaches it
 		v.Detail, v.Where, v.Rule, v.Summary = mask(v.Detail), mask(v.Where), mask(v.Rule), mask(v.Summary)

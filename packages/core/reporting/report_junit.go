@@ -202,7 +202,7 @@ func ConformJUnit(result *conformance.ConformResult, neg *conformance.NegativeRe
 		Time:     secStr(result.Duration.Milliseconds()),
 	}
 
-	x := newRedactor(result.Secrets, false)
+	x := newRedactor(result.Secrets, result.Names, false)
 	for _, op := range result.Operations {
 		tc := jUnitCase{
 			Name:      op.Method + " " + op.ReportPath(),

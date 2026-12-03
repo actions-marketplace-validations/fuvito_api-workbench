@@ -797,6 +797,17 @@ describe('baselines', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }))
     await waitFor(() => expect(bridge.recordConformBaseline).toHaveBeenCalledWith('/ws/conform-baseline.yaml'))
     expect(await screen.findByTestId('baseline-recorded')).toHaveTextContent('Recorded 1 violation in conform-baseline.yaml (replaced the old file)')
+    expect(screen.queryByTestId('baseline-warning')).not.toBeInTheDocument()
+  })
+
+  it('says what got no answer when a baseline is recorded', async () => {
+    bridge.recordConformBaseline.mockResolvedValue({ path: '/ws/conform-baseline.yaml', violations: 2, replaced: true, warning: 'No answer from: GET /slow.' })
+    await chooseSpec()
+    fireEvent.click(screen.getByRole('button', { name: /Run conformance check/ }))
+    await screen.findByTestId('conform-headline')
+    fireEvent.click(screen.getByRole('button', { name: 'Record as baseline' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }))
+    expect(await screen.findByTestId('baseline-warning')).toHaveTextContent('No answer from: GET /slow.')
   })
 
   it('records a new file without asking, and not while tags or paths limit the run', async () => {

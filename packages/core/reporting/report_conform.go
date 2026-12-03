@@ -41,7 +41,7 @@ func ConformText(result *conformance.ConformResult, coverage *conformance.Covera
 // opt-in so the default output, which scripts and CI logs rely on, stays as it was.
 func ConformTextExplained(result *conformance.ConformResult, coverage *conformance.CoverageReport, explainFailures bool) string {
 	var b strings.Builder
-	x := newRedactor(result.Secrets, false)
+	x := newRedactor(result.Secrets, result.Names, false)
 
 	fmt.Fprintf(&b, "%s  %s\n", result.SpecTitle, result.SpecVersion)
 	fmt.Fprintf(&b, "Base URL: %s\n", x.text(result.BaseURL))
@@ -303,7 +303,7 @@ func ConformJSON(result *conformance.ConformResult, coverage *conformance.Covera
 		_, _, _, negErrored := neg.Counts()
 		failed += neg.FailingProbes() + negErrored
 	}
-	x := newRedactor(result.Secrets, false)
+	x := newRedactor(result.Secrets, result.Names, false)
 	outcome := result.Outcome(neg)
 	passedOps, failedOps, notSentOps, skippedOps := conformCounts(result)
 	report := JSONConformReport{
@@ -414,7 +414,7 @@ func conformTally(result *conformance.ConformResult) string {
 // NegativeText returns a human-readable negative conformance report.
 func NegativeText(result *conformance.NegativeResult) string {
 	var b strings.Builder
-	x := newRedactor(result.Secrets, false)
+	x := newRedactor(result.Secrets, result.Names, false)
 
 	fmt.Fprintf(&b, "\nNegative conformance probes — %s %s\n", result.SpecTitle, result.SpecVersion)
 

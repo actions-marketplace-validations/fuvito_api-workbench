@@ -40,8 +40,9 @@ type NegativeResult struct {
 	StartedAt   time.Time
 	Duration    time.Duration
 
-	// Secrets: see ConformResult.Secrets.
+	// Secrets and Names: see ConformResult.
 	Secrets []string
+	Names   []string
 
 	// FailOn: see ConformResult.FailOn.
 	FailOn checks.Severity
@@ -90,6 +91,7 @@ func (r *NegativeRunner) Run(ctx context.Context, spec *openapi.Spec, baseURL st
 		BaseURL:     baseURL,
 		StartedAt:   time.Now(),
 		Secrets:     variables.SecretValues(env),
+		Names:       variables.Names(env),
 	}
 
 	probes, err := openapi.GenerateNegativeProbes(spec, baseURL)

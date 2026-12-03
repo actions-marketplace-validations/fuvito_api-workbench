@@ -24,8 +24,8 @@ func explain(op conformance.OperationResult, x redactor) []conformance.Finding {
 // Explain returns the plain-language findings for an operation with every text field redacted, for
 // interfaces that show findings themselves (the desktop) and must not show a secret that came back
 // in a response.
-func Explain(op conformance.OperationResult, secrets []string) []conformance.Finding {
-	return explain(op, newRedactor(secrets, false))
+func Explain(op conformance.OperationResult, secrets, names []string) []conformance.Finding {
+	return explain(op, newRedactor(secrets, names, false))
 }
 
 // explanationLine is the one-line form used by the text, HTML, Markdown and JUnit reports.

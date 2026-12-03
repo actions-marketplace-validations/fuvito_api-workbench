@@ -240,6 +240,8 @@ export interface RecordedBaseline {
   path: string
   violations: number
   replaced: boolean
+  /** What got no answer, and what of the replaced file was kept for it */
+  warning?: string
   error?: string
 }
 

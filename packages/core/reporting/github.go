@@ -20,7 +20,7 @@ type Locator func(method, specPath string) (file string, line int)
 // same redaction as every other report.
 func ConformGitHub(result *conformance.ConformResult, neg *conformance.NegativeResult, loc Locator) string {
 	var b strings.Builder
-	x := newRedactor(result.Secrets, false)
+	x := newRedactor(result.Secrets, result.Names, false)
 	annotate := func(level, file string, line int, title, message string) {
 		props := ""
 		if file != "" {

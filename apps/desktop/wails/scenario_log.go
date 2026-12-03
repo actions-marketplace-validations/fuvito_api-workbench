@@ -9,6 +9,7 @@ import (
 
 	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/fuvito/api-workbench/packages/core/history"
+	"github.com/fuvito/api-workbench/packages/core/redact"
 	"github.com/fuvito/api-workbench/packages/core/scenario"
 )
 
@@ -86,16 +87,15 @@ func runOutcome(r *scenario.Result, cancelled bool) (status, notRun string) {
 }
 
 // hideSecretValues masks the known secret values, also as they appear escaped in an address.
-func hideSecretValues(text string, secrets []string) string {
+// Variable names that contain one stay readable.
+func hideSecretValues(text string, secrets, names []string) string {
+	var forms []string
 	for _, secret := range secrets {
-		if secret == "" {
-			continue
-		}
-		for _, form := range []string{secret, url.QueryEscape(secret), url.PathEscape(secret)} {
-			text = strings.ReplaceAll(text, form, masked)
+		if secret != "" {
+			forms = append(forms, secret, url.QueryEscape(secret), url.PathEscape(secret))
 		}
 	}
-	return text
+	return redact.HideValues(text, forms, names, masked)
 }
 
 // runTargets lists the distinct scheme://host:port requests were sent to: no user, path or query.

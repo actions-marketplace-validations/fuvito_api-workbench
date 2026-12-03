@@ -1,9 +1,6 @@
 package reporting
 
 import (
-	"sort"
-	"strings"
-
 	"github.com/fuvito/api-workbench/packages/core/redact"
 	"github.com/fuvito/api-workbench/packages/core/scenario"
 )
@@ -24,22 +21,21 @@ func IsSecretName(name string) bool { return redact.IsSecretName(name) }
 // asked to see them.
 type redactor struct {
 	secrets []string
+	names   []string
 	reveal  bool
 }
 
 func redactorFor(r *scenario.Result) redactor {
-	return newRedactor(r.Secrets, r.RevealExtracted)
+	return newRedactor(r.Secrets, r.Names, r.RevealExtracted)
 }
 
-func newRedactor(secrets []string, reveal bool) redactor {
-	x := redactor{reveal: reveal}
+func newRedactor(secrets, names []string, reveal bool) redactor {
+	x := redactor{names: names, reveal: reveal}
 	for _, s := range secrets {
 		if len(s) >= minSecretLen {
 			x.secrets = append(x.secrets, s)
 		}
 	}
-	// longest first, so a secret that contains another is replaced whole
-	sort.Slice(x.secrets, func(i, j int) bool { return len(x.secrets[i]) > len(x.secrets[j]) })
 	return x
 }
 
@@ -49,14 +45,9 @@ func (x redactor) text(s string) string {
 	return redact.Credentials(x.known(s))
 }
 
-// known removes every known secret value from s.
+// known removes every known secret value from s, leaving variable names that contain one.
 func (x redactor) known(s string) string {
-	for _, secret := range x.secrets {
-		if strings.Contains(s, secret) {
-			s = strings.ReplaceAll(s, secret, Redacted)
-		}
-	}
-	return s
+	return redact.HideValues(s, x.secrets, x.names, Redacted)
 }
 
 // variable returns a scenario variable's value as it may appear in a report: a variable marked

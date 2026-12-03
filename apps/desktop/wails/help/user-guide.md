@@ -499,7 +499,7 @@ steps:
       - {type: status, operator: eq, expected: 200}
 ```
 
-Keep the client secret out of the file: in the environment, give `clientSecret` the value `${CLIENT_SECRET}` with `secret: true`, and set `CLIENT_SECRET` in your CI secrets. Reports mask secret environment values, and an extracted value whose name looks secret (`accessToken`) is masked too. The token is fetched once per scenario run; put the token step first in each scenario that needs it. Values that contain `&`, `=` or other special characters must be URL-encoded in a form body. Flows that need a browser (authorization code, PKCE) are not supported: paste a token into an environment variable instead.
+Keep the client secret out of the file: in the environment, give `clientSecret` the value `${CLIENT_SECRET}` with `secret: true`, and set `CLIENT_SECRET` in your CI secrets. Reports mask secret environment values, and an extracted value whose name looks secret (`accessToken`) is masked too. The token is fetched once per scenario run; put the token step first in each scenario that needs it. Values that contain `&`, `=` or other special characters must be URL-encoded in a form body. Flows that need a browser (authorization code, PKCE) are not supported: paste a token into an environment variable instead. A variable name that happens to contain a secret value stays readable; the value is masked wherever it stands on its own.
 
 ### Step fields
 
@@ -957,7 +957,7 @@ clrsig conform openapi.yaml --base-url http://localhost:8080 --negative --format
 | `--format`, `-f` / `--output`, `-o` | `text`, `json`, `junit`, `html` or `markdown`; write the report to a file. |
 | `--report` | `format=file`, repeatable: also write a report in another format from the same run. |
 | `--var` | `name=value`, repeatable: set or override an environment variable for this run. |
-| `--write-baseline` | Record today's violations in a file (YAML, or JSON for a `.json` name) and exit `0`. When no operation got an answer, nothing is written, a file that is there is unchanged, and the exit code is `2`. |
+| `--write-baseline` | Record today's violations in a file (YAML, or JSON for a `.json` name) and exit `0`. When no operation got an answer, nothing is written, a file that is there is unchanged, and the exit code is `2`. When only some got none, a warning names them and the file's earlier entries for them are kept. |
 | `--baseline` | Accept the violations recorded in that file: only **new** ones fail the run, and fixed ones are reported. |
 
 Exit codes: `0` all operations conformed, `1` violations or execution failures, `2` spec parse or configuration error, or a `--tags` / `--paths` filter that matches no operation. A run that checked nothing (an empty spec, or every operation skipped) is `NOTHING CHECKED` in every report format and in the app, never `PASSED` (releases up to 0.15.0 said so only in the text report). Each report also names the filters that limited the run. In the JSON report, read `outcome` (`passed`, `failed`, `nothing-checked`, `nothing-changed`). With `--baseline`, a run whose only failures are known ones prints `PASSED with N known violations`.
@@ -1002,6 +1002,8 @@ clrsig conform openapi.yaml -b http://localhost:8080 --baseline conform-baseline
 A violation is recorded by the **check** that found it (for example `CS-RESP-005`), the operation and the field, not by the wording of the message, so upgrading clrsig does not turn recorded violations into new ones. A baseline written by clrsig 0.8.9 or earlier (`schemaVersion: "1"`) still works and is flagged as old; run `--write-baseline` once to upgrade it. A baseline in the new format cannot be read by an older clrsig.
 
 The baseline summary (`Baseline: 12 known, 1 new, 3 fixed`, with each new and fixed violation) is printed to stderr, so `--format json` on stdout stays machine-readable. When violations are fixed, run `--write-baseline` again to remove them, so quality can only improve; a regression of a fixed one then fails. A violation is identified by its operation (`GET /users/{id}`), its kind (`request`, `response`, `error`, `probe`) and the field and rule that broke, not by ids or timestamps, so the file does not change between runs. The JUnit/HTML/JSON reports still list every violation; only the exit code follows the baseline. Secrets never appear in the file. An operation that got no answer was not checked, so its recorded violations are counted neither as known nor as fixed.
+
+If some operations or probes get no answer while you record, the baseline is still written (an endpoint may be meant not to answer), the missing answers are recorded as such, **the earlier entries for them are kept**, and a warning in the terminal, or under **Record as baseline** in the app, names them. Record again once everything answers.
 
 ### `clrsig diff` and `clrsig impact`
 

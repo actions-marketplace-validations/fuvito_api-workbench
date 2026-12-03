@@ -142,6 +142,18 @@ func SecretValues(env *domain.Environment) []string {
 	return out
 }
 
+// Names lists the variables an environment defines.
+func Names(env *domain.Environment) []string {
+	if env == nil {
+		return nil
+	}
+	out := make([]string, len(env.Variables))
+	for i, v := range env.Variables {
+		out[i] = v.Name
+	}
+	return out
+}
+
 // ResolveEnvironment returns a copy of env with every value evaluated once: ${NAME} references
 // expanded and {{$functions}} generated, in order, using eng. Resolving the environment once per
 // command, then giving that copy to every scenario, is what makes a generated environment value

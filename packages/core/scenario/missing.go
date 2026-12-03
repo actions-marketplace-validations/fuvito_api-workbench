@@ -7,6 +7,7 @@ import (
 
 	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/fuvito/api-workbench/packages/core/executor"
+	"github.com/fuvito/api-workbench/packages/core/redact"
 )
 
 // explainMissing says, for a step that was not sent because values were missing, which earlier step
@@ -60,14 +61,16 @@ func worthExplaining(sr *StepResult) bool {
 
 // hideSecrets removes the run's secret values from an explanation, which may repeat what a server
 // sent.
-func hideSecrets(e *executor.Explanation, secrets []string) {
+func hideSecrets(e *executor.Explanation, secrets, names []string) {
 	if e == nil {
 		return
 	}
+	var long []string
 	for _, secret := range secrets {
 		// shorter than this, replacing would eat ordinary words
 		if len(secret) >= 4 {
-			e.What = strings.ReplaceAll(e.What, secret, "[redacted]")
+			long = append(long, secret)
 		}
 	}
+	e.What = redact.HideValues(e.What, long, names, "[redacted]")
 }
