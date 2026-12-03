@@ -1791,3 +1791,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Cause:** the test reads `what-we-check.md`, outside its module, and Go's test cache does not watch such files, so `go test ./...` answered `ok` from the cache. The changed-files runner also ran only `./doccheck` for a document change, not the other packages that read documents.
 - **Fix:** the three IDs registered; every Go step of `scripts/test_changed.py` runs with `-count=1`; a document change runs the core packages that read documents and the CLI and desktop tests. Two new script tests pin both.
 - **Cost:** a document-only change takes longer in the fast loop (about the time of the CLI tests).
+
+### 2026-12-02 — 0.26.0 released
+
+- **Released** from tag `v0.26.0` on `b1f80de` after CI and the vulnerability scan passed on that commit (started by hand; the first CI run, on `9b26fe6`, failed on the catalog test above). All release jobs passed, the post-release smoke included (Docker image, Linux packages on Ubuntu 22.04 and 24.04, the Action on three systems, Homebrew); 17 release files; `releases/latest` is `v0.26.0`; the tap and Scoop were bumped.
+- **Checked with the released Windows `clrsig`:** checksum and version; the sandbox's six expectation files and 60 fuzzed specs; four MCP calls over stdio (outside the root, an unlisted host, an unlisted variable: refused; a scenario on this machine: passed).
+- **Followed up:** sandbox pinned to `v0.26.0` and its CI started; website updated and pushed (the owner deploys it); course chapter on MCP and verification log updated.
+- **Not done:** no real agent app was tried on this version; the desktop app was not run by hand.
