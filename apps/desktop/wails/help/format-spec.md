@@ -542,6 +542,24 @@ reports:                              # conform, run: --report (repeatable), for
 
 ---
 
+## Coverage File
+
+Written by the app and by `clrsig run` and `bundle run` with `--workspace`, one per spec, in `{workspace}/.clrsig-coverage/`. It is results, not a project definition: you do not write it by hand.
+
+| Key | Meaning |
+|---|---|
+| `schemaVersion` | `"1"`. Files written by earlier releases have none and read the same. A file with another version is not read and not replaced. |
+| `specFile` | The spec's path from the workspace root, its full path outside it, or its web address. |
+| `exercised`, `totalOps`, `totalRuns`, `passedRuns`, `failedRuns`, `lastRunAt` | Coverage and run counts of all runs. |
+| `operationResults` | By `"METHOD /path"`: the latest result across all environments (`lastPassed`, `lastRunAt`, and what was seen: `statusCodes`, `hadAuth`, `lastDurationMs`, `slowestDurationMs`). |
+| `environments` | By environment: `lastRunAt` and its own `operationResults`. The key is the environment file's path from the workspace root (full path outside it), `none` for a run without one, or `bundle environment <name>`. |
+
+**Reading:** across all environments an operation is failing if its latest result in **any** environment failed. Results stored without an environment (earlier releases) count until the operation is run again. A renamed or deleted environment keeps its results under the old key until the spec's data is reset.
+
+**Compatibility:** `environments` and `schemaVersion` were added; nothing else changed, so there is nothing to migrate. An earlier release reads a new file and shows the latest result across environments, as it always did. If it then records a run, **it drops `environments`**, and what was known per environment is lost until runs are repeated.
+
+---
+
 ## File Naming Conventions
 
 | File type | Convention | Example |

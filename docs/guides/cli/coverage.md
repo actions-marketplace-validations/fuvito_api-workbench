@@ -43,7 +43,7 @@ clrsig coverage list --workspace my-ws
   Covered 4 (50%) · Not covered 4 (50%) · Passing 4 (50%) · Failing 0 (0%) · of 8 operations
 ```
 
-`Covered` means a run reached the operation. `Passing` and `Failing` say how those went.
+`Covered` means a run reached the operation. `Passing` and `Failing` say how those went. Results are kept per environment (`--env` of the run): an operation counts as `Failing` if its latest run in **any** environment failed, so a pass against one server does not clear a failure against another. The Contracts page of the desktop app can also show one environment alone.
 
 ## `clrsig coverage quality`
 

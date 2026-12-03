@@ -13,4 +13,4 @@ export const RUN_STATUS_LABEL = {
 } as const
 
 export const COMBINED_ENVIRONMENTS_NOTE =
-  'Passing and Failing combine all environments: each is the last result of an operation, wherever it ran.'
+  'In all environments together, an operation is Failing if its latest run in any environment failed: a pass in one does not clear a failure in another.'

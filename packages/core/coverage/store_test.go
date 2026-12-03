@@ -44,6 +44,7 @@ func TestSaveLoadReset(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(DirPath(ws), Key(spec)+".tmp")); !os.IsNotExist(err) {
 		t.Fatal("temp file should not remain after atomic save")
 	}
+	in.SchemaVersion = SchemaVersion
 	if got := Load(ws, spec); !reflect.DeepEqual(got, in) {
 		t.Fatalf("round trip mismatch: %+v vs %+v", got, in)
 	}

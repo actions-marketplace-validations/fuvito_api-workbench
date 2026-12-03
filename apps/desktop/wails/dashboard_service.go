@@ -166,8 +166,8 @@ func (d *DashboardService) GetWorkspaceOverview() WorkspaceOverviewIO {
 					ID: "spec-failing", Severity: workspaceinfo.SeverityWarning,
 					What:   fmt.Sprintf("%d of %d covered operations failed the last time they ran.", cov.Failing, cov.Covered),
 					Where:  fmt.Sprintf("spec %s", ref),
-					Why:    "The API did not match the spec, or an assertion failed, in the most recent run.",
-					Fix:    "Open Contracts to see which operations failed, then open their scenario's Result tab.",
+					Why:    "The API did not match the spec, or an assertion failed, in the most recent run with at least one environment.",
+					Fix:    "Open Contracts to see which operations failed and in which environment, then open their scenario's Result tab.",
 					Target: workspaceinfo.Target{Kind: "contracts", Path: ref},
 				})
 			}

@@ -99,8 +99,9 @@ type CoverageReportIO struct {
 }
 
 // ExportCoverageReport renders the accumulated coverage of specFile as csv, markdown or html with
-// the same Go renderers the CLI's coverage command uses.
-func (s *ScenarioService) ExportCoverageReport(specFile, format string) CoverageReportIO {
+// the same Go renderers the CLI's coverage command uses. environment is the key of one environment,
+// or empty for all of them together.
+func (s *ScenarioService) ExportCoverageReport(specFile, format, environment string) CoverageReportIO {
 	if s.workspace.workspacePath == "" || specFile == "" {
 		return CoverageReportIO{Error: "open a workspace and choose a spec first"}
 	}
@@ -117,6 +118,9 @@ func (s *ScenarioService) ExportCoverageReport(specFile, format string) Coverage
 		return CoverageReportIO{Error: fmt.Sprintf("parsing spec: %v", err)}
 	}
 	r, q := computeCoverage(stored, spec)
+	if r, err = r.In(environment); err != nil {
+		return CoverageReportIO{Error: err.Error()}
+	}
 	now := time.Now()
 	switch format {
 	case "csv":

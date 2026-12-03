@@ -35,7 +35,7 @@ func contractsFixture() (coverage.Report, *coverage.QualityReport) {
 func TestContractsCSV(t *testing.T) {
 	r, q := contractsFixture()
 	lines := strings.Split(strings.TrimSpace(string(reporting.ContractsCSV(r, q))), "\n")
-	if lines[0] != "Method,Path,Coverage,Last Result,Last Run,Quality,Missing Codes,Status,Last ms,Slowest ms" || len(lines) != 5 {
+	if lines[0] != "Method,Path,Coverage,Last Result,Last Run,Quality,Missing Codes,Status,Last ms,Slowest ms,Environment,Failing In" || len(lines) != 5 {
 		t.Fatalf("header/rows: %q", lines)
 	}
 	want := []string{
@@ -45,7 +45,7 @@ func TestContractsCSV(t *testing.T) {
 		"DELETE,/users/{id},Not Covered,,,Never exercised,,Not covered,,",
 	}
 	for i, w := range want {
-		if lines[i+1] != w {
+		if w += ",All environments,"; lines[i+1] != w {
 			t.Errorf("row %d\n got %s\nwant %s", i+1, lines[i+1], w)
 		}
 	}

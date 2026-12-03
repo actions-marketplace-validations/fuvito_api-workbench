@@ -336,7 +336,11 @@ func (s *ScenarioService) RunScenario(path, envPath string, fromStep int) Scenar
 
 			// Accumulate into the workspace coverage store.
 			if s.workspace.workspacePath != "" && !out.NothingChecked {
-				if acc, ok := accumulateCoverage(s.workspace.workspacePath, sc.SpecFile, loadedSpec, cr, result.Passed, filepath.Dir(path)); ok {
+				envFile := envPath
+				if envFile == "" && envUsed != nil {
+					envFile = s.workspace.activeEnvPath
+				}
+				if acc, ok := accumulateCoverage(s.workspace.workspacePath, sc.SpecFile, envFile, loadedSpec, cr, result.Passed, filepath.Dir(path)); ok {
 					out.AccumulatedCoverage = &acc
 				}
 			}

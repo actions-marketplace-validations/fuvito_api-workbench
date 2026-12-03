@@ -5,6 +5,7 @@ package coverage
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -23,6 +24,9 @@ type OperationResult struct {
 	// before they existed.
 	LastDurationMs    int64 `json:"lastDurationMs,omitempty"`
 	SlowestDurationMs int64 `json:"slowestDurationMs,omitempty"`
+	// FailedIn names the environments the operation is failing in. Worked out when read, for all
+	// environments together; never stored.
+	FailedIn []string `json:"-"`
 }
 
 // MergeStatusCodes merges two sorted, deduplicated status-code slices.
@@ -44,6 +48,8 @@ func MergeStatusCodes(a, b []int) []int {
 
 // StoredCoverage is the on-disk format for a single spec's accumulated data.
 type StoredCoverage struct {
+	// SchemaVersion is "1"; absent in files written before it existed, which read the same.
+	SchemaVersion    string                     `json:"schemaVersion,omitempty"`
 	SpecFile         string                     `json:"specFile"`
 	Exercised        []string                   `json:"exercised"`
 	TotalOps         int                        `json:"totalOps"` // cached so list views don't reload the spec
@@ -52,21 +58,35 @@ type StoredCoverage struct {
 	FailedRuns       int                        `json:"failedRuns"`
 	LastRunAt        time.Time                  `json:"lastRunAt"`
 	OperationResults map[string]OperationResult `json:"operationResults,omitempty"`
+	// Environments holds the latest results per environment. Absent in files written before.
+	Environments map[string]EnvironmentCoverage `json:"environments,omitempty"`
+}
+
+// SchemaVersion is the version of the coverage file this release writes.
+const SchemaVersion = "1"
+
+// readable reports whether this release understands the file's version.
+func (sc StoredCoverage) readable() bool {
+	return sc.SchemaVersion == "" || sc.SchemaVersion == SchemaVersion
 }
 
 // Report is the computed accumulated coverage view for a single spec.
 type Report struct {
-	SpecFile         string
-	Covered          int
-	Total            int
-	Percent          float64
-	TotalRuns        int
-	PassedRuns       int
-	FailedRuns       int
-	LastRunAt        time.Time
-	Exercised        []string
-	Missed           []string // nil when built from Summary(); populated by BuildReport
+	SpecFile   string
+	Covered    int
+	Total      int
+	Percent    float64
+	TotalRuns  int
+	PassedRuns int
+	FailedRuns int
+	LastRunAt  time.Time
+	Exercised  []string
+	Missed     []string // nil when built from Summary(); populated by BuildReport
+	// OperationResults are those of Environment, or of all environments together when it is empty:
+	// then an operation fails if its latest result in any environment failed.
 	OperationResults map[string]OperationResult
+	Environment      string
+	Environments     []EnvironmentView
 }
 
 // DirPath returns the coverage directory for the given workspace.
@@ -94,6 +114,13 @@ func write(workspacePath, dst string, cov StoredCoverage) error {
 	if err := os.MkdirAll(DirPath(workspacePath), 0755); err != nil {
 		return err
 	}
+	if old, err := os.ReadFile(dst); err == nil {
+		var there StoredCoverage
+		if json.Unmarshal(old, &there) == nil && !there.readable() {
+			return fmt.Errorf("%s was written by a newer release (schemaVersion %q) and was not changed", dst, there.SchemaVersion)
+		}
+	}
+	cov.SchemaVersion = SchemaVersion
 	data, err := json.MarshalIndent(cov, "", "  ")
 	if err != nil {
 		return err
@@ -166,7 +193,8 @@ func (sc StoredCoverage) Summary() Report {
 		FailedRuns:       sc.FailedRuns,
 		LastRunAt:        sc.LastRunAt,
 		Exercised:        ex,
-		OperationResults: sc.OperationResults,
+		OperationResults: sc.combined(),
+		Environments:     sc.views(),
 	}
 }
 
@@ -205,7 +233,8 @@ func BuildReport(stored StoredCoverage, allOps []string) Report {
 		LastRunAt:        stored.LastRunAt,
 		Exercised:        ex,
 		Missed:           missed,
-		OperationResults: stored.OperationResults,
+		OperationResults: stored.combined(),
+		Environments:     stored.views(),
 	}
 }
 
@@ -222,12 +251,8 @@ func ListAll(workspacePath string) []Report {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
 			continue
 		}
-		data, err := os.ReadFile(filepath.Join(DirPath(workspacePath), e.Name()))
-		if err != nil {
-			continue
-		}
-		var sc StoredCoverage
-		if err := json.Unmarshal(data, &sc); err != nil {
+		sc, ok := read(filepath.Join(DirPath(workspacePath), e.Name()))
+		if !ok {
 			continue
 		}
 		if sc.TotalRuns == 0 {

@@ -567,7 +567,7 @@ The same scenario often runs against several environments, so the app keeps a cu
 - **Notes after a run.** When a run passes, a note above the scenario can say that its current result in another environment is a failure, that a partial run left a failure standing, or that a changed scenario or spec replaced a failure. The notes state what ran; they do not say whether anything is fixed. **Run All** does not show them: read the Workspace page.
 - **Runs logged by earlier releases** are shown as **Environment not recorded** until the scenario has a run from the first step in any environment. After that they are only in the run log. That run may have used another environment than the old failure.
 - An environment whose file is gone keeps its line, marked **environment file not found**. Scenarios that no longer exist are not counted.
-- **Contracts Passing and Failing combine all environments:** each is an operation's last result, wherever it ran. Runs of `clrsig` are not in the run log.
+- **Contracts keeps results per environment too:** across all environments an operation is Failing if its latest run in any of them failed (see Contracts). Runs of `clrsig` are not in the run log, but their coverage is recorded when they are given `--workspace`.
 - **What the log keeps:** the environment's file and name, `scheme://host:port` of the requests (`[redacted]` if it holds a known secret value), the first step, whether the run was cancelled, the seed of random values, and a keyed mark that says whether the scenario or spec changed. It keeps **no environment or variable values**, and for a run that sent nothing a fixed reason instead of the error text. The mark's key is `~/.clrsig/history.key`; it does not protect against someone who can read that folder.
 
 ### Running all scenarios (Run All)
@@ -628,7 +628,9 @@ At the top, four equal tiles give the totals, each as a count and its share of a
 - **Covered**: operations that at least one scenario calls.
 - **Not covered**: operations no scenario calls (the same list as the *Not covered* section of the table).
 - **Passing**: covered operations whose most recent result passed.
-- **Failing**: covered operations whose most recent result failed.
+- **Failing**: covered operations whose most recent result failed in at least one environment.
+
+**Environments.** Results are kept per environment file. With **All environments** (the default), an operation is Failing if its latest run in **any** environment failed, so a pass with one does not clear a failure with another; point at **✗ Fail** to see where. When more than one environment has results, an **Environment** choice above the totals shows one alone: coverage stays that of all runs, and an operation not run there has no result. Exports follow the choice and name it. Results recorded by earlier releases are listed as *Earlier runs, environment not recorded* and count until the operation is run again. If you rename or delete an environment file, its results stay until **Reset data**. Different server addresses behind one file are one environment.
 
 They come in two pairs that add up: Covered plus Not covered make up the whole spec, and Passing plus Failing make up Covered. Being covered only says an operation was called, so a spec at 100% coverage can still show failures. Below the tiles, the **Scenario runs** line counts whole scenario runs (runs, passed, failed, last run), which is a different thing from operation results.
 
@@ -663,7 +665,7 @@ A compact summary of the same gaps also appears inline in the scenario result vi
 
 - **Reset data** — clears all accumulated coverage for the selected spec.
 - **Export** (dropdown button) — three formats:
-  - **Export CSV** — comma-separated file with one row per operation: method, path, coverage, last result, last run time, quality flags, missing status codes, and a **Status** column (*Passing*, *Failing*, *Covered (no result)* or *Not covered*) so you can count the four totals in a spreadsheet.
+  - **Export CSV** — comma-separated file with one row per operation: method, path, coverage, last result, last run time, quality flags, missing status codes, and a **Status** column (*Passing*, *Failing*, *Covered (no result)*, *Not run in this environment* or *Not covered*) so you can count the four totals in a spreadsheet, and **Environment** and **Failing In** columns.
   - **Export Markdown** — Markdown report suitable for pasting into a wiki, PR description, or README. Starts with the same four totals as the page (Covered, Not covered, Passing, Failing, each with its share of all operations), then the scenario run counts, the operations table, and all quality gap sections.
   - **Export HTML** — full HTML report opened in your default browser, ready for print-to-PDF. Includes the same content as the Markdown report with styling.
 

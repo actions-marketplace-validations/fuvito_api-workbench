@@ -607,7 +607,7 @@ func (s *ConformanceService) recordCoverage(in ConformRunInput, spec *openapi.Sp
 	if cr == nil {
 		return "Not added to coverage: the spec could not be matched."
 	}
-	if _, ok := accumulateCoverage(ws, specName, spec, cr, !out.Failed); !ok {
+	if _, ok := accumulateCoverage(ws, specName, in.EnvPath, spec, cr, !out.Failed); !ok {
 		return "Not added to coverage: the coverage store could not be written."
 	}
 	return "Added to coverage as " + specName + ". Operations that were skipped or got no response were not counted." + webAddressNote(ws, specName)

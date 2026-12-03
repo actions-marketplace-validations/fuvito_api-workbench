@@ -38,8 +38,8 @@ export function DuplicateScenario(arg1) {
   return window['go']['main']['ScenarioService']['DuplicateScenario'](arg1);
 }
 
-export function ExportCoverageReport(arg1, arg2) {
-  return window['go']['main']['ScenarioService']['ExportCoverageReport'](arg1, arg2);
+export function ExportCoverageReport(arg1, arg2, arg3) {
+  return window['go']['main']['ScenarioService']['ExportCoverageReport'](arg1, arg2, arg3);
 }
 
 export function ExportRunReport(arg1, arg2) {

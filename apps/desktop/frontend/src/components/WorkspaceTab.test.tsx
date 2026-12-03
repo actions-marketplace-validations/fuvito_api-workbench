@@ -144,7 +144,7 @@ describe('WorkspaceTab', () => {
     expect(lines[0]).toHaveTextContent('environment file not found')
     expect(lines[1]).toHaveTextContent('before: 6 scenarios, none failed')
     expect(lines[2]).toHaveTextContent('No environment: 2 scenarios, none failed, 1 not fully run, latest attempt of 1 not run')
-    expect(screen.getByText(/Passing and Failing combine all environments/)).toBeInTheDocument()
+    expect(screen.getByText(/Failing if its latest run in any environment failed/)).toBeInTheDocument()
     unmount()
     show({ ...base, lastRun: undefined })
     expect(await screen.findByText('No scenario has run in this workspace yet.')).toBeInTheDocument()

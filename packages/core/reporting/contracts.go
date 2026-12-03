@@ -37,6 +37,9 @@ type contractsOp struct {
 	Result            string // "Pass", "Fail" or ""
 	LastRunAt         time.Time
 	LastMs, SlowestMs int64 // response times in milliseconds; 0 when none was recorded
+	FailedIn          []string
+	// OtherEnvironment marks a covered operation with no result in the one environment shown.
+	OtherEnvironment bool
 }
 
 // contractsOps lists every operation of the spec, covered or not, sorted by path then method.
@@ -57,6 +60,9 @@ func contractsOps(r coverage.Report) []contractsOp {
 			}
 			c.LastRunAt = res.LastRunAt
 			c.LastMs, c.SlowestMs = res.LastDurationMs, res.SlowestDurationMs
+			c.FailedIn = res.FailedIn
+		} else {
+			c.OtherEnvironment = c.Covered && r.Environment != ""
 		}
 		out = append(out, c)
 	}
@@ -92,6 +98,8 @@ func statusLabel(op contractsOp) string {
 		return "Passing"
 	case op.Result == "Fail":
 		return "Failing"
+	case op.OtherEnvironment:
+		return "Not run in this environment"
 	}
 	return "Covered (no result)"
 }
@@ -120,6 +128,25 @@ func outcomeTiles(o coverage.Outcomes) []outcomeTile {
 		tile("Passing", "covered, last result passed", o.Passing, "#059669", "#10b981", false),
 		tile("Failing", "covered, last result failed", o.Failing, "#dc2626", "#ef4444", false),
 	}
+}
+
+// environmentNote says whose results the Passing and Failing of a report are.
+func environmentNote(r coverage.Report) string {
+	if r.Environment != "" {
+		return fmt.Sprintf("Environment: %s. Passing and Failing are the results of runs with it; coverage counts the runs of every environment.", coverage.EnvironmentLabel(r.Environment))
+	}
+	if len(r.Environments) > 1 {
+		return "All environments: an operation is failing if its latest run in any environment failed, so a pass in one does not clear a failure in another."
+	}
+	return ""
+}
+
+// resultText is a result with where it fails, when results of several environments are shown together.
+func resultText(r coverage.Report, op contractsOp) string {
+	if len(op.FailedIn) > 0 && len(r.Environments) > 1 {
+		return op.Result + " in " + strings.Join(op.FailedIn, ", ")
+	}
+	return op.Result
 }
 
 func csvCell(v string) string {
@@ -170,7 +197,11 @@ func isoOrEmpty(t time.Time) string {
 // ContractsCSV renders one spec's operations and quality flags as CSV.
 func ContractsCSV(r coverage.Report, q *coverage.QualityReport) []byte {
 	var b strings.Builder
-	b.WriteString("Method,Path,Coverage,Last Result,Last Run,Quality,Missing Codes,Status,Last ms,Slowest ms\n")
+	b.WriteString("Method,Path,Coverage,Last Result,Last Run,Quality,Missing Codes,Status,Last ms,Slowest ms,Environment,Failing In\n")
+	environment := "All environments"
+	if r.Environment != "" {
+		environment = coverage.EnvironmentLabel(r.Environment)
+	}
 	for _, op := range contractsOps(r) {
 		covered := "Not Covered"
 		result := ""
@@ -179,7 +210,7 @@ func ContractsCSV(r coverage.Report, q *coverage.QualityReport) []byte {
 			result = op.Result
 		}
 		flags, missing := qualityColumns(op, q)
-		cells := []string{op.Method, op.Path, covered, result, isoOrEmpty(op.LastRunAt), flags, missing, statusLabel(op), msOrEmpty(op.LastMs), msOrEmpty(op.SlowestMs)}
+		cells := []string{op.Method, op.Path, covered, result, isoOrEmpty(op.LastRunAt), flags, missing, statusLabel(op), msOrEmpty(op.LastMs), msOrEmpty(op.SlowestMs), environment, strings.Join(op.FailedIn, "; ")}
 		for i, c := range cells {
 			cells[i] = csvCell(c)
 		}
@@ -244,6 +275,9 @@ func ContractsMarkdown(spec string, r coverage.Report, q *coverage.QualityReport
 		"| Covered | Not covered | Passing | Failing |", "|--------:|------------:|--------:|--------:|",
 		fmt.Sprintf("| %s | %s | %s | %s |", cell(o.Covered), cell(o.NotCovered), cell(o.Passing), cell(o.Failing)), "",
 		fmt.Sprintf("Covered + Not covered = %d operations; Passing + Failing = Covered. Passing and failing are each operation's most recent result.", o.Total))
+	if note := environmentNote(r); note != "" {
+		add("", mdEscape(note))
+	}
 	if o.NoResult > 0 {
 		add("", fmt.Sprintf("_%d covered operation(s) have no recorded result yet._", o.NoResult))
 	}
@@ -263,7 +297,7 @@ func ContractsMarkdown(spec string, r coverage.Report, q *coverage.QualityReport
 			cov = "✅ Covered"
 		}
 		if op.Result != "" {
-			result = op.Result
+			result = mdEscape(resultText(r, op))
 		}
 		add(fmt.Sprintf("| `%s` | `%s` | %s | %s | %s | %s | %s |", op.Method, op.Path, cov, result, relTime(op.LastRunAt, now), msOrDash(op.LastMs), msOrDash(op.SlowestMs)))
 	}
@@ -301,6 +335,7 @@ type contractsHTMLOp struct {
 	Color, Bg    template.CSS
 	Covered      bool
 	Result       string
+	FailedIn     string
 	When         string
 	LastMs       string
 	SlowestMs    string
@@ -311,6 +346,7 @@ type contractsHTMLView struct {
 	Generated, LastRun   string
 	Tiles                []outcomeTile
 	NoResult             int
+	EnvironmentNote      string
 	Runs, Passed, Failed int
 	Ops                  []contractsHTMLOp
 	HasQuality           bool
@@ -363,6 +399,7 @@ ul{margin:0;padding-left:1.5rem}li{font-family:monospace;font-size:12px;padding:
 {{range $i, $t := .Tiles}}{{if eq $i 0}}<div class="pair">{{else if eq $i 2}}</div><div class="pair">{{end}}<div class="tile" style="border-left-color:{{$t.Edge}}"><div class="l">{{$t.Label}}</div><div class="n" style="color:{{$t.Value}}">{{$t.Count}}<small>{{$t.Pct}}%</small></div><div class="h">{{$t.Hint}} · of {{$t.Total}}</div></div>{{end}}</div>
 </div>
 <p style="margin:.5rem 0 0;font-size:.75rem;color:#6b7280">Covered + Not covered = all operations; Passing + Failing = Covered (each operation's most recent result).{{if .NoResult}} {{.NoResult}} covered operation(s) have no recorded result yet.{{end}}</p>
+{{if .EnvironmentNote}}<p style="margin:.35rem 0 0;font-size:.8rem;color:#111">{{.EnvironmentNote}}</p>{{end}}
 <div style="margin-top:.75rem">
   <span class="stat" style="text-transform:uppercase;letter-spacing:.08em;font-size:10px;font-weight:600">Scenario runs</span>
   <span class="stat"><strong>{{.Runs}}</strong> run{{if ne .Runs 1}}s{{end}}</span>
@@ -378,7 +415,7 @@ ul{margin:0;padding-left:1.5rem}li{font-family:monospace;font-size:12px;padding:
 <td><span class="badge" style="color:{{.Color}};background:{{.Bg}}">{{.Method}}</span></td>
 <td class="mono">{{.Path}}</td>
 <td>{{if .Covered}}<span class="pass">✓ Covered</span>{{else}}<span class="none">—</span>{{end}}</td>
-<td>{{if eq .Result "Pass"}}<span class="pass">✓ Pass</span>{{else if eq .Result "Fail"}}<span class="fail">✗ Fail</span>{{else}}<span class="none">—</span>{{end}}</td>
+<td>{{if eq .Result "Pass"}}<span class="pass">✓ Pass</span>{{else if eq .Result "Fail"}}<span class="fail">✗ Fail</span>{{if .FailedIn}} <small>in {{.FailedIn}}</small>{{end}}{{else}}<span class="none">—</span>{{end}}</td>
 <td style="color:#6b7280;font-size:12px">{{.When}}</td>
 <td class="mono">{{.LastMs}}</td>
 <td class="mono">{{.SlowestMs}}</td>
@@ -408,7 +445,7 @@ func ContractsHTML(spec string, r coverage.Report, q *coverage.QualityReport, no
 	o := r.Outcomes()
 	v := contractsHTMLView{
 		Label: specLabel(spec), Generated: now.Format("2006-01-02 15:04"),
-		Tiles: outcomeTiles(o), NoResult: o.NoResult,
+		Tiles: outcomeTiles(o), NoResult: o.NoResult, EnvironmentNote: environmentNote(r),
 		Runs: r.TotalRuns, Passed: r.PassedRuns, Failed: r.FailedRuns,
 	}
 	if !r.LastRunAt.IsZero() {
@@ -417,8 +454,13 @@ func ContractsHTML(spec string, r coverage.Report, q *coverage.QualityReport, no
 	for _, op := range contractsOps(r) {
 		// the report is a light page
 		color := httpmethod.ColorOf(op.Method).Light
+		failedIn := ""
+		if len(r.Environments) > 1 {
+			failedIn = strings.Join(op.FailedIn, ", ")
+		}
 		v.Ops = append(v.Ops, contractsHTMLOp{
-			Method: op.Method, Path: op.Path, Covered: op.Covered, Result: op.Result,
+			FailedIn: failedIn,
+			Method:   op.Method, Path: op.Path, Covered: op.Covered, Result: op.Result,
 			Color: template.CSS(color), Bg: template.CSS(color + "18"), When: relTime(op.LastRunAt, now),
 			LastMs: msOrDash(op.LastMs), SlowestMs: msOrDash(op.SlowestMs),
 		})
@@ -475,7 +517,7 @@ func ContractsListMarkdown(reports []coverage.Report, now time.Time) []byte {
 			r.SpecFile, cell(o.Covered), cell(o.NotCovered), cell(o.Passing), cell(o.Failing),
 			r.TotalRuns, r.PassedRuns, r.FailedRuns, relTime(r.LastRunAt, now))
 	}
-	b.WriteString("\nCovered + Not covered = all operations in the spec; Passing + Failing = Covered. Percentages are shares of all operations.\n")
+	b.WriteString("\nCovered + Not covered = all operations in the spec; Passing + Failing = Covered. Percentages are shares of all operations. An operation is failing if its latest run in any environment failed.\n")
 	return []byte(b.String())
 }
 
@@ -488,7 +530,7 @@ td{padding:5px 8px;border-bottom:1px solid #f3f4f6}small{color:#6b7280}.mono{fon
 {{if .Rows}}<table><thead><tr><th>Spec</th><th>Covered</th><th>Not covered</th><th>Passing</th><th>Failing</th><th>Scenario runs</th><th>Last run</th></tr></thead><tbody>
 {{range .Rows}}<tr><td class="mono">{{.Spec}}</td><td>{{.Covered}} <small>{{.CoveredPct}}%</small></td><td>{{.NotCovered}} <small>{{.NotCoveredPct}}%</small></td><td{{if .Passing}} style="color:#059669;font-weight:600"{{end}}>{{.Passing}} <small>{{.PassingPct}}%</small></td><td{{if .Failing}} style="color:#dc2626;font-weight:600"{{end}}>{{.Failing}} <small>{{.FailingPct}}%</small></td><td>{{.Runs}} · {{.Passed}} passed · {{.Failed}} failed</td><td>{{.When}}</td></tr>
 {{end}}</tbody></table>
-<p style="color:#6b7280;font-size:.8rem">Covered + Not covered = all operations in the spec; Passing + Failing = Covered. Percentages are shares of all operations.</p>{{else}}<p>No coverage has been recorded yet.</p>{{end}}
+<p style="color:#6b7280;font-size:.8rem">Covered + Not covered = all operations in the spec; Passing + Failing = Covered. Percentages are shares of all operations. An operation is failing if its latest run in any environment failed.</p>{{else}}<p>No coverage has been recorded yet.</p>{{end}}
 </body></html>
 `))
 

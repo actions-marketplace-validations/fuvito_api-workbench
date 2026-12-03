@@ -301,7 +301,7 @@ func executeScenario(cmd *cobra.Command, scenarioPath, seedKey string, s *domain
 
 	// a run that sent nothing says nothing about the spec, so it is not counted in its coverage
 	if o.workspacePath != "" && loadedSpec != nil && cov != nil && !result.NothingChecked() {
-		accumulateCoverage(cmd, o.workspacePath, specRef, specBase, result, cov)
+		accumulateCoverage(cmd, o.workspacePath, specRef, specBase, coverage.EnvironmentKey(o.workspacePath, o.envFile), result, cov)
 	}
 	return &scenarioRun{path: scenarioPath, result: result, cov: cov, specRef: specRef}
 }
@@ -324,37 +324,9 @@ func executedRequests(result *scenario.Result) []openapi.ExecutedRequest {
 	return executed
 }
 
-func accumulateCoverage(cmd *cobra.Command, workspacePath, specRef, specBase string, result *scenario.Result, cov *openapi.ScenarioCoverageResult) {
+func accumulateCoverage(cmd *cobra.Command, workspacePath, specRef, specBase, envKey string, result *scenario.Result, cov *openapi.ScenarioCoverageResult) {
 	stored := coverage.Load(workspacePath, specRef, specBase)
-	stored.TotalRuns++
-	stored.LastRunAt = time.Now()
-	if result.Passed {
-		stored.PassedRuns++
-	} else {
-		stored.FailedRuns++
-	}
-	var exercised []string
-	for _, op := range cov.Exercised {
-		exercised = append(exercised, op.String())
-	}
-	stored.Exercised = coverage.MergeExercised(stored.Exercised, exercised)
-	stored.TotalOps = cov.Total
-	// Merge per-operation quality signals (status codes seen, auth presence).
-	now := time.Now()
-	if stored.OperationResults == nil {
-		stored.OperationResults = make(map[string]coverage.OperationResult)
-	}
-	for _, er := range cov.ExercisedResults {
-		prev := stored.OperationResults[er.String()]
-		stored.OperationResults[er.String()] = coverage.OperationResult{
-			LastPassed:        er.Passed,
-			LastRunAt:         now,
-			StatusCodes:       coverage.MergeStatusCodes(prev.StatusCodes, er.StatusCodes),
-			HadAuth:           prev.HadAuth || er.HadAuth,
-			LastDurationMs:    coverage.MergeDuration(prev, er.LastDurationMs, er.SlowestDurationMs),
-			SlowestDurationMs: max(prev.SlowestDurationMs, er.SlowestDurationMs),
-		}
-	}
+	stored.Record(coverage.Run{Environment: envKey, Passed: result.Passed, Coverage: cov, At: time.Now()})
 	if err := coverage.Save(workspacePath, stored); err != nil {
 		fmt.Fprintf(cmd.ErrOrStderr(), "warning: could not save coverage: %v\n", err)
 	}

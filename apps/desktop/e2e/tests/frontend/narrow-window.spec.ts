@@ -60,6 +60,28 @@ test.describe('main pages at 900 px with long names', () => {
     await noSidewaysPageScroll(page)
   })
 
+  test('Contracts: one environment can be shown alone, and the rule for all of them is said', async ({ page }) => {
+    await page.evaluate(([spec, op]) => {
+      const b = (window as unknown as { __bridge: { coverage: Array<Record<string, unknown>> } }).__bridge
+      const at = '2026-11-21T10:00:00Z'
+      const long = 'environments/' + spec + '-after-the-change.yaml'
+      b.coverage[0].operationResults = { [op]: { lastPassed: false, lastRunAt: at, failedIn: [long] } }
+      b.coverage[0].environments = [
+        { key: long, label: long, operationResults: { [op]: { lastPassed: false, lastRunAt: at } } },
+        { key: 'environments/before.yaml', label: 'environments/before.yaml', operationResults: { [op]: { lastPassed: true, lastRunAt: at } } },
+      ]
+    }, [LONG, OP])
+    await page.getByRole('button', { name: 'Contracts', exact: true }).first().click()
+    await page.getByRole('button', { name: new RegExp(LONG) }).first().click()
+    await expect(page.getByText('✗ Fail')).toBeVisible()
+    await expect(page.getByText(/a pass in one does not clear a failure in another/)).toBeVisible()
+    const choice = page.getByRole('combobox', { name: 'Environment', exact: true })
+    await expect(choice).toBeInViewport()
+    await choice.selectOption('environments/before.yaml')
+    await expect(page.getByText('✓ Pass')).toBeVisible()
+    await noSidewaysPageScroll(page)
+  })
+
   test('CLI Command Builder: the command is not squeezed to a letter per line', async ({ page }) => {
     await page.getByRole('button', { name: 'CLI Command Builder', exact: true }).first().click()
     const command = await page.getByTestId('cli-command').boundingBox()

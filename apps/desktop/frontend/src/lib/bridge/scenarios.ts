@@ -166,6 +166,14 @@ export interface QualityReport {
   errorsNeverTriggered: QualityGap[]
 }
 
+/** One environment's own results of a spec. */
+export interface CoverageEnvironment {
+  key: string
+  label: string
+  lastRunAt?: string
+  operationResults: Record<string, OperationResult>
+}
+
 export interface AccumulatedCoverage {
   specFile: string
   covered: number
@@ -177,8 +185,10 @@ export interface AccumulatedCoverage {
   lastRunAt?: string
   exercised: string[]
   missed: string[]
+  /** Of all environments together: failing when the latest run in any environment failed. */
   operationResults?: Record<string, OperationResult>
   quality?: QualityReport
+  environments?: CoverageEnvironment[]
 }
 
 export interface ScenarioResult {
@@ -330,8 +340,9 @@ export interface CoverageReport {
 }
 
 // The report is rendered by the Go core, with the same code the CLI's coverage command uses.
-export async function exportCoverageReport(specFile: string, format: CoverageReportFormat): Promise<CoverageReport> {
-  return (await WailsExportCoverageReport(specFile, format)) as unknown as CoverageReport
+/** environment is the key of one environment, or empty for all of them together. */
+export async function exportCoverageReport(specFile: string, format: CoverageReportFormat, environment: string): Promise<CoverageReport> {
+  return (await WailsExportCoverageReport(specFile, format, environment)) as unknown as CoverageReport
 }
 
 export async function getAccumulatedCoverage(specFile: string): Promise<AccumulatedCoverage | null> {

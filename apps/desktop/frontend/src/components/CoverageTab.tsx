@@ -6,6 +6,7 @@ import { cn } from '@/lib/utils'
 import type { AccumulatedCoverage } from '@/lib/bridge'
 import { getAccumulatedCoverage, resetAccumulatedCoverage, saveContentToFile, openInSystemViewer, exportCoverageReport } from '@/lib/bridge'
 import { QualityPanel } from './QualityPanel'
+import { inputCls } from '@/lib/styles'
 import { parseOp, specLabel, operationOutcomes, share } from '@/lib/coverage-report'
 
 type Props = {
@@ -63,7 +64,7 @@ function relTime(iso: string): string {
 function OpRow({ op, covered, lastResult }: {
   op: string
   covered: boolean
-  lastResult?: { lastPassed: boolean; lastRunAt: string; lastDurationMs?: number; slowestDurationMs?: number }
+  lastResult?: { lastPassed: boolean; lastRunAt: string; lastDurationMs?: number; slowestDurationMs?: number; failedIn?: string[] }
 }) {
   const { method, path } = parseOp(op)
   return (
@@ -87,7 +88,7 @@ function OpRow({ op, covered, lastResult }: {
         {lastResult
           ? lastResult.lastPassed
             ? <span className="text-emerald-400 font-semibold">✓ Pass</span>
-            : <span className="text-red-400 font-semibold">✗ Fail</span>
+            : <span className="text-red-400 font-semibold" title={lastResult.failedIn?.length ? `Failing in: ${lastResult.failedIn.join(', ')}` : undefined}>✗ Fail</span>
           : <span className="text-[var(--color-muted-foreground)]">—</span>}
       </span>
       <span className="w-24 shrink-0 text-right text-[var(--color-muted-foreground)] tabular-nums">
@@ -120,12 +121,21 @@ function TableHeader() {
 // ── Per-spec detail ───────────────────────────────────────────────────────────
 
 function SpecDetailPanel({
-  entry,
+  entry: all,
+  environment,
+  onEnvironment,
   onReset,
 }: {
   entry: AccumulatedCoverage
+  /** The key of the environment shown, or empty for all of them. */
+  environment: string
+  onEnvironment: (key: string) => void
   onReset: () => void
 }) {
+  const environments = all.environments ?? []
+  const view = environments.find(e => e.key === environment)
+  // coverage is that of every run; the results are those of the environment shown
+  const entry = view ? { ...all, operationResults: view.operationResults, lastRunAt: view.lastRunAt } : all
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [coveredOpen, setCoveredOpen] = useState(true)
   const [missedOpen, setMissedOpen] = useState(true)
@@ -145,6 +155,15 @@ function SpecDetailPanel({
       {/* Totals: four equal tiles. Covered only says an operation was called; passing and failing say
           what happened, so a fully covered spec can still show failures. */}
       <div className="px-6 py-5 border-b border-[var(--color-border)]">
+        {environments.length > 1 && (
+          <label className="flex flex-wrap items-center gap-2 mb-3 text-xs">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)]">Environment</span>
+            <select value={view?.key ?? ''} onChange={e => onEnvironment(e.target.value)} className={cn(inputCls, 'text-xs max-w-full')}>
+              <option value="">All environments</option>
+              {environments.map(e => <option key={e.key} value={e.key}>{e.label}</option>)}
+            </select>
+          </label>
+        )}
         {/* Two pairs that each add up: Covered + Not covered = all operations; Passing + Failing = Covered. */}
         <div className="grid grid-cols-2 gap-8">
           <div className="grid grid-cols-2 gap-3">
@@ -156,8 +175,17 @@ function SpecDetailPanel({
             <StatTile label="Failing" count={out.failing} total={out.total} hint="covered, last result failed" tone="fail" />
           </div>
         </div>
-        <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">{COMBINED_ENVIRONMENTS_NOTE}</p>
-        {out.noResult > 0 && (
+        {environments.length > 1 && (
+          <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+            {view ? 'Passing and Failing are the results of this environment. Coverage and run counts are those of every environment.' : COMBINED_ENVIRONMENTS_NOTE}
+          </p>
+        )}
+        {view && out.noResult > 0 && (
+          <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+            {out.noResult} covered operation{out.noResult === 1 ? ' was' : 's were'} not run in this environment.
+          </p>
+        )}
+        {!view && out.noResult > 0 && (
           <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
             {out.noResult} covered operation{out.noResult === 1 ? ' has' : 's have'} no recorded result yet; run the scenarios again.
           </p>
@@ -267,7 +295,7 @@ function SpecDetailPanel({
 
 // The reports are built by the Go core (the same renderers the CLI uses); this menu only saves or
 // opens what comes back.
-function ExportMenu({ specFile }: { specFile: string }) {
+function ExportMenu({ specFile, environment }: { specFile: string; environment: string }) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -275,7 +303,7 @@ function ExportMenu({ specFile }: { specFile: string }) {
   async function fetchReport(format: 'csv' | 'markdown' | 'html'): Promise<string | null> {
     setError(null)
     try {
-      const res = await exportCoverageReport(specFile, format)
+      const res = await exportCoverageReport(specFile, format, environment)
       if (res.error) {
         setError(res.error)
         return null
@@ -368,6 +396,9 @@ function downloadText(text: string, filename: string, type: string) {
 
 export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) {
   const [specEntry, setSpecEntry] = useState<AccumulatedCoverage | null>(null)
+  // the choice belongs to a spec: another spec starts with all environments
+  const [choice, setChoice] = useState({ spec: '', key: '' })
+  const environment = choice.spec === specFile && specEntry?.environments?.some(e => e.key === choice.key) ? choice.key : '' 
   const [loading, setLoading] = useState(false)
 
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -422,7 +453,7 @@ export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) 
               )}
             </div>
             <div className="shrink-0 flex items-center gap-2">
-              {specEntry && <ExportMenu specFile={specFile} />}
+              {specEntry && <ExportMenu specFile={specFile} environment={environment} />}
               <button
                 type="button"
                 onClick={refresh}
@@ -449,7 +480,7 @@ export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) 
           </p>
         </div>
       ) : specEntry ? (
-        <SpecDetailPanel entry={specEntry} onReset={handleReset} />
+        <SpecDetailPanel entry={specEntry} environment={environment} onEnvironment={key => setChoice({ spec: specFile ?? '', key })} onReset={handleReset} />
       ) : loading ? (
         <div className="flex flex-col items-center justify-center flex-1 gap-3">
           <RefreshCw size={20} className="animate-spin text-[var(--color-muted-foreground)]" />

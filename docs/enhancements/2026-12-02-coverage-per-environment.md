@@ -1,6 +1,6 @@
 # Coverage per environment (B-188 phase 3)
 
-**Status:** Proposed. Not agreed; nothing is built. Written 2026-12-02 at the owner's request, with a recommendation to **wait** (see Open decisions, 1).
+**Status:** Built 2026-12-02 (not released), all three phases, with the recommended answers to decisions 2 to 6; the owner chose to build instead of waiting.
 
 ## Summary
 
@@ -106,3 +106,5 @@ Go tests with real files (no mocks): the two-environment scenario above; old fil
 | Date | Decision | Who |
 |---|---|---|
 | 2026-12-02 | Proposal written, with a recommendation to wait | Claude, at the owner's request |
+| 2026-12-02 | "B-205 and then the rest": build it | Owner |
+| 2026-12-02 | Built. As built: the key is the environment file's path from the workspace root (two files of one name stay apart), `none`, or `bundle environment <name>`; a file with an unknown `schemaVersion` is neither read nor replaced; no per-environment option was added to `clrsig coverage` (its numbers follow the All rule); an earlier release recording into a new file drops `environments` (said in the Format Spec) | Claude |

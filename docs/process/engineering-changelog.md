@@ -1853,3 +1853,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Guarded by** `startspec/smoke_test.go` (real local servers; only reads are sent; every step is matched against the spec; a broken response fails), `TestSmokeScenariosAgainstTheShippedServers` (demo: 11 steps pass; conformance server: the five faults on reads fail), `TestStartFromASpecAndInitSmokeMakeTheSameFiles`, `init_smoke_test.go`, dialog and hook tests, the 900 x 600 browser test.
 - **Behaviour change / risk:** the dialog now makes scenarios unless unticked. `init --smoke` with a URL fetches it; `init` without the flag is unchanged. A `GET` that changes data cannot be told apart; the guide says so.
 - **Not done:** not tried in a desktop build; tips, screenshots, website and course do not mention it. Not released.
+
+### 2026-12-02 — Coverage results per environment (B-188 phase 3, CS-RUN-044)
+
+- **Why:** an operation that failed against one environment read as Passing after a run against another.
+- **Changed:** the coverage file gained `schemaVersion` and `environments` (described in the Format Spec, new section). Across all environments an operation fails if its latest result anywhere failed; worked out in `packages/core/coverage` when the file is read, so the app, `clrsig`, MCP and every report agree. One `Record` method replaces the two copies of the merge in the app and the CLI. Contracts has an Environment choice (shown when more than one has results); exports follow it; the contracts CSV gained `Environment` and `Failing In` columns at the end.
+- **Guarded by** `coverage/environments_test.go` and `TestCoveragePerEnvironmentFromTheAppAndTheCLI` (a real `clrsig` run and an app run), Contracts tab tests.
+- **Behaviour change:** numbers can show more Failing than before. A failure under a renamed or deleted environment stays until Reset data. **Risk:** an earlier release recording into a new file drops the per-environment results.
+- **Not done:** no `--env` choice on `clrsig coverage`; screenshots not remade. Not released.

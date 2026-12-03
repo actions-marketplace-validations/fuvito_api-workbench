@@ -93,6 +93,8 @@ export interface DashLastRun {
 }
 
 export interface OperationResult {
+  /** The environments the operation is failing in, in the view of all of them. */
+  failedIn?: string[]
   lastPassed: boolean
   lastRunAt: string
   lastDurationMs?: number

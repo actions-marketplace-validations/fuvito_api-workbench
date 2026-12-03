@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/fuvito/api-workbench/packages/core/bundle"
+	"github.com/fuvito/api-workbench/packages/core/coverage"
 	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/fuvito/api-workbench/packages/core/executor"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
@@ -223,6 +224,11 @@ Exit codes:
 				return err
 			}
 
+			bundleEnvKey := coverage.EnvironmentKey(workspacePath, envFile)
+			if envFile == "" && env != nil {
+				bundleEnvKey = coverage.BundleEnvironmentKey(env.Name)
+			}
+
 			if env, err = finishEnvironment(cmd, env, vars); err != nil {
 				return err
 			}
@@ -266,7 +272,7 @@ Exit codes:
 				res.RevealExtracted = showExtracted
 				res.ToolVersion = version
 				if workspacePath != "" && !res.NothingChecked() {
-					recordBundleCoverage(cmd, workspacePath, specFile, baseDir, r.Scenario, spec, res)
+					recordBundleCoverage(cmd, workspacePath, specFile, baseDir, bundleEnvKey, r.Scenario, spec, res)
 				}
 				results = append(results, res)
 			}
@@ -321,7 +327,7 @@ Exit codes:
 
 // recordBundleCoverage adds one scenario of a bundle to the workspace's coverage, as clrsig run
 // --workspace does. specFlag is --spec as typed.
-func recordBundleCoverage(cmd *cobra.Command, workspacePath, specFlag, baseDir string, sc *domain.Scenario, spec *openapi.Spec, result *scenario.Result) {
+func recordBundleCoverage(cmd *cobra.Command, workspacePath, specFlag, baseDir, envKey string, sc *domain.Scenario, spec *openapi.Spec, result *scenario.Result) {
 	if spec == nil {
 		fmt.Fprintf(cmd.ErrOrStderr(), "warning: scenario %q was not added to coverage: it has no spec that could be read (use --spec, or give the bundle a specFile)\n", sc.Title)
 		return
@@ -332,7 +338,7 @@ func recordBundleCoverage(cmd *cobra.Command, workspacePath, specFlag, baseDir s
 		ref, base = specFlag, "."
 	}
 	if cov := spec.ScenarioCoverage(executedRequests(result)); cov != nil {
-		accumulateCoverage(cmd, workspacePath, ref, base, result, cov)
+		accumulateCoverage(cmd, workspacePath, ref, base, envKey, result, cov)
 	}
 }
 

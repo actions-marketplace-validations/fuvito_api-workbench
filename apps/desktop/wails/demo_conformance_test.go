@@ -94,7 +94,7 @@ func TestDemoWorkspace_ScenarioAndConformanceRunsShareOneContractsCard(t *testin
 		t.Fatalf("opening the Contracts card for %q: %+v, %v", cards[0].SpecFile, detail, err)
 	}
 	for _, format := range []string{"markdown", "html", "csv"} {
-		if rep := scenarios.ExportCoverageReport(cards[0].SpecFile, format); rep.Error != "" || rep.Content == "" {
+		if rep := scenarios.ExportCoverageReport(cards[0].SpecFile, format, ""); rep.Error != "" || rep.Content == "" {
 			t.Fatalf("export %s: %q", format, rep.Error)
 		}
 	}

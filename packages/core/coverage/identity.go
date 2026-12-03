@@ -198,7 +198,7 @@ func legacyKey(specFile string) string {
 func read(path string) (StoredCoverage, bool) {
 	var cov StoredCoverage
 	data, err := os.ReadFile(path)
-	if err != nil || json.Unmarshal(data, &cov) != nil {
+	if err != nil || json.Unmarshal(data, &cov) != nil || !cov.readable() {
 		return StoredCoverage{}, false
 	}
 	return cov, true
