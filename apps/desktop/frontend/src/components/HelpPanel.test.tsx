@@ -117,7 +117,7 @@ describe('copy buttons', () => {
     expect(b.getAIPrompt).not.toHaveBeenCalled()
   })
 
-  it('copies the complete AI prompt (not just the instructions) from the AI Prompt tab', async () => {
+  it('copies the prompt (not just the page) from the AI Prompt tab', async () => {
     b.getAIPrompt.mockResolvedValue('FULL PROMPT: instructions + spec + example')
     render(<HelpPanel onClose={vi.fn()} initialTab="prompt" />)
     await screen.findByText('Prompt instructions')

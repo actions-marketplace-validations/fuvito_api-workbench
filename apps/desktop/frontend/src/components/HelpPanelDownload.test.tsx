@@ -3,6 +3,7 @@ import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 
 vi.mock('@/lib/bridge', () => ({
   getUserGuide: vi.fn(), getFormatSpec: vi.fn(), getExampleScenario: vi.fn(), getAIPrompt: vi.fn(),
+  getAIPromptComplete: vi.fn(),
   getAIPromptInstructions: vi.fn(), saveContentToFile: vi.fn(),
 }))
 
@@ -50,8 +51,8 @@ describe('download buttons', () => {
     expect(navigator.clipboard.writeText).not.toHaveBeenCalled()
   })
 
-  it('downloads the complete AI prompt, not just the instructions', async () => {
-    b.getAIPrompt.mockResolvedValue('FULL PROMPT')
+  it('downloads the AI prompt with the documents included', async () => {
+    b.getAIPromptComplete.mockResolvedValue('FULL PROMPT')
     render(<HelpPanel onClose={vi.fn()} initialTab="prompt" />)
     await screen.findByText('Prompt instructions')
     fireEvent.click(screen.getByRole('button', { name: /Download/ }))

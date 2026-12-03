@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { X, Copy, Download, CheckCircle2 } from 'lucide-react'
-import { getUserGuide, getFormatSpec, getWhatWeCheck, getExampleScenario, getAIPromptInstructions, getAIPrompt, saveContentToFile } from '@/lib/bridge'
+import { getUserGuide, getFormatSpec, getWhatWeCheck, getExampleScenario, getAIPromptInstructions, getAIPrompt, getAIPromptComplete, saveContentToFile } from '@/lib/bridge'
 import { cn } from '@/lib/utils'
 import { extractScenarioYaml, extractScenarioFileName } from '@/lib/helpDocs'
 import { CheckTable } from '@/components/CheckTable'
@@ -328,12 +328,12 @@ export function HelpPanel({ onClose, initialTab = 'guide' }: Props) {
               <>
                 <HeaderAction
                   id="download-prompt" done={doneAction} label="Download" doneLabel="Saved!" icon={<Download size={12} />}
-                  title="Save the complete prompt (instructions + format spec + example scenario) as a Markdown file — attach it to a chat"
-                  onClick={() => runAction('download-prompt', downloadAction(getAIPrompt, 'clear-signal-ai-prompt.md'))}
+                  title="Save one file with the instructions and both documents — attach it when the assistant cannot open the links"
+                  onClick={() => runAction('download-prompt', downloadAction(getAIPromptComplete, 'clear-signal-ai-prompt.md'))}
                 />
                 <HeaderAction
                   id="copy-prompt" done={doneAction} label="Copy AI Prompt" doneLabel="Copied!" icon={<Copy size={12} />}
-                  title="Copy the complete prompt (instructions + format spec + example scenario) to your clipboard"
+                  title="Copy the instructions, starting with links to the two documents they need"
                   onClick={() => runAction('copy-prompt', copyAction(getAIPrompt))}
                 />
               </>

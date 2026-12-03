@@ -7,6 +7,7 @@ import {
   GetCheckTable as WailsGetCheckTable,
   GetExampleScenario as WailsGetExampleScenario,
   GetAIPrompt as WailsGetAIPrompt,
+  GetAIPromptComplete as WailsGetAIPromptComplete,
   GetAIPromptInstructions as WailsGetAIPromptInstructions,
 } from '@wailsjs/go/main/HelpService'
 
@@ -51,7 +52,12 @@ export async function getAIPromptInstructions(): Promise<string> {
   return (await WailsGetAIPromptInstructions()) as unknown as string
 }
 
-// The complete prompt to paste into an AI assistant: instructions + format spec + example.
+/** The prompt to paste: links to the two documents, then the instructions. */
 export async function getAIPrompt(): Promise<string> {
   return (await WailsGetAIPrompt()) as unknown as string
+}
+
+/** The same with both documents included, for an assistant that cannot open the links. */
+export async function getAIPromptComplete(): Promise<string> {
+  return (await WailsGetAIPromptComplete()) as unknown as string
 }

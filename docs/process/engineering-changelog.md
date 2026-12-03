@@ -1892,3 +1892,18 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Guarded by** `TestSmokeStepsWritePathParametersInTheirStyle` (a real local server compares what arrives). Tried on the sandbox with a locally built `clrsig`: the `label` and `matrix` steps pass.
 - **Found and not fixed:** a whole number of a million or more from a spec is sent as `1e+06` (CS-RUN-050, B-212).
 - **Not done:** scenarios made by 0.28.0 are not corrected.
+
+### 2026-12-03 — Large numbers are written in full (B-212, CS-RUN-050)
+
+- **Why:** a number read as floating point was written with Go's default, `1e+06`. Found in smoke addresses; measured also in `conform` queries, generated form bodies, and assertions of JSON scenario files, where a correct response failed `eq` and passed `ne`.
+- **Changed:** one rule, `domain.ScalarText`, used for spec values (path, query, header, cookie, form), assertion expected values, found JSON values and assertion labels in reports.
+- **Guarded by** `scenario/large_numbers_test.go` (real local server) and two cases in the smoke style test.
+- **Behaviour change:** assertions with such numbers can now give the opposite result, which is the correct one. Request and scenario files already written with `1e+06` in an address are not rewritten.
+- **Not fixed:** above 2^53 digits are still lost reading a spec or a JSON scenario (CS-RUN-051, B-213). Format Spec unchanged. Not released.
+
+### 2026-12-03 — The AI prompt starts with links to its documents
+
+- **Why:** the owner asked for links first, and downloading as the fallback; the copied prompt carried the whole Format Specification and Example Scenario.
+- **Changed:** **Copy AI Prompt** gives links to the two documents at this build's release tag (from the first entry of `help/changelog.md`), what to do when they cannot be opened (stop, do not guess, ask for the file), then the instructions. **Download** gives one file with both included, as the copy did before. The tab's page shows the addresses first (as text: a link would navigate the app's window).
+- **Guarded by** `ai_prompt_test.go` (both texts, the tag, the linked files exist).
+- **Risk:** an assistant may claim to have read a page it did not; it is told to stop, which cannot be enforced. A build between releases links to the last release's documents. **Not tried** with any AI assistant. Not released.

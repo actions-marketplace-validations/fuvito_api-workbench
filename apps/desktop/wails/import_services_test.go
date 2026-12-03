@@ -270,7 +270,7 @@ func TestHelpService(t *testing.T) {
 	if guide, spec := h.GetUserGuide(), h.GetFormatSpec(); len(guide) < 100 || len(spec) < 100 {
 		t.Fatalf("embedded docs look empty: guide=%d spec=%d", len(guide), len(spec))
 	}
-	if h.GetAIPromptInstructions() != aiPromptMarkdown || len(aiPromptMarkdown) < 1000 {
+	if h.GetAIPromptInstructions() != withDocumentsRef(aiPromptMarkdown) || len(aiPromptMarkdown) < 1000 {
 		t.Error("the AI prompt instructions should be the embedded document")
 	}
 }

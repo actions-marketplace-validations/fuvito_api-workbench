@@ -9,10 +9,11 @@ import (
 	"testing"
 )
 
-func TestAIPrompt_AssemblesInstructionsSpecAndExample(t *testing.T) {
-	prompt := NewHelpService().GetAIPrompt()
+func TestAIPrompt_CompleteHoldsInstructionsSpecAndExample(t *testing.T) {
+	prompt := NewHelpService().GetAIPromptComplete()
 
 	order := []string{
+		"# The documents",
 		"# Your role",
 		"# Reference 1 — Format Specification",
 		firstLine(formatSpecMarkdown),
@@ -30,22 +31,62 @@ func TestAIPrompt_AssemblesInstructionsSpecAndExample(t *testing.T) {
 	if !strings.Contains(prompt, "## Bundle File") {
 		t.Error("the bundle format must reach the assistant through the spec")
 	}
-	if strings.Contains(prompt, "Use **Copy AI Prompt**") {
-		t.Error("the human-facing introduction must not be sent to the assistant")
+}
+
+// The copied prompt starts with links to this release's documents, says what to do when they cannot
+// be opened, and does not carry them.
+func TestAIPrompt_StartsWithLinksToThisReleasesDocuments(t *testing.T) {
+	h := NewHelpService()
+	prompt := h.GetAIPrompt()
+	ref := documentsRef()
+	if !regexp.MustCompile(`^v\d+\.\d+\.\d+`).MatchString(ref) {
+		t.Fatalf("no release was found in help/changelog.md: %q", ref)
 	}
-	if strings.Contains(prompt, "\r\n") {
-		t.Error("the assembled prompt should use plain newlines")
+	if !strings.HasPrefix(prompt, "# Read these two documents first") {
+		t.Errorf("the links must come first: %.80q", prompt)
+	}
+	links := regexp.MustCompile(`https://raw\.githubusercontent\.com/fuvito/api-workbench/([^/\s]+)/(\S+\.md)`)
+	for name, text := range map[string]string{"prompt": prompt, "complete": h.GetAIPromptComplete(), "page": h.GetAIPromptInstructions()} {
+		found := links.FindAllStringSubmatch(text, -1)
+		if len(found) != 2 {
+			t.Fatalf("%s: %d links", name, len(found))
+		}
+		for _, m := range found {
+			if m[1] != ref {
+				t.Errorf("%s links to %s, not %s", name, m[1], ref)
+			}
+			// a document that moves would leave a dead link
+			if _, err := os.Stat(filepath.Join("..", "..", "..", filepath.FromSlash(m[2]))); err != nil {
+				t.Errorf("%s links to a file that is not there: %s", name, m[2])
+			}
+		}
+	}
+	for _, want := range []string{"Do not write anything from memory", "**Help → AI Prompt → Download**", "# Your role"} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("the prompt does not say %q", want)
+		}
+	}
+	for name, text := range map[string]string{"prompt": prompt, "complete": h.GetAIPromptComplete()} {
+		if strings.Contains(text, "**Copy AI Prompt**") {
+			t.Errorf("%s: the human-facing introduction must not be sent to the assistant", name)
+		}
+		if strings.Contains(text, "\r\n") || strings.Contains(text, "CLRSIG_REF") {
+			t.Errorf("%s: plain newlines and no unfilled version", name)
+		}
+	}
+	if strings.Contains(prompt, "# Reference 1") {
+		t.Error("the copied prompt links to the documents instead of carrying them")
 	}
 }
 
 func TestBuildAIPrompt_WithoutRuleKeepsEverything(t *testing.T) {
-	out := buildAIPrompt("no rule here", "SPEC", "EXAMPLE")
-	for _, want := range []string{"no rule here", "SPEC", "EXAMPLE", "Reference 1", "Reference 2"} {
+	out := buildAIPrompt("DOCS", "no rule here", "SPEC")
+	for _, want := range []string{"DOCS", "no rule here", "SPEC"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("missing %q in %q", want, out)
 		}
 	}
-	crlf := buildAIPrompt("intro\r\n---\r\nbody", "S", "E")
+	crlf := buildAIPrompt("DOCS", "intro\r\n---\r\nbody")
 	if strings.Contains(crlf, "intro") || !strings.Contains(crlf, "body") {
 		t.Errorf("CRLF input should be handled: %q", crlf)
 	}

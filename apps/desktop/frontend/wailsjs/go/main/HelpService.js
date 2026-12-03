@@ -6,6 +6,10 @@ export function GetAIPrompt() {
   return window['go']['main']['HelpService']['GetAIPrompt']();
 }
 
+export function GetAIPromptComplete() {
+  return window['go']['main']['HelpService']['GetAIPromptComplete']();
+}
+
 export function GetAIPromptInstructions() {
   return window['go']['main']['HelpService']['GetAIPromptInstructions']();
 }

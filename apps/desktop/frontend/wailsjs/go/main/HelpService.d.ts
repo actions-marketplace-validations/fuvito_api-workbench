@@ -4,6 +4,8 @@ import {main} from '../models';
 
 export function GetAIPrompt():Promise<string>;
 
+export function GetAIPromptComplete():Promise<string>;
+
 export function GetAIPromptInstructions():Promise<string>;
 
 export function GetCheckTable():Promise<Array<main.CheckRowIO>>;

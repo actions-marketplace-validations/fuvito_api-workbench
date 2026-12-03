@@ -1272,13 +1272,13 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 | **User Guide** | This guide. |
 | **Format Spec** | The complete file format specification, including the bundle format. **Copy Format Spec** and **Download** put it on your clipboard or save it as a Markdown file. |
 | **Example Scenario** | A complete, runnable scenario that uses every feature of the format, with its environment and a reusable request. It runs against the built-in Demo Server. **Copy scenario** and **Download** give you just the scenario YAML. |
-| **AI Prompt** | Instructions for an AI assistant that turns an OpenAPI or Swagger document into a ready-to-import bundle. **Copy AI Prompt** and **Download** give you the complete prompt (instructions + format spec + example scenario). |
+| **AI Prompt** | Instructions for an AI assistant that turns an OpenAPI or Swagger document into a ready-to-import bundle. **Copy AI Prompt** gives you the instructions, starting with links to this release’s format spec and example scenario on GitHub. **Download** saves one file with the instructions and both documents, for an assistant that cannot open web pages. |
 | **What We Check** | Every failure, warning and "not checked" outcome Clear Signal reports, and the failures it cannot catch. Search the table by ID or by any word, or read it as a document. **Copy** and **Download** give you the list. |
 
 ### Generating tests from an OpenAPI document
 
 1. Open the **AI Prompt** tab.
-2. Click **Copy AI Prompt** and paste it into a new conversation in ChatGPT, Claude, Gemini or any other assistant. Or click **Download** and attach the saved Markdown file to the chat instead.
+2. Click **Copy AI Prompt** and paste it into a new conversation in ChatGPT, Claude, Gemini or any other assistant. The assistant opens the two linked documents first. If it cannot (no web access), it is told to ask you for them: click **Download** and attach the saved file to the chat.
 3. Give the assistant your API: paste the OpenAPI/Swagger document, or give it a URL to the document. (If the assistant cannot open web pages it will ask you to paste the document.)
 4. Answer its few questions — which environments you want, how authentication works, whether tests may create and delete data, and what to focus on. It then proposes a list of scenarios; reply `go` to generate them.
 5. The assistant replies with **one code block**: a bundle containing an environment, optional reusable requests and several scenarios, followed by notes on what to fill in.
