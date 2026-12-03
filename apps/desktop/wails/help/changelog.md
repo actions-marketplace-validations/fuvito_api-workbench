@@ -3,6 +3,17 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.3 — 2026-12-03
+
+- New, in clrsig: validate --spec is a spec report. For a spec that is refused it lists every fault it finds in one pass (CS-SPEC-006), not only the first, and for any spec each wrong example or default, with the line where the operation, path or component starts. It may not find every fault at once: correct and run again
+- New: possible problems, which may or may not be errors: a component nothing refers to, a success response without a schema, a secured operation without a 401 or 403. They are listed apart and change neither the verdict nor an exit code, also with --strict
+- New: clrsig validate --spec <spec> --format html or markdown writes the report as a page
+- New, in the app: Spec report, under the spec on Check Conformance and beside Details in Setup when a scenario could not start, with HTML and Markdown download
+- Changed: the text and JSON of validate --spec have more findings and a count; exit codes are unchanged. Text lists 20 findings of each check, JSON all
+- Changed: when only some operations get no answer, --write-baseline and Record as baseline still write the baseline, now keep the file's earlier entries for them, and warn naming them
+- Fix: with --baseline read from a file, the entry of a probe that got no answer is no longer listed as fixed
+- Fix: a secret value that is part of a variable name no longer mangles the name (***Token) in reports, explanations, baselines and the run log
+
 ## 0.28.2 — 2026-12-03
 
 - Fix, please read: when a {{$function}} in an environment value could not be made, clrsig conform and Check Conformance reported it on an operation that did not use it, and sent the ones that did with the text {{$…}}, where a declared error status could pass. Now exactly the operations that use the value are not sent, and each names it
