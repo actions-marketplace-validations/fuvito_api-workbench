@@ -15,9 +15,10 @@ var varPattern = regexp.MustCompile(`\{\{\s*([^}]+?)\s*\}\}`)
 // here, when a run starts. Environment variables are loaded first; runtime variables (from scenario
 // extractions) can be added with Set and take precedence.
 type Resolver struct {
-	vars map[string]string
-	eng  *Engine
-	errs []error
+	allowed map[string]bool // the process variables ${NAME} may read; nil is all of them
+	vars    map[string]string
+	eng     *Engine
+	errs    []error
 	// unset holds, for each variable whose value rests on an unset ${NAME}, those references.
 	// used collects the ones substituted since it was last cleared, and inRequest those that the
 	// last request filled in uses.
@@ -41,6 +42,7 @@ func NewResolverWith(env *domain.Environment, eng *Engine) *Resolver {
 	}
 	r := &Resolver{vars: make(map[string]string), eng: eng, unset: map[string][]EnvRef{}}
 	if env != nil {
+		r.allowed = env.AllowedProcessVars
 		for _, v := range env.Variables {
 			if v.IsPlaceholder() {
 				continue
@@ -61,10 +63,13 @@ func (r *Resolver) define(v domain.EnvironmentVariable) {
 	}
 	text, refs := v.Value, append([]EnvRef(nil), v.Unset...)
 	if !v.Expanded {
-		var names []string
-		text, names = expandEnv(v.Value)
+		var names, refused []string
+		text, names, refused = expandEnv(v.Value, r.allowed)
 		for _, name := range names {
 			refs = append(refs, EnvRef{Name: name, Var: v.Name})
+		}
+		for _, name := range refused {
+			refs = append(refs, EnvRef{Name: name, Var: v.Name, NotAllowed: true})
 		}
 	}
 	before := len(r.used)

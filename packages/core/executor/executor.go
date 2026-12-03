@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -52,6 +53,8 @@ type Options struct {
 	// ReadFile reads the files a multipart body attaches. Nil reads any file the user can, which is
 	// right when a person starts the request; see FilesWithin for a caller that must be limited.
 	ReadFile func(path string) ([]byte, error)
+	// Destinations limits where requests may connect. Nil is no limit. With it, no proxy is used.
+	Destinations *Destinations
 }
 
 func New(opts Options) *Executor {
@@ -67,7 +70,9 @@ func New(opts Options) *Executor {
 	tlsConfig := &tls.Config{InsecureSkipVerify: opts.TLSSkipVerify} //nolint:gosec
 	initErr := opts.TLS.Apply(tlsConfig)
 	transport := &http.Transport{TLSClientConfig: tlsConfig}
-	if opts.ProxyURL != "" {
+	if opts.Destinations != nil {
+		transport.DialContext = opts.Destinations.DialContext
+	} else if opts.ProxyURL != "" {
 		if u, err := url.Parse(opts.ProxyURL); err == nil {
 			transport.Proxy = http.ProxyURL(u)
 		}
@@ -131,7 +136,9 @@ func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Re
 	httpResp, err := client.Do(httpReq)
 	if err != nil {
 		wrapped := fmt.Errorf("executing request: %w", err)
-		if refusedByTransport(httpReq, err) {
+		var refused *RefusedDestination
+		// only when the first address was refused: after a redirect the request has been sent
+		if refusedByTransport(httpReq, err) || (errors.As(err, &refused) && refused.Address == dialAddress(httpReq.URL)) {
 			return nil, &NotSentError{wrapped}
 		}
 		return nil, wrapped

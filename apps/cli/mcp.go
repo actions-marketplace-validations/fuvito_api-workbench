@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 
 	"github.com/fuvito/api-workbench/packages/core/application"
@@ -29,6 +31,7 @@ import (
 func mcpCmd() *cobra.Command {
 	var allowWrites bool
 	var rootFlag string
+	var allowHosts, allowEnv []string
 	cmd := &cobra.Command{
 		Use:   "mcp",
 		Short: "Start an MCP tool server over stdio",
@@ -50,11 +53,16 @@ file named by a step, the coverage workspace) must lie inside one folder: the fo
 starts in, or the one --root names. A path that leads outside it, by "..", an absolute path or a
 link, reads nothing. A server started in a home folder, a folder that contains it, or the top of a
 drive refuses to start unless --root names the folder. Only the person who starts the server can
-set --root: an agent cannot widen it. Spec addresses (http, https) are not limited yet.
+set --root: an agent cannot widen it.
+
+Requests, redirects and spec downloads connect only to this machine (localhost, 127.0.0.0/8, ::1) and
+to the hosts named with --allow-host, without a proxy. ${NAME} in an environment file reads only the
+process variables named with --allow-env; any other counts as not available, and the request that
+uses it is not sent.
 
 Connect via stdio transport (newline-delimited JSON-RPC 2.0).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			srv, err := newMCPServer(cmd, allowWrites, rootFlag, os.Stdin, os.Stdout)
+			srv, err := newMCPServer(cmd, mcpOptions{allowWrites: allowWrites, root: rootFlag, hosts: allowHosts, env: allowEnv}, os.Stdin, os.Stdout)
 			if err != nil {
 				return err
 			}
@@ -63,14 +71,36 @@ Connect via stdio transport (newline-delimited JSON-RPC 2.0).`,
 	}
 	cmd.Flags().BoolVar(&allowWrites, "allow-writes", false, "Let conform and run_scenario send POST, PUT, PATCH, DELETE and other writes when a call asks for it")
 	cmd.Flags().StringVar(&rootFlag, "root", "", "The one folder the tools may read files from (default: the folder the server starts in; refused if that is a home folder or the top of a drive)")
+	cmd.Flags().StringArrayVar(&allowHosts, "allow-host", nil, "A host or host:port the tools may connect to besides this machine (repeatable; no wildcards)")
+	cmd.Flags().StringArrayVar(&allowEnv, "allow-env", nil, "A process variable that ${NAME} in an environment file may read (repeatable; none by default)")
 	return cmd
 }
 
-// newMCPServer builds the server with its limits. The root is always set: the folder named by --root, or
-// else the folder the server starts in, which must not be as broad as a home folder.
-func newMCPServer(cmd *cobra.Command, allowWrites bool, rootFlag string, in io.Reader, out io.Writer) (*mcpServer, error) {
+// mcpOptions is what the person who starts the server chose. An agent cannot change any of it.
+type mcpOptions struct {
+	allowWrites bool
+	root        string
+	hosts, env  []string
+}
+
+var envName = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]*$`)
+
+// newMCPServer builds the server with its limits, which are always set. The root is the folder named by
+// --root, or else the folder the server starts in, which must not be as broad as a home folder.
+func newMCPServer(cmd *cobra.Command, opts mcpOptions, in io.Reader, out io.Writer) (*mcpServer, error) {
+	hosts, err := executor.NewDestinations(opts.hosts)
+	if err != nil {
+		return nil, fmt.Errorf("--allow-host: %w", err)
+	}
+	vars := map[string]bool{}
+	for _, name := range opts.env {
+		if !envName.MatchString(name) {
+			return nil, fmt.Errorf("--allow-env: %q is not a variable name (give the name only, not ${NAME} or NAME=value)", name)
+		}
+		vars[name] = true
+	}
 	home, _ := os.UserHomeDir()
-	root := rootFlag
+	root := opts.root
 	if root == "" {
 		start, err := os.Getwd()
 		if err != nil {
@@ -91,7 +121,7 @@ func newMCPServer(cmd *cobra.Command, allowWrites bool, rootFlag string, in io.R
 	srv := &mcpServer{
 		scanner: bufio.NewScanner(in),
 		enc:     json.NewEncoder(out),
-		writes:  mcpWritePolicy{allowed: allowWrites, cmd: cmd, root: abs},
+		writes:  mcpWritePolicy{allowed: opts.allowWrites, cmd: cmd, root: abs, hosts: hosts, vars: vars},
 	}
 	srv.scanner.Buffer(make([]byte, 4*1024*1024), 4*1024*1024)
 	return srv, nil
@@ -106,6 +136,10 @@ type mcpWritePolicy struct {
 	// root is the one folder the tools read files from. A server always has one (newMCPServer); an empty
 	// root, in a policy built by hand, means no limit and is only for tests of other things.
 	root string
+	// hosts and vars are where the tools may connect and which process variables ${NAME} may read. A
+	// server always has both; nil, in a policy built by hand, is no limit.
+	hosts *executor.Destinations
+	vars  map[string]bool
 }
 
 // readFile reads a file a tool was given. The reason it gives for a refusal is the same whether the file
@@ -137,11 +171,15 @@ func (p mcpWritePolicy) readNamed(kind, path string) ([]byte, error) {
 }
 
 func (p mcpWritePolicy) fetchSpec(src string) ([]byte, string, error) {
-	return fetchSpecWith(src, p.readNamed)
+	client := &http.Client{Timeout: specFetchTimeout}
+	if p.hosts != nil {
+		client = p.hosts.Client(specFetchTimeout)
+	}
+	return fetchSpecWith(src, p.readNamed, client)
 }
 
 func (p mcpWritePolicy) readSpec(src string) (*openapi.Spec, error) {
-	return readSpecWith(src, p.readNamed)
+	return readSpecWith(src, p.fetchSpec)
 }
 
 // checkDir is readFile's rule for a folder a tool was given.
@@ -157,7 +195,11 @@ func (p mcpWritePolicy) checkDir(path string) error {
 
 func (p mcpWritePolicy) loadEnv(envFile string) (*domain.Environment, error) {
 	if envFile == "" {
-		return nil, nil
+		if p.vars == nil {
+			return nil, nil
+		}
+		// the limit travels with the environment, so a run always has one
+		return &domain.Environment{SchemaVersion: domain.CurrentSchemaVersion, AllowedProcessVars: p.vars}, nil
 	}
 	data, err := p.readFile(envFile)
 	if err != nil {
@@ -167,6 +209,7 @@ func (p mcpWritePolicy) loadEnv(envFile string) (*domain.Environment, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing env file: %w", err)
 	}
+	env.AllowedProcessVars = p.vars
 	return env, nil
 }
 
@@ -237,7 +280,7 @@ func (p mcpWritePolicy) executor() *executor.Executor {
 		}
 	}
 	home, _ := os.UserHomeDir()
-	return executor.New(executor.Options{TLS: effectiveTLS(), ReadFile: executor.FilesWithin(home, folders...)})
+	return executor.New(executor.Options{TLS: effectiveTLS(), ReadFile: executor.FilesWithin(home, folders...), Destinations: p.hosts})
 }
 
 const mcpReadOnlyNote = "READ-ONLY: only GET and HEAD operations were sent. Operations shown as SKIP were NOT checked.\n\n"

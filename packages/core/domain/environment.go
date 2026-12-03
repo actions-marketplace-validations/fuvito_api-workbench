@@ -9,6 +9,9 @@ type Environment struct {
 	Name          string
 	Variables     []EnvironmentVariable
 	Extensions    Extensions
+	// AllowedProcessVars exists only during a run and is never saved. Nil lets ${NAME} read any process
+	// variable, which is right when a person starts the run; otherwise only the names in it (clrsig mcp).
+	AllowedProcessVars map[string]bool `json:"-" yaml:"-"`
 }
 
 type EnvironmentVariable struct {
@@ -31,6 +34,8 @@ type EnvironmentVariable struct {
 type EnvRef struct {
 	Name string // the process environment variable, for example API_TOKEN
 	Var  string // the variable that refers to it, for example token
+	// NotAllowed says the run may not read it (whether it is set is then not looked at).
+	NotAllowed bool
 }
 
 func NewEnvironment(name string) *Environment {

@@ -54,6 +54,10 @@ func NotSendable(r *Resolver, env *domain.Environment, req *domain.Request, howT
 func UnsetMessage(refs []EnvRef) string {
 	parts := make([]string, len(refs))
 	for i, ref := range refs {
+		if ref.NotAllowed {
+			parts[i] = fmt.Sprintf("environment variable %s is not allowed for this server, and the request uses %q, which refers to it (the person who starts the server can allow it with --allow-env %s)", ref.Name, ref.Var, ref.Name)
+			continue
+		}
 		parts[i] = fmt.Sprintf("environment variable %s is not set, and the request uses %q, which refers to it", ref.Name, ref.Var)
 	}
 	return strings.Join(parts, "; ")

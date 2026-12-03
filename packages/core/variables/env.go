@@ -20,17 +20,25 @@ var envRef = regexp.MustCompile(`(\$?)\$\{([A-Za-z_][A-Za-z0-9_]*)\}`)
 // Expansion happens when a run starts, never when an environment file is read or saved, so a
 // real secret is never written back to disk.
 func ExpandEnv(s string) string {
-	out, _ := expandEnv(s)
+	out, _, _ := expandEnv(s, nil)
 	return out
 }
 
-// expandEnv is ExpandEnv, and also names the process variables that were not set. Only this can
-// tell them apart afterwards: an unset reference and an escaped $${NAME} leave the same text.
-func expandEnv(s string) (out string, unset []string) {
+// mayRead says whether a run limited to allowed may read the process variable name. Nil is no limit.
+func mayRead(allowed map[string]bool, name string) bool { return allowed == nil || allowed[name] }
+
+// expandEnv is ExpandEnv limited to allowed, and also names the process variables that were not set and
+// those the run may not read (which it does not look up). Only this can tell them apart afterwards: an
+// unset reference and an escaped $${NAME} leave the same text.
+func expandEnv(s string, allowed map[string]bool) (out string, unset, refused []string) {
 	out = envRef.ReplaceAllStringFunc(s, func(match string) string {
 		sub := envRef.FindStringSubmatch(match)
 		if sub[1] == "$" {
 			return match[1:]
+		}
+		if !mayRead(allowed, sub[2]) {
+			refused = append(refused, sub[2])
+			return match
 		}
 		if val, ok := os.LookupEnv(sub[2]); ok {
 			return val
@@ -38,7 +46,7 @@ func expandEnv(s string) (out string, unset []string) {
 		unset = append(unset, sub[2])
 		return match
 	})
-	return out, unset
+	return out, unset, refused
 }
 
 // EnvRef is an environment variable an environment file refers to but the process does not set.
@@ -46,6 +54,9 @@ type EnvRef = domain.EnvRef
 
 // EnvRefMessage is the sentence the CLI and the desktop show for an unset reference.
 func EnvRefMessage(r EnvRef) string {
+	if r.NotAllowed {
+		return fmt.Sprintf("environment variable %s is not allowed for this server (the environment variable %q refers to it; the person who starts the server can allow it with --allow-env %s)", r.Name, r.Var, r.Name)
+	}
 	return fmt.Sprintf("environment variable %s is not set (the environment variable %q refers to it as ${%s})", r.Name, r.Var, r.Name)
 }
 
@@ -64,11 +75,17 @@ func MissingEnv(env *domain.Environment) []EnvRef {
 			if m[1] == "$" {
 				continue
 			}
-			if _, ok := os.LookupEnv(m[2]); ok || seen[m[2]+"\x00"+v.Name] {
+			allowed := mayRead(env.AllowedProcessVars, m[2])
+			if allowed {
+				if _, ok := os.LookupEnv(m[2]); ok {
+					continue
+				}
+			}
+			if seen[m[2]+"\x00"+v.Name] {
 				continue
 			}
 			seen[m[2]+"\x00"+v.Name] = true
-			out = append(out, EnvRef{Name: m[2], Var: v.Name})
+			out = append(out, EnvRef{Name: m[2], Var: v.Name, NotAllowed: !allowed})
 		}
 	}
 	sort.Slice(out, func(i, j int) bool {
@@ -112,7 +129,11 @@ func SecretValues(env *domain.Environment) []string {
 		}
 		val := v.Value
 		if !v.Literal {
-			val = ExpandEnv(val)
+			var refused []string
+			// a value that rests on a variable the run may not read has no value to keep out of reports
+			if val, _, refused = expandEnv(val, env.AllowedProcessVars); len(refused) > 0 {
+				continue
+			}
 		}
 		if val = strings.TrimSpace(val); val != "" {
 			out = append(out, val)

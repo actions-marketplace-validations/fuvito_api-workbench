@@ -8,8 +8,8 @@
 
 > ## ⚠ What an agent can change
 > - **`conform` and `run_scenario` are read-only:** they send only `GET` and `HEAD`. Writes need **both** your `--allow-writes` and the agent's `allowWrites: true`, and are refused when a project file says `conform.readOnly: true`.
-> - **Read-only does not mean safe.** A `GET` can change data on a badly built API. An agent that can write files can write a scenario or an environment file that sends one of your secrets in a `GET` **to any address**. Up to 0.20.0 a `GET` could also attach **any file** the server’s user could read; newer versions limit this (see **Attaching files**), but files in the allowed folders can still be sent. An agent with file or shell access can also edit a project file, use another tool, or change its own configuration. Give an agent only servers and credentials whose misuse you can afford.
-> - **Files are limited to one folder (the next release):** every file a tool is given (a scenario, an environment, a spec, a request file named by a step, the coverage workspace) must lie inside the folder the server started in, or the one `--root` names. A path that leaves it, by `..`, an absolute path or a link, reads nothing. Spec **addresses** (`http`, `https`) and the hosts a test may call are **not** limited yet, and neither are the process variables a `${NAME}` may read.
+> - **Read-only does not mean safe.** A `GET` can change data on a badly built API, and an agent that can write files can write a scenario that sends data it can read to **any host you have allowed**. An agent with file or shell access can also edit a project file, use another tool, or change its own configuration. Give an agent only servers and credentials whose misuse you can afford.
+> - **Three limits, from 0.26.0, all closed until you open them:** files are read only inside **one folder** (`--root`); connections go only to **this machine** and the hosts you name (`--allow-host`); `${NAME}` reads **no process variable** you have not named (`--allow-env`). Releases up to 0.25.0 read files from any path, connected to any address and gave an agent every process variable; releases up to 0.20.0 could also attach any file to a `GET`.
 > - **Releases up to 0.19.0:** `run_scenario` was not limited: it sent whatever the scenario said, `DELETE` included, also in a read-only project.
 > - **Releases up to 0.15.0:** `run_scenario` could report **PASSED** without checking the spec: it ignored the scenario’s own `specFile:`, and silently dropped a `specFile` argument it could not load. Check such results again with `clrsig run`.
 > - **Releases up to 0.13.4:** `conform` sent **every** operation, writes included, ignored a read-only project, and could not be limited. Upgrade, or use them only against data you can lose.
@@ -25,6 +25,8 @@ clrsig mcp [flags]
 | Option | What it does | Default and limits |
 |---|---|---|
 | `--root <folder>` | The one folder the tools may read files from. Only you can set it: an agent has no argument for it. | The folder the server starts in. A server started in a home folder, a folder that contains it, or the top of a drive **refuses to start** unless `--root` names the folder. |
+| `--allow-host <host[:port]>` | A host the tools may connect to besides this machine: requests, redirects and spec addresses. Repeat it for each. Without a port, every port. No wildcards. A host that is not listed is not even looked up. | This machine only (`localhost`, `127.0.0.0/8`, `::1`). No proxy is used. |
+| `--allow-env <NAME>` | A process variable that `${NAME}` in an environment file (or a scenario's `variables`) may read. Repeat it for each. | None. A request that needs another one is not sent, and the reply says so, whether or not the variable is set. |
 | `--allow-writes` | Lets `conform` and `run_scenario` send `POST`, `PUT`, `PATCH`, `DELETE` and other writes **when a call also asks for it**. | Off. A project file with `conform.readOnly: true` still forbids writes. |
 
 The [options every command has](conform.md#options) apply too: certificates for a private CA or mutual TLS, and `--config` / `--no-config`.
@@ -61,7 +63,25 @@ The refusal names each step that would write. The project files are those of the
 
 A multipart `file` field attaches a file only from **the folder the server started in**, or the folder of the file named by `--config`. The scenario’s own folder does not count, because the agent chooses where it writes a scenario. If that folder is your home folder, contains it or is the top of a drive, **no file** is attached: some agent apps start a server there. To allow uploads then, add `--config /path/to/project/clrsig.yaml` to the server’s `args`. A link or junction that leads outside is refused.
 
-This limits attached files only. A file **inside** those folders can still be sent to any address, and the tools still read scenario, environment and spec files from any path. Releases up to 0.20.0 attached any file the server’s user could read.
+A file **inside** those folders can still be sent to any allowed host. Releases up to 0.20.0 attached any file the server’s user could read.
+
+### Reaching another machine, and using secrets
+
+A test server on your network and a token in a variable need both limits opened, as narrowly as you can:
+
+<!-- not run: this is the agent's configuration, not a command -->
+```json
+{
+  "mcpServers": {
+    "clrsig": {
+      "command": "clrsig",
+      "args": ["mcp", "--root", "/path/to/project", "--allow-host", "api.test.example.com:443", "--allow-env", "API_TOKEN"]
+    }
+  }
+}
+```
+
+The token can then be sent to that host. It cannot be sent to any other.
 
 ## Setting it up
 
@@ -110,13 +130,16 @@ The tools return text, the same kind of report the command line prints, which th
 | The agent does not list the tools | Check the configuration and the path to `clrsig`; restart the agent. |
 | A tool says a file does not exist | Give full paths. |
 | A tool says a file is `outside the folder this server may read` | The file is outside the root, or a link leads out of it. Move it into the project, or add `--root <folder>` to the server's `args` if you mean the agent to read there. The reply is the same whether the file exists or not. |
+| A tool says `not an allowed destination` | The request, a redirect or a spec address goes to another machine. Add `--allow-host` with that host (and port) if the agent should reach it. |
+| A step says `environment variable NAME is not allowed for this server` | Add `--allow-env NAME` if the agent may use that value. |
 | The server does not start and says `refusing to start` | It was started in a home folder or the top of a drive. Start it in a project folder, or add `--root <folder>`. |
 | `writes are not allowed`, or `these steps can change data` | Decide whether the agent should change that server's data. If so, add `--allow-writes` to the server's `args`, and check no project file says `readOnly: true`. |
 | Operations show `SKIP` and the reply says `READ-ONLY` | They were not checked. Allow writes only against data you can lose. |
 
 ## Common mistakes and limits
 
-- The agent can read files you name to it, and its provider receives what the tools return. Reports quote little of a response, but not nothing (see the [`conform` warning](conform.md#purpose)).
+- What a tested server answers (values, error messages) reaches the agent as text; treat it as untrusted.
+- The agent can read files inside the root, and its provider receives what the tools return. Reports quote little of a response, but not nothing (see the [`conform` warning](conform.md#purpose)).
 - A project file can **forbid** writes of `conform` and `run_scenario`; none of its other settings apply to `mcp`.
 
 ## Related commands

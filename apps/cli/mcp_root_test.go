@@ -161,7 +161,7 @@ func TestMCPToolsReadOnlyInsideTheirRoot(t *testing.T) {
 		refused(t, "run_scenario", map[string]any{"scenario": filepath.Join(link, "s.yaml")})
 		refused(t, "coverage", map[string]any{"workspace": link})
 	})
-	t.Run("a spec address is not limited in this phase", func(t *testing.T) {
+	t.Run("an address is not a file", func(t *testing.T) {
 		text := reads(t, "diff", map[string]any{"baseSpec": srv.URL + "/spec.yaml", "revisionSpec": inSpec})
 		if strings.Contains(text, "outside the folder") {
 			t.Errorf("an address is not a file:\n%s", text)
@@ -185,7 +185,7 @@ func TestMCPServerStartsWithARootAndRefusesABroadOne(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	start := func(cwd, root string) (*mcpServer, error) {
 		t.Chdir(cwd)
-		return newMCPServer(nil, false, root, strings.NewReader(""), &bytes.Buffer{})
+		return newMCPServer(nil, mcpOptions{root: root}, strings.NewReader(""), &bytes.Buffer{})
 	}
 
 	srv, err := start(project, "")
