@@ -1763,3 +1763,8 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Changed:** these three pages put their two columns side by side only when the page area is 48rem or wider (a container query, Tailwind 4, no new dependency); below that the columns stack and the page scrolls. The Contracts table keeps its column widths and scrolls sideways when narrow (the sticky header stays sticky when wide), the title is cut with a tooltip and the "(path)" hint is hidden when narrow. Wide layouts are unchanged: the screenshots at their normal size did not change.
 - **What guards it:** the three tests (Spec/Environment at least 160 px, the command at least 300 px, the title ends before Export, the path at least 150 px, no sideways page scroll); checked by taking the three fixes out: each test fails (40 px, 56 px, title not visible).
 - **Not done:** Requests, Scenarios, Workspace and Settings with long names; "Query Params" wrapping; the Last result card. B-203 stays open for them. Not released.
+
+### 2026-12-02 — Coverage per environment: proposal written (B-188 phase 3)
+
+- **Written:** `docs/enhancements/2026-12-02-coverage-per-environment.md`: store each operation's last result per environment (an additive `environments` field in the same coverage file, plus a `schemaVersion`), read "All environments" as failing if the latest result in any environment failed, and a selector on Contracts. The stored file, the CLI, MCP and three report formats are involved, so it is a proposal.
+- **Not built.** Recommendation in the proposal: wait (no users yet; the pages already say that Passing and Failing combine all environments). CS-RUN-044 stays a **gap**.
