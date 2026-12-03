@@ -50,8 +50,8 @@ With --strict, also report scenarios that are valid but weak, as warnings that f
   - with --env, a {{name}} that nothing defines (not a scenario variable, not extracted earlier, not in the environment)
 
 With --spec <openapi-file>, also check the spec itself, before conformance results are read against it: an operation
-without an operationId, a schema whose required lists a property it does not declare, an example that breaks its
-format. Errors fail the check; warnings are shown as notes and fail it only with --strict. The scenarios are optional
+without an operationId, a schema whose required lists a property it does not declare, an example or default that
+does not fit its schema, two paths that differ only in a parameter name. Errors fail the check; warnings are shown as notes and fail it only with --strict. The scenarios are optional
 when --spec is given.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -241,7 +241,7 @@ when --spec is given.`,
 	}
 
 	cmd.Flags().BoolVar(&noRecursive, "no-recursive", false, "Only look at the top level of each folder, not its sub-folders")
-	cmd.Flags().StringVar(&specFile, "spec", "", "Also check this OpenAPI spec itself (missing operationId, required properties that are not declared, examples that break their format); errors fail the check, warnings only with --strict")
+	cmd.Flags().StringVar(&specFile, "spec", "", "Also check this OpenAPI spec itself (missing operationId, required properties that are not declared, examples and defaults that do not fit, paths that differ only in a parameter name); errors fail the check, warnings only with --strict")
 	cmd.Flags().BoolVar(&strict, "strict", false, "Also report valid but weak scenarios (steps that check nothing, extractions nobody uses, with --env names nothing defines) as warnings that fail the check")
 	cmd.Flags().StringVarP(&envFile, "env", "e", "", "With --strict: the environment the scenarios will run against, so names nothing defines can be found")
 	cmd.Flags().StringVarP(&format, "format", "f", "text", "Output format: text or json")

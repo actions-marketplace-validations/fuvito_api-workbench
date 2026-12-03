@@ -468,9 +468,12 @@ export function ScenarioViewer({
         </div>
       )}
       {result?.error && !running && (
-        <div role="alert" className="shrink-0 px-4 py-1.5 text-xs text-red-400 bg-red-500/10 border-b border-red-500/20 flex items-center gap-2">
-          <span className="font-semibold">Scenario could not start.</span>
-          <button type="button" onClick={showSetupResult} className="underline hover:no-underline">Details in Setup</button>
+        <div role="alert" className="shrink-0 px-4 py-1.5 text-xs text-red-400 bg-red-500/10 border-b border-red-500/20 flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold">Scenario could not start.</span>
+            <button type="button" onClick={showSetupResult} className="underline hover:no-underline">Details in Setup</button>
+          </div>
+          <p className="max-h-20 overflow-y-auto break-all">{result.error}</p>
         </div>
       )}
 

@@ -63,6 +63,8 @@ func (s *ScenarioService) LoadScenarioResult(scenarioPath string) *ScenarioResul
 	if err := json.Unmarshal(data, &result); err != nil {
 		return nil
 	}
+	// results saved up to 0.28.1 hold "steps": null for a run that could not start
+	result = withSteps(result)
 	return &result
 }
 

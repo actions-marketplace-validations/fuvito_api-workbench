@@ -80,12 +80,3 @@ func validateHostname(v string) error {
 	}
 	return nil
 }
-
-var reNewFormatExample = regexp.MustCompile(`doesn't match the format "(email|uuid|ipv4|ipv6|uri|hostname)"`)
-
-// onlyAFormatExample reports whether a spec validation error is an example that breaks one of the
-// formats this package registers.
-func onlyAFormatExample(err error) bool {
-	msg := err.Error()
-	return strings.Contains(msg, "invalid example") && reNewFormatExample.MatchString(msg)
-}

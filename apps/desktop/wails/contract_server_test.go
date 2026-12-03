@@ -71,6 +71,11 @@ func TestContractServerWorkspaceShowsWhatTheLaterReleaseBreaks(t *testing.T) {
 			if note := reporting.SpecLine(result); !strings.HasPrefix(note, "Spec: none used; responses were checked") {
 				t.Errorf("%s: %q", file, note)
 			}
+			// the secret password must not be part of a name, or masking mangles the messages
+			if text := reporting.Text(result); strings.Contains(text, "***Token") || strings.Contains(text, "[redacted]Token") ||
+				release == "after" && strings.HasSuffix(filepath.ToSlash(file), "2-sign-in.yaml") && !strings.Contains(text, "shopToken") {
+				t.Errorf("%s: a masked variable name:\n%s", release, text)
+			}
 			for _, step := range result.Steps {
 				if !step.Passed {
 					failed = append(failed, step.Label)

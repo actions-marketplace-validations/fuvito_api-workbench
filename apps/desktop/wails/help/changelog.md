@@ -3,6 +3,21 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.2 — 2026-12-03
+
+- Fix, please read: when a {{$function}} in an environment value could not be made, clrsig conform and Check Conformance reported it on an operation that did not use it, and sent the ones that did with the text {{$…}}, where a declared error status could pass. Now exactly the operations that use the value are not sent, and each names it
+- Changed: --write-baseline and Record as baseline write nothing when no operation got an answer, leave the file that is there, and clrsig exits 2. Before, such a run was recorded and exited 0. Check a baseline recorded while a server was down
+- Fix: with --baseline, the recorded violations of an operation that got no answer are no longer listed as fixed
+- Fix: the Contract Validation Server sample showed ***Token for shopToken; its sample password is now one that is part of no name
+- Fix: a published OpenAPI spec with a wrong example or default, or with two paths that differ only in a parameter name and share no method, is no longer refused. GitHub's spec was, so no scenario that named it ran. Both are reported as spec warnings (CS-SPEC-003, CS-SPEC-005). Please note: clrsig validate --spec now passes such a spec with warnings where it failed before; add --strict to keep failing
+- Fix: Details in Setup showed a blank screen for a scenario that could not start, and the reason is now shown under the scenario's title as well
+- Fix: a number of a million or more, or below 0.0001, is written in full. conform, generated requests and smoke scenarios could send a spec's example, default or enum value as 1e+06
+- Fix, please read: in a JSON scenario file (and for 1.0e6 in YAML) an assertion with such an expected number gave the wrong result: eq failed a correct response, and ne passed although the response held that number. Results of such assertions can change with this release; the new result is the correct one
+- What to do if a request or scenario file already holds 1e+06 in an address or body: it is not rewritten, so correct it or make it again
+- Known limit: whole numbers above 9007199254740992 taken from a spec or a JSON scenario file still lose their last digits. In a JSON file, write such an expected value as text
+- Changed, in the app: Copy AI Prompt now starts with links to this release's Format Spec and Example Scenario, followed by the instructions, and no longer pastes the two documents in. If your assistant cannot open web pages, use Download: that file holds the instructions and both documents
+- For people who work on this repository: the example server (examples/server) now listens on this computer only
+
 ## 0.28.1 — 2026-12-03
 
 - Fix: smoke scenarios (Start from a Spec, and clrsig init --smoke) write a path parameter in the style the spec declares: simple, label or matrix. 0.28.0 sent an array as 1%2C2%2C3 whatever the style, so a correct API refused the step. A value that cannot be written that way now leaves the operation out, with the reason

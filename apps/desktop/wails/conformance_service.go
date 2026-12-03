@@ -972,6 +972,8 @@ func (s *ConformanceService) RecordConformBaseline(path string) RecordedBaseline
 	switch {
 	case last == nil:
 		return RecordedBaselineIO{Error: "run the check first: a baseline records the violations of a run"}
+	case last.Result.AnsweredNothing():
+		return RecordedBaselineIO{Error: "no operation got an answer in this run, so it says nothing about the API: check that the server is running and the address is right, run the check again, then record the baseline"}
 	case filtered:
 		return RecordedBaselineIO{Error: "this run was limited by tags or path prefixes, and a baseline recorded from it would drop the other operations: run the check without them, then record the baseline"}
 	case path == "":

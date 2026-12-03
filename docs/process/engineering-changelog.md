@@ -1907,3 +1907,27 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Changed:** **Copy AI Prompt** gives links to the two documents at this build's release tag (from the first entry of `help/changelog.md`), what to do when they cannot be opened (stop, do not guess, ask for the file), then the instructions. **Download** gives one file with both included, as the copy did before. The tab's page shows the addresses first (as text: a link would navigate the app's window).
 - **Guarded by** `ai_prompt_test.go` (both texts, the tag, the linked files exist).
 - **Risk:** an assistant may claim to have read a page it did not; it is told to stop, which cannot be enforced. A build between releases links to the last release's documents. **Not tried** with any AI assistant. Not released.
+
+### 2026-12-03 — A published spec with harmless faults loads; a refused run no longer blanks the screen
+
+- **Why:** the owner ran an AI-made bundle against GitHub's public spec. Nothing ran (a number as the example of a string; then bad `uri` defaults; then two pairs of paths differing only in a parameter name), **Details in Setup** went blank, and the scenario page did not say why.
+- **Changed:** `openapi/tolerate.go`: a wrong example or default, and twin paths with no method in common, are accepted and reported by lint (CS-SPEC-003, new CS-SPEC-005). A layered router keeps the second twin matchable: the library's router would have passed its requests as "not in the spec". Anything else still refuses the document. A run that cannot start returns `steps: []`, also from saved results; the banner shows the reason.
+- **Reverses** the 0.9.0 rule that a wrong-typed example refuses the spec (its two tests now expect acceptance).
+- **Guarded by** `openapi/tolerate_test.go`, `scenario_refused_test.go`, a viewer test.
+- **Tried** with the owner's bundle against api.github.com: all five scenarios run; 2 pass; the failures are GitHub differing from its spec (`homepage: ""` as a uri, `pull_request.merged_at: null` not nullable) and the bundle asking `/zen` for `text/plain` (415).
+- **Behaviour change:** `validate --spec` passes such specs with warnings. Only the first wrong example or default is reported. `diff` was not tried with this spec. Not released.
+
+### 2026-12-03 — Four faults found checking Course 2 (B-216 to B-219)
+
+- **A failed `{{$function}}` in an environment value** was one error list on the resolver: `conform` gave it to whichever operation came first and sent the users of the value with the literal text. The resolver now keeps failures per variable, inherited by values built from it (as unset `${NAME}` references are). `TakeErrors` reports what the filled-in text used; `TakeAllErrors` keeps `run`, `request`, `bundle run`, `mcp` and setup scenarios sending nothing on any bad value. Negative probes that use one are skipped.
+- **A baseline from a run nothing answered** is refused (CLI exit 2, and the app), the file untouched. A run in which only some operations got no answer still records them: waiting for the owner.
+- **No answer fixes nothing** in a baseline comparison, for operations and probes (`CheckedOperations`, `WithoutUnchecked`). The other report formats list no fixed entries, so only the comparison changed.
+- **Sample password** of the Contract Validation Server changed; masking itself is unchanged.
+- **Guarded by** one new test per fault, each seen to fail without its fix.
+- **Behaviour change:** `--write-baseline` can now exit 2. Not tried by hand in the app's screens. Not released.
+
+### 2026-12-03 — No more Windows firewall prompts from this repository
+
+- **Why:** the owner kept getting them. Windows asks when a new program listens beyond this computer, and every `go run` and `go test` builds a new program.
+- **Changed:** the example server listens on `localhost:8080` instead of every address. The one test that needs a network address (`TestMCPConnectsOnlyToAllowedHosts`) is skipped on a Windows machine outside CI unless `CLRSIG_TEST_LAN=1`; CI still runs it.
+- **Behaviour change:** the example server can no longer be reached from another computer or a container.

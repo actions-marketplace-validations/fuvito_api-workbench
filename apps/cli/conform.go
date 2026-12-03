@@ -20,6 +20,7 @@ import (
 	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/fuvito/api-workbench/packages/core/history"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
+	"github.com/fuvito/api-workbench/packages/core/redact"
 	"github.com/fuvito/api-workbench/packages/core/reporting"
 	"github.com/fuvito/api-workbench/packages/core/serialization"
 	"github.com/fuvito/api-workbench/packages/core/telemetry"
@@ -269,6 +270,9 @@ needs and the ones nothing provides, and exits 0 once the spec has been read.`,
 
 			runFailed := out.Failed
 			if writeBaseline != "" {
+				if result.AnsweredNothing() {
+					return fmt.Errorf("no baseline was written to %s: no operation got an answer from %s, so the run says nothing about the API. Check that the server is running and the address is right, then record again; a file already there is unchanged", writeBaseline, redact.Credentials(result.BaseURL))
+				}
 				if err := conformance.WriteBaselineFile(writeBaseline, conformance.NewBaseline(out.Violations)); err != nil {
 					return fmt.Errorf("writing baseline: %w", err)
 				}

@@ -48,7 +48,7 @@ The spec can be left out when a `clrsig.yaml` project file names it.
 | `--format`, `-f` | What is printed: `text`, `json`, `junit`, `html`, `markdown`, or `github` (annotations on a pull request). | `text` |
 | `--output`, `-o` | Writes that output to a file instead; folders are created. | |
 | `--report` | `format=file`: **also** write another report from the same run. Repeatable. | Not `github`. |
-| `--write-baseline` | Records today's violations in a file and exits 0. | Needs a full run: refused with `--tags`, `--paths` or `--changed-against`. |
+| `--write-baseline` | Records today's violations in a file and exits 0. Exits 2, writing nothing, when no operation got an answer. | Needs a full run: refused with `--tags`, `--paths` or `--changed-against`. |
 | `--baseline` | Accepts the violations in that file: only **new** ones fail the run. | Not together with `--write-baseline`. |
 
 The options every command has (`--ca-cert`, `--client-cert`, `--client-key`, `--config`, `--no-config`) apply too: certificates for a private CA or mutual TLS, and which project file to use.

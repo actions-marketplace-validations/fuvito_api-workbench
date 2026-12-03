@@ -161,7 +161,7 @@ func (r *Runner) RunFrom(ctx context.Context, s *domain.Scenario, env *domain.En
 			result.Secrets = append(result.Secrets, val)
 		}
 	}
-	if errs := resolver.TakeErrors(); len(errs) > 0 {
+	if errs := resolver.TakeAllErrors(); len(errs) > 0 {
 		msgs := make([]string, len(errs))
 		for i, e := range errs {
 			msgs[i] = e.Error()

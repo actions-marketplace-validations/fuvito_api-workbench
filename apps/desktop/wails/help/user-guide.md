@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.28.1
+**Version:** 0.28.2
 
 ---
 
@@ -687,7 +687,7 @@ Under **Options** you can limit the run to tags or path prefixes, set the reques
 
 **Export report** saves the latest result as HTML, JUnit XML, JSON or Markdown, made by the same code as `clrsig conform`. **Get CLI command** opens the CLI Command Builder with this page's choices already filled in (spec, base URL, environment, filters, probes, timeout, and `--read-only` unless you ticked writes), so the command it shows does what the page just did.
 
-**Baseline** (Options): choose a baseline file in the workspace and the violations recorded in it are accepted, only new ones fail the run, and the result shows how many are known, new and fixed against it; after a run, **Record as baseline** saves its violations (version 2, replacing a file only after you confirm; not available while tags or path prefixes limit the run, as with `--write-baseline`). A baseline from clrsig 0.8.9 or earlier still works and is flagged as old.
+**Baseline** (Options): choose a baseline file in the workspace and the violations recorded in it are accepted, only new ones fail the run, and the result shows how many are known, new and fixed against it; after a run, **Record as baseline** saves its violations (version 2, replacing a file only after you confirm; not available while tags or path prefixes limit the run, as with `--write-baseline`). A baseline from clrsig 0.8.9 or earlier still works and is flagged as old. A run in which no operation got an answer cannot be recorded.
 
 ---
 
@@ -957,7 +957,7 @@ clrsig conform openapi.yaml --base-url http://localhost:8080 --negative --format
 | `--format`, `-f` / `--output`, `-o` | `text`, `json`, `junit`, `html` or `markdown`; write the report to a file. |
 | `--report` | `format=file`, repeatable: also write a report in another format from the same run. |
 | `--var` | `name=value`, repeatable: set or override an environment variable for this run. |
-| `--write-baseline` | Record today's violations in a file (YAML, or JSON for a `.json` name) and exit `0`. |
+| `--write-baseline` | Record today's violations in a file (YAML, or JSON for a `.json` name) and exit `0`. When no operation got an answer, nothing is written, a file that is there is unchanged, and the exit code is `2`. |
 | `--baseline` | Accept the violations recorded in that file: only **new** ones fail the run, and fixed ones are reported. |
 
 Exit codes: `0` all operations conformed, `1` violations or execution failures, `2` spec parse or configuration error, or a `--tags` / `--paths` filter that matches no operation. A run that checked nothing (an empty spec, or every operation skipped) is `NOTHING CHECKED` in every report format and in the app, never `PASSED` (releases up to 0.15.0 said so only in the text report). Each report also names the filters that limited the run. In the JSON report, read `outcome` (`passed`, `failed`, `nothing-checked`, `nothing-changed`). With `--baseline`, a run whose only failures are known ones prints `PASSED with N known violations`.
@@ -1001,7 +1001,7 @@ clrsig conform openapi.yaml -b http://localhost:8080 --baseline conform-baseline
 
 A violation is recorded by the **check** that found it (for example `CS-RESP-005`), the operation and the field, not by the wording of the message, so upgrading clrsig does not turn recorded violations into new ones. A baseline written by clrsig 0.8.9 or earlier (`schemaVersion: "1"`) still works and is flagged as old; run `--write-baseline` once to upgrade it. A baseline in the new format cannot be read by an older clrsig.
 
-The baseline summary (`Baseline: 12 known, 1 new, 3 fixed`, with each new and fixed violation) is printed to stderr, so `--format json` on stdout stays machine-readable. When violations are fixed, run `--write-baseline` again to remove them, so quality can only improve; a regression of a fixed one then fails. A violation is identified by its operation (`GET /users/{id}`), its kind (`request`, `response`, `error`, `probe`) and the field and rule that broke, not by ids or timestamps, so the file does not change between runs. The JUnit/HTML/JSON reports still list every violation; only the exit code follows the baseline. Secrets never appear in the file.
+The baseline summary (`Baseline: 12 known, 1 new, 3 fixed`, with each new and fixed violation) is printed to stderr, so `--format json` on stdout stays machine-readable. When violations are fixed, run `--write-baseline` again to remove them, so quality can only improve; a regression of a fixed one then fails. A violation is identified by its operation (`GET /users/{id}`), its kind (`request`, `response`, `error`, `probe`) and the field and rule that broke, not by ids or timestamps, so the file does not change between runs. The JUnit/HTML/JSON reports still list every violation; only the exit code follows the baseline. Secrets never appear in the file. An operation that got no answer was not checked, so its recorded violations are counted neither as known nor as fixed.
 
 ### `clrsig diff` and `clrsig impact`
 
@@ -1029,7 +1029,7 @@ clrsig validate scenarios
 
 `generate` writes one request file per spec operation. It does not replace a file that exists with other content: nothing is written and it exits `2`; `--force` replaces such files (releases up to 0.13.3 replaced them without asking). The desktop **Import OpenAPI** button never replaces a file either; it gives the new one another name. `request` executes one saved request file and prints the response; one with a `{{name}}` that nothing defines is not sent (exit `1`). `validate` checks scenario files for errors without sending anything (exit `1` for errors, `2` for a file that cannot be read); like `run`, it accepts files and folders (sub-folders included unless `--no-recursive`), skipping files that are not scenarios. All three accept `--format text|json`.
 
-`validate --spec <openapi-file>` checks the spec document itself (scenarios are then optional): an operation without an `operationId` (CS-SPEC-001), a schema whose `required` lists a property it does not declare (CS-SPEC-002) and an example that breaks its format (CS-SPEC-003). Errors fail the check, warnings print as notes and fail it only with `--strict`. These are problems in the spec, not the server, so fix them before reading conformance violations; Check Conformance shows them as **Spec health** as soon as you choose a spec.
+`validate --spec <openapi-file>` checks the spec document itself (scenarios are then optional): an operation without an `operationId` (CS-SPEC-001), a schema whose `required` lists a property it does not declare (CS-SPEC-002) an example or default that does not fit its schema (CS-SPEC-003), and two paths that differ only in a parameter name (CS-SPEC-005). A published spec with these two faults still loads and can be checked against. Errors fail the check, warnings print as notes and fail it only with `--strict`. These are problems in the spec, not the server, so fix them before reading conformance violations; Check Conformance shows them as **Spec health** as soon as you choose a spec.
 
 `validate --strict` also reports scenarios that are valid but weak, as warnings that fail the check (exit `1`): a step with no assertions that extracts nothing (it passes whenever the request is answered), and a value a step extracts that no later step uses. With `--env <file>` (or `environment:` in `clrsig.yaml`) it also names a `{{name}}` that nothing defines: not a scenario variable, not extracted by an earlier step and not in the environment. Without `--strict` the command is unchanged. `--format json` gives each file a `warnings` list, and `valid` is false when there are any. It also warns when a scenario's `specFile` does not exist and, with `--env`, about a `${NAME}` in the environment that no process variable sets. The **Workspace page** lists the same findings (without the environment check, which it reports separately) as an information item per weak scenario under Needs attention, with the open-scenario button.
 
@@ -1088,7 +1088,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.28.1
+- uses: fuvito/api-workbench@v0.28.2
   with:
     command: conform
     spec: openapi.yaml

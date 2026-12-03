@@ -23,7 +23,7 @@ clrsig validate --spec <openapi-file>
 |---|---|---|
 | `--strict` | Also warns about a step that checks nothing and extracts nothing, an extraction no later step uses, and (with `--env`) a `{{name}}` that nothing defines. **Warnings then fail the check.** | |
 | `--env`, `-e` | With `--strict`: the environment the scenarios will run against. | |
-| `--spec` | Also checks this OpenAPI file: a missing `operationId`, a `required` property that is not declared, an example that breaks its format. Errors fail; warnings are notes and fail only with `--strict`. | The scenario files are then optional. |
+| `--spec` | Also checks this OpenAPI file: a missing `operationId`, a `required` property that is not declared, an example or default that does not fit its schema, paths that differ only in a parameter name. Errors fail; warnings are notes and fail only with `--strict`. | The scenario files are then optional. |
 | `--no-recursive` | For folders: only the top level. | |
 | `--format`, `-f` | `text` or `json`. | `text` |
 | `--output`, `-o` | Writes the result to a file. | |

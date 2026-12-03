@@ -7,5 +7,5 @@ variables:
   - name: shopUser
     value: "shop"
   - name: shopPassword
-    value: "shop"
+    value: "demo-pass-7291"
     secret: true

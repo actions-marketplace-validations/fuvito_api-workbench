@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -122,6 +123,10 @@ func TestMCPReadsOnlyAllowedProcessVariables(t *testing.T) {
 
 // B-167 phase 2c (CS-RUN-047): a host that is not allowed receives no connection.
 func TestMCPConnectsOnlyToAllowedHosts(t *testing.T) {
+	// listening beyond this computer makes Windows ask about the firewall for every test build
+	if runtime.GOOS == "windows" && os.Getenv("CI") == "" && os.Getenv("CLRSIG_TEST_LAN") == "" {
+		t.Skip("needs a network address; on Windows set CLRSIG_TEST_LAN=1 to run it here")
+	}
 	address := notLoopback(t)
 	var hits atomic.Int32
 	listener, err := net.Listen("tcp", net.JoinHostPort(address, "0"))

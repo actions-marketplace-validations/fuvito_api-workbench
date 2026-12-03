@@ -68,6 +68,8 @@ var docOnly = map[string]bool{
 	"CS-RUN-049":   true, // smoke steps write a path parameter in its style
 	"CS-RUN-050":   true, // large numbers are written in full, not as 1e+06
 	"CS-RUN-051":   true, // whole numbers above 2^53 from a spec or a JSON scenario lose digits (a gap)
+	"CS-RUN-052":   true, // no baseline is recorded from a run nothing answered
+	"CS-RUN-053":   true, // an operation without an answer fixes nothing in a baseline
 	"CS-SPEC-004":  true, // a web page given as a spec is said to be one
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,

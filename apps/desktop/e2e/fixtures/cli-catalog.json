@@ -576,7 +576,7 @@
           "enum": [],
           "default": "",
           "label": "OpenAPI spec to check",
-          "help": "Also check the spec itself: a missing operationId, a required property that is not declared, an example that breaks its format.",
+          "help": "Also check the spec itself: a missing operationId, a required property that is not declared, an example or default that does not fit its schema, paths that differ only in a parameter name.",
           "example": "openapi.yaml",
           "group": "essential"
         },

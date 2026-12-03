@@ -160,7 +160,7 @@ func ResolveEnvironment(env *domain.Environment, eng *Engine) (*domain.Environme
 		val, _ := r.Get(v.Name)
 		out.Variables = append(out.Variables, domain.EnvironmentVariable{Name: v.Name, Value: val, Secret: v.Secret, Expanded: true, Unset: r.unset[v.Name], Literal: v.Literal})
 	}
-	return &out, r.TakeErrors()
+	return &out, r.TakeAllErrors()
 }
 
 // WithOverrides returns a copy of env with each name=value in vars overriding or adding a

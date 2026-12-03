@@ -29,7 +29,7 @@ func MissingSecret(env *domain.Environment, req *domain.Request) error {
 // made, or a {{name}} that would reach the server with its braces. howToFix ends the message with
 // where the person can give the value. nil means it can be sent.
 func NotSendable(r *Resolver, env *domain.Environment, req *domain.Request, howToFix string) error {
-	if errs := r.TakeErrors(); len(errs) > 0 {
+	if errs := r.TakeAllErrors(); len(errs) > 0 {
 		msgs := make([]string, len(errs))
 		for i, e := range errs {
 			msgs[i] = e.Error()

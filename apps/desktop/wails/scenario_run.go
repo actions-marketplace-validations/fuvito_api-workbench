@@ -366,6 +366,7 @@ func (s *ScenarioService) refuseRun(entry history.ScenarioRunRecord, sc *domain.
 // notRun logs a run that ended before anything was sent.
 func (s *ScenarioService) notRun(entry history.ScenarioRunRecord, reason string, out ScenarioResultIO) ScenarioResultIO {
 	entry.Status, entry.NotRunReason = history.RunNotRun, reason
+	out = withSteps(out)
 	out.RunID, _ = s.logRun(entry)
 	return out
 }
@@ -459,4 +460,13 @@ func specFindings(sr scenario.StepResult, secrets []string) []ConformFindingIO {
 		op.StatusCode = sr.Response.StatusCode
 	}
 	return findingsIO(reporting.Explain(op, secrets))
+}
+
+// withSteps gives a result without steps an empty list. A missing list reaches the app as null,
+// and the screen that reads it went blank.
+func withSteps(r ScenarioResultIO) ScenarioResultIO {
+	if r.Steps == nil {
+		r.Steps = []StepResultIO{}
+	}
+	return r
 }

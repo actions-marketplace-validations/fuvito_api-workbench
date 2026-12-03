@@ -555,7 +555,8 @@ describe('ScenarioViewer — running', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Run/ }))
     expect(await screen.findByText('Scenario could not start.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Setup' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getAllByText(/variable "x" is bad/).length).toBeGreaterThan(0)
+    // under the header and in the Setup result: the reason is there without a click
+    expect(screen.getAllByText(/variable "x" is bad/).length).toBeGreaterThan(1)
   })
 
   it('shows accumulated coverage returned by the run', async () => {

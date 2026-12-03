@@ -127,15 +127,15 @@ func (r *NegativeResult) FailingProbes() int {
 	return n
 }
 
-// WithoutUnchecked drops from the fixed violations those of a probe a rate limit left unchecked:
-// nothing says it is fixed.
+// WithoutUnchecked drops from the fixed violations those of a probe that got no answer, or that a
+// rate limit left unchecked: nothing says it is fixed.
 func WithoutUnchecked(fixed []Violation, neg *NegativeResult) []Violation {
 	if neg == nil {
 		return fixed
 	}
 	unchecked := map[string]bool{}
 	for _, p := range neg.Probes {
-		if p.RateLimited() {
+		if p.RateLimited() || p.Error != "" {
 			unchecked[p.Method+" "+p.Path+"\x00"+p.Description] = true
 		}
 	}

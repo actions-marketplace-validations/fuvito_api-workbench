@@ -340,7 +340,7 @@ var catalog = []Command{
 			{
 				Name: "spec", Kind: KindFile, Role: RoleSpec, Accepts: specExts,
 				Label:   "OpenAPI spec to check",
-				Help:    "Also check the spec itself: a missing operationId, a required property that is not declared, an example that breaks its format.",
+				Help:    "Also check the spec itself: a missing operationId, a required property that is not declared, an example or default that does not fit its schema, paths that differ only in a parameter name.",
 				Example: "openapi.yaml",
 				Group:   GroupEssential,
 			},

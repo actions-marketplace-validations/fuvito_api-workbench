@@ -16,13 +16,15 @@ import (
 type Spec struct {
 	doc     *openapi3.T
 	rawPath string
-	// ignoredExample is the problem found in an example that breaks a checked format; the spec is
-	// accepted without validating its examples (see ParseBytes).
+	// ignoredExample is the first problem found in the examples and defaults of a spec that was
+	// accepted without checking them, and twinPaths are paths that differ only in a parameter name (see
+	// acceptHarmlessFaults).
 	ignoredExample string
+	twinPaths      [][2]string
 }
 
-// IgnoredExampleProblem is empty unless the spec has an example that does not match its format
-// (for example an email or uuid); then it says what is wrong. The spec still loads.
+// IgnoredExampleProblem is empty unless the spec has an example or default that does not fit its schema; then
+// it says what is wrong. The spec still loads.
 func (s *Spec) IgnoredExampleProblem() string { return s.ignoredExample }
 
 // explainExternalRef adds what to do to the error for a $ref that leaves the document, which on its
@@ -60,23 +62,17 @@ func ParseBytes(data []byte, format string) (*Spec, error) {
 
 	restore := setAsideNonJSONExamples(doc)
 	err = doc.Validate(context.Background())
-	ignored := ""
-	if err != nil && onlyAFormatExample(err) {
-		// An example that breaks one of the formats checked since 0.9.0 is a mistake in the spec,
-		// not a reason to refuse it: specs that used to load must still load. The examples are
-		// not checked at all in that case; the problem is kept for the caller.
-		if err2 := doc.Validate(context.Background(), openapi3.DisableExamplesValidation()); err2 == nil {
-			ignored, err = err.Error(), nil
-		} else {
-			err = err2
-		}
+	var ignored string
+	var twins [][2]string
+	if err != nil {
+		ignored, twins, err = acceptHarmlessFaults(doc, err)
 	}
 	restore()
 	if err != nil {
 		return nil, fmt.Errorf("invalid OpenAPI spec: %w", err)
 	}
 
-	return &Spec{doc: doc, ignoredExample: ignored}, nil
+	return &Spec{doc: doc, ignoredExample: ignored, twinPaths: twins}, nil
 }
 
 // Info returns the spec title and version.

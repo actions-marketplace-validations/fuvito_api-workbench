@@ -1,6 +1,7 @@
 package variables
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -22,9 +23,14 @@ type Resolver struct {
 	// unset holds, for each variable whose value rests on an unset ${NAME}, those references.
 	// used collects the ones substituted since it was last cleared, and inRequest those that the
 	// last request filled in uses.
-	unset     map[string][]EnvRef
-	used      []EnvRef
-	inRequest []EnvRef
+	unset map[string][]EnvRef
+	// failed holds, for each variable whose value a dynamic function could not make (its own, or
+	// that of a value it is built from), why; everFailed keeps them all, in the order of
+	// definition. A failure is reported where the value is used, not where it was defined.
+	failed     map[string][]error
+	everFailed []error
+	used       []EnvRef
+	inRequest  []EnvRef
 }
 
 // NewResolver builds a resolver whose dynamic values ({{$guid}}, {{$randomInt 1 9}}, …) use a
@@ -40,7 +46,7 @@ func NewResolverWith(env *domain.Environment, eng *Engine) *Resolver {
 	if eng == nil {
 		eng = NewEngine(RandomSeed())
 	}
-	r := &Resolver{vars: make(map[string]string), eng: eng, unset: map[string][]EnvRef{}}
+	r := &Resolver{vars: make(map[string]string), eng: eng, unset: map[string][]EnvRef{}, failed: map[string][]error{}}
 	if env != nil {
 		r.allowed = env.AllowedProcessVars
 		for _, v := range env.Variables {
@@ -59,6 +65,7 @@ func (r *Resolver) define(v domain.EnvironmentVariable) {
 	if v.Literal {
 		r.vars[v.Name] = v.Value
 		delete(r.unset, v.Name)
+		delete(r.failed, v.Name)
 		return
 	}
 	text, refs := v.Value, append([]EnvRef(nil), v.Unset...)
@@ -72,8 +79,23 @@ func (r *Resolver) define(v domain.EnvironmentVariable) {
 			refs = append(refs, EnvRef{Name: name, Var: v.Name, NotAllowed: true})
 		}
 	}
-	before := len(r.used)
+	before, errsBefore := len(r.used), len(r.errs)
 	r.vars[v.Name] = r.evaluate(text)
+	var failures []error
+	for _, e := range r.errs[errsBefore:] {
+		// a failure of a value this one is built from already says which value it is
+		if _, named := e.(valueError); !named {
+			e = valueError{fmt.Errorf("the value of {{%s}} could not be made: %w", v.Name, e)}
+			r.everFailed = append(r.everFailed, e)
+		}
+		failures = append(failures, e)
+	}
+	r.errs = r.errs[:errsBefore]
+	if len(failures) > 0 {
+		r.failed[v.Name] = failures
+	} else {
+		delete(r.failed, v.Name)
+	}
 	refs = append(refs, r.used[before:]...)
 	r.used = r.used[:before]
 	if len(refs) > 0 {
@@ -88,6 +110,7 @@ func (r *Resolver) lookup(name string) (string, bool) {
 	v, ok := r.vars[name]
 	if ok {
 		r.used = append(r.used, r.unset[name]...)
+		r.errs = append(r.errs, r.failed[name]...)
 	}
 	return v, ok
 }
@@ -125,12 +148,37 @@ func (r *Resolver) Define(vars []domain.EnvironmentVariable) {
 	}
 }
 
-// TakeErrors returns the dynamic-value errors collected since the last call (an unknown
-// function, a bad argument, …) and clears them. A value that failed is left as written.
+// TakeErrors returns the dynamic-value errors of what was filled in since the last call (an
+// unknown function, a bad argument, …), each once, and clears them. They include those of the
+// values that were used; one that no text used is not among them (see TakeAllErrors). A value that
+// failed is left as written.
 func (r *Resolver) TakeErrors() []error {
-	errs := r.errs
+	errs := once(r.errs)
 	r.errs = nil
 	return errs
+}
+
+// TakeAllErrors is TakeErrors together with every value that could not be made, used or not, for
+// a caller that sends nothing when anything is wrong.
+func (r *Resolver) TakeAllErrors() []error {
+	errs := once(append(append([]error(nil), r.everFailed...), r.errs...))
+	r.errs, r.everFailed = nil, nil
+	return errs
+}
+
+// valueError is a failure that already names the variable whose value could not be made.
+type valueError struct{ error }
+
+func once(errs []error) []error {
+	var out []error
+	seen := map[string]bool{}
+	for _, e := range errs {
+		if !seen[e.Error()] {
+			seen[e.Error()] = true
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 func (r *Resolver) evaluate(s string) string {
@@ -144,6 +192,7 @@ func (r *Resolver) evaluate(s string) string {
 func (r *Resolver) Set(name, value string) {
 	r.vars[name] = value
 	delete(r.unset, name)
+	delete(r.failed, name)
 }
 
 // Interpolate replaces all {{name}} references in s with their resolved values.

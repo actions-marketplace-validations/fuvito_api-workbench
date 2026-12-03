@@ -145,10 +145,16 @@ func (s *Spec) Lint() []SpecIssue {
 	}
 
 	if s.ignoredExample != "" {
-		add(SpecIssue{Check: "CS-SPEC-003", Severity: SpecWarning, Where: "an example in the spec",
-			What: "An example in the spec does not match its own format.",
-			Why:  "Examples are documentation and test data; one that breaks its schema misleads readers. The spec still loads, and none of its examples were checked.",
-			Fix:  "Correct the example. The first problem found: " + firstLine(s.ignoredExample)})
+		add(SpecIssue{Check: "CS-SPEC-003", Severity: SpecWarning, Where: "an example or default in the spec",
+			What: "An example or default in the spec does not fit its own schema.",
+			Why:  "Examples and defaults are documentation and test data; one that breaks its schema misleads readers, and a request generated from it may be refused. The spec still loads, and its other examples and defaults were not reported.",
+			Fix:  "Correct it. The first problem found: " + firstLine(s.ignoredExample)})
+	}
+	for _, twin := range s.twinPaths {
+		add(SpecIssue{Check: "CS-SPEC-005", Severity: SpecWarning, Where: twin[0] + " and " + twin[1],
+			What: "Two paths differ only in the name of a parameter.",
+			Why:  "OpenAPI does not allow it: an address fits both. The spec still loads because no method is declared on both, so each request has one operation; other tools may refuse the document or pick the wrong path.",
+			Fix:  "Give both paths the same parameter name and declare the methods under one path."})
 	}
 
 	sort.SliceStable(out, func(i, j int) bool {

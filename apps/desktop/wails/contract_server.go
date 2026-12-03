@@ -12,6 +12,10 @@ import (
 // are listed in docs/enhancements/2026-11-30-contract-validation-server.md.
 const contractToken = "shop-token"
 
+// contractPassword shares no part with a name in the sample: a secret is masked wherever its text
+// appears, and the password "shop" turned shopToken into ***Token.
+const contractPassword = "demo-pass-7291"
+
 func newContractMux() http.Handler {
 	mux := http.NewServeMux()
 	for _, release := range []string{"before", "after"} {
@@ -38,7 +42,7 @@ func contractHealth(w http.ResponseWriter, _ *http.Request, _ bool) {
 // contractSignIn renames the token field in the later release.
 func contractSignIn(w http.ResponseWriter, r *http.Request, changed bool) {
 	var in struct{ Username, Password string }
-	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Username != "shop" || in.Password != "shop" {
+	if err := json.NewDecoder(r.Body).Decode(&in); err != nil || in.Username != "shop" || in.Password != contractPassword {
 		demoErrJSON(w, http.StatusUnauthorized, "wrong user name or password")
 		return
 	}
