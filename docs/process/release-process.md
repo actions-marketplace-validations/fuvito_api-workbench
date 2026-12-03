@@ -47,6 +47,7 @@ Then update every `uses:` reference to this Action in the current documents to t
 
 `help/changelog.md` is the one copy of the release notes (the About dialog shows it) — add a new entry above the others; don't edit old ones.
 
+- [ ] **The first `## ` heading of `help/changelog.md` is the tag you are about to push** (0.27.0 was tagged without it, and its desktop app reports 0.26.0; no test can see the tag)
 - [ ] Version bumped in both files (also the two version tests: `AboutDialog.test.tsx`, `App.test.tsx`)
 - [ ] Release notes entry added in `help/changelog.md`
 
@@ -203,7 +204,7 @@ After the initial listing (see `docs/process/manual-steps.md`), subsequent relea
 
 ```yaml
 # In any test workflow
-- uses: fuvito/api-workbench@v0.26.0
+- uses: fuvito/api-workbench@v0.28.0
   with:
     command: conform
     spec: openapi.yaml

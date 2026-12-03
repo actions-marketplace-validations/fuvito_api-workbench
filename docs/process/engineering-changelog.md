@@ -1861,3 +1861,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Guarded by** `coverage/environments_test.go` and `TestCoveragePerEnvironmentFromTheAppAndTheCLI` (a real `clrsig` run and an app run), Contracts tab tests.
 - **Behaviour change:** numbers can show more Failing than before. A failure under a renamed or deleted environment stays until Reset data. **Risk:** an earlier release recording into a new file drops the per-environment results.
 - **Not done:** no `--env` choice on `clrsig coverage`; screenshots not remade. Not released.
+
+### 2026-12-02 — 0.28.0 prepared; 0.27.0 went out without its version and notes
+
+- **Found:** the `chore: prepare v0.27.0 release` commit changed the README and screenshots only. `help/changelog.md` and the user guide stayed at 0.26.0, so the released 0.27.0 desktop app reports 0.26.0 and the documents named the Action at `@v0.26.0`. `clrsig`, the Docker image and the packages take their version from the tag and were right. `TestDocumentedActionRefsNameThisVersion` passed because the notes and the references agreed with each other.
+- **Done:** notes for 0.28.0, and 0.27.0's added after the fact (saying so); version and Action references at 0.28.0; a line in the release checklist. The 0.27.0 files are not rebuilt.
+- **Not done:** nothing automatic compares the tag with the notes.

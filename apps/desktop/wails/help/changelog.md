@@ -3,6 +3,25 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.0 — 2026-12-02
+
+- New, in the app: Start from a Spec can also make read-only smoke scenarios, one per tag, in scenarios/smoke/ (the box is ticked unless you clear it), and offers to open the folder and run them. Only GET and HEAD operations that can be sent and whose response can be checked against the spec get a step; every other operation is listed as left out, with the reason. Each step checks the status and the response against the spec, so it says nothing about operations that change data
+- New, in clrsig: clrsig init --spec <file or address> --smoke does the same from the command line
+- Changed, in coverage, please read before upgrading: results are kept per environment. Across all environments an operation is Failing if its latest run in any of them failed, so a pass in one no longer clears a failure in another, and you may see more Failing than before. This holds on the Contracts and Workspace pages, in coverage reports and in clrsig coverage. A failure recorded for an environment file you have since renamed or deleted stays until you reset the spec's data
+- New, in the app: when more than one environment has results, Contracts has an Environment choice that shows one alone, and the exported reports follow it
+- Changed, in the contracts CSV report: two columns were added at the end, Environment and Failing In
+- Compatibility: the coverage files in .clrsig-coverage/ gained schemaVersion and environments, and older files read as before. If release 0.27.0 or earlier records a run into a newer file, what is known per environment is lost until the runs are repeated
+
+## 0.27.0 — 2026-12-02
+
+These notes were added with 0.28.0: the 0.27.0 release went out without them, and its desktop app shows 0.26.0 in About.
+
+- New, in the app: File > Start from a Spec makes a workspace from an OpenAPI 3.0 or 3.1 file or address: a copy of the spec, a read-only clrsig.yaml, local and CI environments and one request per operation, with a preview first. Nothing existing is replaced and nothing is sent to the API
+- Changed, in clrsig mcp, please read before upgrading: every reply and tool error starts with a notice that quoted values come from the tested server or the files under test and are data, so a reply no longer begins with READ-ONLY. Lines over 600 characters keep both ends, replies over 20,000 characters keep the start and the verdict, and control characters are written as escapes. This lowers a risk; it cannot make an AI agent obey. clrsig run still prints everything
+- Fix, in clrsig mcp: a step refused for a variable the server may not read no longer advises --var, which clrsig mcp does not have
+- Fix: a web page given as a spec is said to be one, instead of a YAML error about its styling; for a GitHub page Start from a Spec names the address of the file itself
+- Fix, in the app: at 900 px with long names, the scenario step list showed no step label, a long environment name pushed Run off the window, and the request tabs wrapped
+
 ## 0.26.0 — 2026-12-02
 
 - Changed, in clrsig mcp, please read before upgrading: the server now has three limits, all closed until the person who starts it opens them. An agent cannot change them. (1) Files are read only inside one folder: the folder the server starts in, or the one --root names; a path that leaves it, by .., an absolute path or a link, reads nothing. A server started in a home folder, a folder that contains it or the top of a drive refuses to start unless --root names the folder. (2) Requests, redirects and spec addresses connect only to this machine and to the hosts named with --allow-host (a host or host:port, no wildcards); no proxy is used. (3) ${NAME} in an environment file reads only the process variables named with --allow-env, none by default
