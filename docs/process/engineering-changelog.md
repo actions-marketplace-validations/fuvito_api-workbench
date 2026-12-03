@@ -1879,3 +1879,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Changed:** `release.yml` starts with `check-notes` (`scripts/check_release_notes.py`): the first entry of `help/changelog.md` must be the tag's version and list a change, and the user guide must name it. Every other job waits for it.
 - **Guarded by** `scripts/test_check_release_notes.py` and `TestNothingIsReleasedBeforeTheNotesAreChecked`.
 - **Not tried** in a real release run: the first will be the next tag. It does not check that CI passed on the tagged commit.
+
+### 2026-12-02 — The sandbox with the released 0.28.0: a smoke scenario gap (CS-RUN-049, B-211)
+
+- **Checked:** the released Windows `clrsig` v0.28.0 against the sandbox container: every expectation file and 60 random specs as expected.
+- **Found:** `init --smoke` sends an array path parameter in `label` or `matrix` style as plain text, so a correct API answers 400 and the step fails. The tests of B-205 had no styled parameter. Recorded as a gap; **not fixed**.
+- **Also:** CS-RUN-048 now says "from 0.27.0" instead of "the next release".
