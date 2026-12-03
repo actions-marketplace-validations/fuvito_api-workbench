@@ -1,6 +1,6 @@
 # A place of its own for the Spec report
 
-**Status:** In progress: accepted and built 2026-12-03, not released · Backlog: B-224 · Follows [Spec report](2026-12-03-spec-report.md)
+**Status:** Done: accepted and built 2026-12-03, released in 0.28.5 · Backlog: B-224 · Follows [Spec report](2026-12-03-spec-report.md)
 
 ## 1. Summary
 

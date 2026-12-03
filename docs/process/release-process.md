@@ -204,7 +204,7 @@ After the initial listing (see `docs/process/manual-steps.md`), subsequent relea
 
 ```yaml
 # In any test workflow
-- uses: fuvito/api-workbench@v0.28.4
+- uses: fuvito/api-workbench@v0.28.5
   with:
     command: conform
     spec: openapi.yaml

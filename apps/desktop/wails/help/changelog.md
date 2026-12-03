@@ -3,6 +3,13 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.5 — 2026-12-03
+
+- New, in the app: Spec Report has its own page, with an icon in the left bar below Check Conformance and a sidebar listing the workspace specs. Choose a spec, paste an address or choose any file; nothing is sent to the API the spec describes
+- Changed: Spec report on Check Conformance, and beside a scenario that could not start, now open that page. The report window and the link "Report on another file or address" are gone
+- Changed: the left bar has one more icon. Hide it under Settings, Left bar; the Requests only and Contract Validation buttons there hide it too
+- No change to clrsig
+
 ## 0.28.4 — 2026-12-03
 
 - New, in the app: Report on another file or address, on Check Conformance, makes a spec report for a spec that is not in the workspace: paste its address, or choose any file with Browse (up to 64 MB). A large spec such as GitHub's could not be reported on in the app before
