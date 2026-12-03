@@ -1,22 +1,22 @@
 class Clrsig < Formula
   desc "Contract Validation and Spec Conformance CLI"
   homepage "https://github.com/fuvito/api-workbench"
-  version "0.28.0"
+  version "0.28.1"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
       url "https://github.com/fuvito/api-workbench/releases/download/v#{version}/clrsig-darwin-arm64"
-      sha256 "4411307fd70dcfc074d03f5bab7875b2fa4e2f93de621556ba433f83f7bb5979"
+      sha256 "dc197e8d98d42664770042ab43f08aba46b7c1a268627b0223e927484b7e39e4"
     else
       url "https://github.com/fuvito/api-workbench/releases/download/v#{version}/clrsig-darwin-amd64"
-      sha256 "742ed158ae1a690afb49f5b654e55a848d10cddd50c1f7af996803a4c323caf3"
+      sha256 "4963bfa305724b79c8d156e4d386a8cfaf9dc3ace72757355bc03b75774d2da5"
     end
   end
 
   on_linux do
     url "https://github.com/fuvito/api-workbench/releases/download/v#{version}/clrsig-linux-amd64"
-    sha256 "84d29db99ac1f001d5cb69608d135adeafb9ed336145bf37bd958f4965640985"
+    sha256 "0616c0ee287d4ee36e2299201c3ea580e5d876340d44d5a3dfc5e2a8923bdfc1"
   end
 
   def install
