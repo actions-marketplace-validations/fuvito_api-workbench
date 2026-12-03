@@ -63,6 +63,17 @@ func UnsetMessage(refs []EnvRef) string {
 	return strings.Join(parts, "; ")
 }
 
+// UnsetAdvice is what a person running a scenario can do about variables that are not set. One the run may
+// not read gets none: its message already says what to do, and setting it would not help.
+func UnsetAdvice(refs []EnvRef) string {
+	for _, ref := range refs {
+		if !ref.NotAllowed {
+			return " (set it, or give the value with --var or in the environment)"
+		}
+	}
+	return ""
+}
+
 // UnresolvedPlaceholders lists, in order and without repeats, the {{names}} still present in a
 // request after variables were filled in: the ones nothing in the environment or the overrides
 // provided. Dynamic functions ({{$name}}) are not listed; their failures are reported separately.

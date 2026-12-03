@@ -286,7 +286,7 @@ func (r *Runner) runStep(ctx context.Context, step *domain.ScenarioStep, resolve
 	// A value built on an unset ${NAME} still holds that text, which must not reach the server as if
 	// it were the value.
 	if unset := resolver.TakeUnset(); len(unset) > 0 {
-		sr.Error = "not sent: " + variables.UnsetMessage(unset) + " (set it, or give the value with --var or in the environment)"
+		sr.Error = "not sent: " + variables.UnsetMessage(unset) + variables.UnsetAdvice(unset)
 		return sr
 	}
 	// A {{name}} nothing gave a value to would go out with its braces in the URL, header or body,

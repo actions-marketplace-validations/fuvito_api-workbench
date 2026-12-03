@@ -1798,3 +1798,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Checked with the released Windows `clrsig`:** checksum and version; the sandbox's six expectation files and 60 fuzzed specs; four MCP calls over stdio (outside the root, an unlisted host, an unlisted variable: refused; a scenario on this machine: passed).
 - **Followed up:** sandbox pinned to `v0.26.0` and its CI started; website updated and pushed (the owner deploys it); course chapter on MCP and verification log updated.
 - **Not done:** no real agent app was tried on this version; the desktop app was not run by hand.
+
+### 2026-12-02 — `clrsig mcp` v0.26.0 tried with Claude Code; one wording fault fixed
+
+- **Tried:** the released Windows v0.26.0 from Claude Code 2.1.334 (headless, a throwaway MCP configuration, throwaway folders, a local stand-in for "another host" on the machine's own network address). Limits closed: a scenario outside the root, a step and a spec address on the other host (nothing reached it), an unlisted variable (value never in a reply), a `DELETE`, and a coverage folder outside were refused; a local scenario passed and `conform` ran read-only. With `--root`, `--allow-host`, `--allow-env`: the other host and the variable worked, the outside file stayed refused. Started in the home folder, the server did not start; Claude Code shows only "failed".
+- **Fault found and fixed (not released):** a scenario step refused for a variable that is not allowed ended with "set it, or give the value with --var or in the environment"; setting it would not help and `clrsig mcp` has no `--var`. That advice is now added only for variables that are really not set (`variables.UnsetAdvice`); the MCP test requires that the refusal does not mention `--var`.
+- **Not tried:** other agent apps, macOS and Linux, `--allow-writes`.

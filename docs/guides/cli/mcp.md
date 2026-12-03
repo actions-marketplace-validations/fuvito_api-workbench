@@ -106,7 +106,7 @@ Where that file is depends on the agent: see its documentation. Use the full pat
 | Official MCP Inspector 2.17.0, `--protocol-era legacy` (its command line’s default) and `auto` | Connected. In legacy mode all four tools were called |
 | The same with `--protocol-era modern` | Did **not** connect: `Version negotiation failed` |
 
-Other apps, and macOS and Linux, were not tried. Releases up to 0.20.1 answer `ping` with an error, which an app that uses it to check the connection may read as a failed server.
+Tried again on 2026-12-02, Windows, with the released v0.26.0 and Claude Code 2.1.334: it connected; the four tools were listed and used; a file outside the root, an unlisted host (a step and a spec address), an unlisted variable and a `DELETE` were refused; with `--root`, `--allow-host` and `--allow-env` the same calls worked; started in a home folder, the server did not start. Other apps, and macOS and Linux, were not tried. Releases up to 0.20.1 answer `ping` with an error, which an app that uses it to check the connection may read as a failed server.
 
 ## The tools
 
@@ -132,7 +132,7 @@ The tools return text, the same kind of report the command line prints, which th
 | A tool says a file is `outside the folder this server may read` | The file is outside the root, or a link leads out of it. Move it into the project, or add `--root <folder>` to the server's `args` if you mean the agent to read there. The reply is the same whether the file exists or not. |
 | A tool says `not an allowed destination` | The request, a redirect or a spec address goes to another machine. Add `--allow-host` with that host (and port) if the agent should reach it. |
 | A step says `environment variable NAME is not allowed for this server` | Add `--allow-env NAME` if the agent may use that value. |
-| The server does not start and says `refusing to start` | It was started in a home folder or the top of a drive. Start it in a project folder, or add `--root <folder>`. |
+| The server does not start and says `refusing to start` | It was started in a home folder or the top of a drive. Start it in a project folder, or add `--root <folder>`. An agent app may only say that the server **failed**, without the reason (Claude Code 2.1.334 does): run `clrsig mcp` in that folder yourself to read it. |
 | `writes are not allowed`, or `these steps can change data` | Decide whether the agent should change that server's data. If so, add `--allow-writes` to the server's `args`, and check no project file says `readOnly: true`. |
 | Operations show `SKIP` and the reply says `READ-ONLY` | They were not checked. Allow writes only against data you can lose. |
 

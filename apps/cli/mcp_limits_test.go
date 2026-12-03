@@ -91,7 +91,7 @@ func TestMCPReadsOnlyAllowedProcessVariables(t *testing.T) {
 	t.Run("not allowed: nothing is sent and the reply says what the person can do", func(t *testing.T) {
 		for _, args := range []map[string]any{{"scenario": scen, "envFile": envWith("CLRSIG_TEST_SECRET")}, {"scenario": own}} {
 			text, sent := run(t, scenarioRun(args))
-			if len(sent) != 0 || !strings.Contains(text, "not allowed") || !strings.Contains(text, "--allow-env CLRSIG_TEST_SECRET") {
+			if len(sent) != 0 || !strings.Contains(text, "not allowed") || !strings.Contains(text, "--allow-env CLRSIG_TEST_SECRET") || strings.Contains(text, "--var") {
 				t.Errorf("sent %v\n%s", sent, text)
 			}
 		}
