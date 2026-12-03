@@ -3,6 +3,12 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.1 — 2026-12-03
+
+- Fix: smoke scenarios (Start from a Spec, and clrsig init --smoke) write a path parameter in the style the spec declares: simple, label or matrix. 0.28.0 sent an array as 1%2C2%2C3 whatever the style, so a correct API refused the step. A value that cannot be written that way now leaves the operation out, with the reason
+- What to do if 0.28.0 made such a scenario: existing files are never replaced, so delete the file in scenarios/smoke/ and make it again, or correct the address in it
+- For people who release: the release workflow now builds nothing unless the tag is the version the release notes and the user guide name
+
 ## 0.28.0 — 2026-12-02
 
 - New, in the app: Start from a Spec can also make read-only smoke scenarios, one per tag, in scenarios/smoke/ (the box is ticked unless you clear it), and offers to open the folder and run them. Only GET and HEAD operations that can be sent and whose response can be checked against the spec get a step; every other operation is listed as left out, with the reason. Each step checks the status and the response against the spec, so it says nothing about operations that change data
