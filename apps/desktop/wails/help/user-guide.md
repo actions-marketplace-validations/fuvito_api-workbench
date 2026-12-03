@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.28.5
+**Version:** 0.28.6
 
 ---
 
@@ -1035,7 +1035,7 @@ clrsig validate scenarios
 
 `validate --spec <openapi-file>` checks the spec document itself (scenarios are then optional): an operation without an `operationId` (CS-SPEC-001), a schema whose `required` lists a property it does not declare (CS-SPEC-002) an example or default that does not fit its schema (CS-SPEC-003), and two paths that differ only in a parameter name (CS-SPEC-005). A published spec with these two faults still loads and can be checked against. Errors fail the check, warnings print as notes and fail it only with `--strict`. These are problems in the spec, not the server, so fix them before reading conformance violations; Check Conformance shows them as **Spec health** as soon as you choose a spec.
 
-**The Spec Report page (from 0.28.5).** **Spec Report** in the left bar tells what is wrong, doubtful or worth a look in an OpenAPI document; nothing is sent to the API it describes. Choose a spec of the workspace (also in the page’s sidebar), or paste an `https` address or choose any file with **Browse…** and press **Show report** (up to 64 MB; no workspace needed). From the release after 0.28.5 the app’s spec lists and **Start from a Spec** take the same size (before: 4 MB and 10 MB), and a list names a spec it leaves out. **Spec report** under the spec on **Check Conformance**, and beside **Details in Setup** when a scenario that names a spec could not start, open the same page. It shows 100 findings of each check; **Download HTML** or **Download Markdown** holds all. In 0.28.3 and 0.28.4 the report was a window opened by those links.
+**The Spec Report page (from 0.28.5).** **Spec Report** in the left bar tells what is wrong, doubtful or worth a look in an OpenAPI document; nothing is sent to the API it describes. Choose a spec of the workspace (also in the page’s sidebar), or paste an `https` address or choose any file with **Browse…** and press **Show report** (up to 64 MB; no workspace needed). From 0.28.6 the app’s spec lists and **Start from a Spec** take the same size (before: 4 MB and 10 MB), and a list names a spec it leaves out. **Spec report** under the spec on **Check Conformance**, and beside **Details in Setup** when a scenario that names a spec could not start, open the same page. It shows 100 findings of each check; **Download HTML** or **Download Markdown** holds all. In 0.28.3 and 0.28.4 the report was a window opened by those links.
 
 **Spec report (from 0.28.3).** On the command line, `clrsig validate --spec <spec> --format html` (or `markdown`) writes that page; it takes no scenario files. The result says whether the spec loads and counts the errors and warnings (above the findings for a refused spec, below them otherwise). A spec that is **refused** lists every fault found in one pass (CS-SPEC-006), and each wrong example or default is named, not only the first. Each finding gives the line where the operation, path or component starts, which is not always the line of the faulty field. "In one pass" is not a promise of every fault: a document that cannot be read, or with a `$ref` that cannot be followed, stops at the first, so run it again after correcting. Text output lists 20 findings of each check and counts the rest; `--format json` holds them all, with `check`, `severity`, `where`, `line`, `why` and `fix`, and `loads` for the spec. Exit codes are unchanged. **Possible problems (from 0.28.3):** a component nothing refers to (CS-SPEC-007), a success response without a schema (CS-SPEC-008) and a secured operation without a `401` or `403` (CS-SPEC-009). They **may or may not be errors**, are listed apart (`possible` in JSON), and change neither the verdict nor an exit code, also with `--strict`.
 
@@ -1096,7 +1096,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.28.5
+- uses: fuvito/api-workbench@v0.28.6
   with:
     command: conform
     spec: openapi.yaml

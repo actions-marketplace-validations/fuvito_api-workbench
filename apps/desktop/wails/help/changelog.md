@@ -3,6 +3,14 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.6 — 2026-12-03
+
+- Changed, in the app: a scenario run no longer sends a cookie back by itself; only a step that sets a Cookie header sends one, as in clrsig. A scenario that relied on the automatic cookie now needs a Set-Cookie extraction and a Cookie header (see the user guide)
+- Fixed, in the app: stopping a dev server reopens the workspace that was open before it. The Demo Server cannot be started while another dev server runs
+- Fixed, in the app: a passed assertion says what it checked instead of showing a bare tick
+- Changed, in the app: specs up to 64 MB are listed and read, also by Start from a Spec, and a larger one is named as left out. A very large spec needs much memory
+- Fixed: whole numbers above 9007199254740992 in the expected values of a JSON scenario file keep every digit; numbers read from a spec may still be rounded
+
 ## 0.28.5 — 2026-12-03
 
 - New, in the app: Spec Report has its own page, with an icon in the left bar below Check Conformance and a sidebar listing the workspace specs. Choose a spec, paste an address or choose any file; nothing is sent to the API the spec describes
