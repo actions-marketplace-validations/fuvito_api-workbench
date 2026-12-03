@@ -275,6 +275,8 @@ export interface SpecReport {
   loads: boolean
   errors: number
   warnings: number
+  /** Findings that may or may not be errors */
+  possible: number
   groups: SpecGroup[]
   error?: string
 }

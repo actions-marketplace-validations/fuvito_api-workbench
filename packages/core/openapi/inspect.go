@@ -24,16 +24,38 @@ type Report struct {
 	Issues    []SpecIssue
 }
 
-// Counts returns how many findings are errors and how many are warnings.
+// Counts returns how many findings are errors and how many are warnings. Possible problems are
+// neither: see Possible.
 func (r *Report) Counts() (errs, warns int) {
 	for _, i := range r.Issues {
-		if i.Severity == SpecError {
+		switch i.Severity {
+		case SpecError:
 			errs++
-		} else {
+		case SpecWarning:
 			warns++
 		}
 	}
 	return errs, warns
+}
+
+// Possible is how many findings may or may not be errors.
+func (r *Report) Possible() (n int) {
+	for _, i := range r.Issues {
+		if i.Severity == SpecPossible {
+			n++
+		}
+	}
+	return n
+}
+
+func severityRank(s string) int {
+	switch s {
+	case SpecError:
+		return 0
+	case SpecWarning:
+		return 1
+	}
+	return 2
 }
 
 // IssueGroup is the findings of one check and severity. Why is said once for all of them; Fix too
@@ -91,7 +113,7 @@ func Inspect(data []byte, format string) Report {
 		lint = slices.DeleteFunc(lint, func(i SpecIssue) bool {
 			return i.Check == "CS-SPEC-003" || i.Check == "CS-SPEC-005"
 		})
-		r.Issues = append(faults, lint...)
+		r.Issues = append(append(faults, lint...), possibleProblems(data, doc)...)
 	} else {
 		r.Issues = faults
 	}
@@ -101,10 +123,7 @@ func Inspect(data []byte, format string) Report {
 	locate(data, r.Issues)
 	slices.SortStableFunc(r.Issues, func(a, b SpecIssue) int {
 		if a.Severity != b.Severity {
-			if a.Severity == SpecError {
-				return -1
-			}
-			return 1
+			return severityRank(a.Severity) - severityRank(b.Severity)
 		}
 		return strings.Compare(a.Check, b.Check)
 	})
@@ -281,6 +300,9 @@ func locate(data []byte, issues []SpecIssue) {
 	}
 	for i := range issues {
 		issue := &issues[i]
+		if issue.Line > 0 {
+			continue
+		}
 		// lint names a place such as "components.schemas.S.items" or "GET /x response 200"
 		switch {
 		case issue.Operation != "":

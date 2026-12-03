@@ -54,6 +54,8 @@ With --spec <openapi-file>, also check the spec itself, before conformance resul
 without an operationId, a schema whose required lists a property it does not declare, an example or default that
 does not fit its schema, two paths that differ only in a parameter name. A spec that is refused lists every fault found in one pass (there may
 be more), each with the line where the faulty part starts. Errors fail the check; warnings are shown as notes and fail it only with --strict.
+Possible problems (a component nothing refers to, a response without a schema, a secured operation without a 401
+or 403) may or may not be errors and never fail it.
 With --spec and no scenarios, --format html or markdown writes the report as a page to hand on. The scenarios are optional
 when --spec is given.`,
 		Args: cobra.ArbitraryArgs,
@@ -119,6 +121,8 @@ when --spec is given.`,
 					for _, i := range report.Issues {
 						issue := scenario.Issue{Message: specSentence(i)}
 						switch {
+						case i.Severity == openapi.SpecPossible:
+							// listed from the report; it changes nothing
 						case i.Severity == openapi.SpecError:
 							r.issues = append(r.issues, issue)
 						case strict:
@@ -185,6 +189,8 @@ when --spec is given.`,
 					Warnings []jsonIssue `json:"warnings,omitempty"`
 					// Notes are spec findings that do not fail the check without --strict.
 					Notes []jsonIssue `json:"notes,omitempty"`
+					// Possible are findings of the --spec document that may or may not be errors.
+					Possible []jsonIssue `json:"possible,omitempty"`
 					// Loads and SpecReportVersion are set for the --spec document.
 					Loads             *bool  `json:"loads,omitempty"`
 					SpecReportVersion string `json:"specReportVersion,omitempty"`
@@ -202,6 +208,8 @@ when --spec is given.`,
 							issue := jsonIssue{Message: specSentence(i) + " Why: " + i.Why + " Fix: " + i.Fix,
 								Check: i.Check, Severity: i.Severity, Where: i.Where, Line: i.Line, Why: i.Why, Fix: i.Fix}
 							switch {
+							case i.Severity == openapi.SpecPossible:
+								jr.Possible = append(jr.Possible, issue)
 							case i.Severity == openapi.SpecError:
 								jr.Issues = append(jr.Issues, issue)
 							case strict:

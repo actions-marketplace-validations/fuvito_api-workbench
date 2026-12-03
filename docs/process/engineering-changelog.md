@@ -1956,10 +1956,15 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Tried:** GitHub's published spec: 3 errors and 607 warnings in about 4 seconds.
 - **Guarded by** `TestInspectListsEveryFaultOfARefusedSpec`, `TestInspectOfASpecThatLoads`, `TestInspectOfWhatCannotBeRead`, `TestValidateSpecListsEveryFaultOfARefusedSpec`.
 - **Behaviour change:** the text and JSON of `validate --spec` have more findings and fields; "why" and "fix" are printed once per check in text. Not released.
-- **Not done:** phase 3 (extra checks, shown as possible problems).
-
 ### 2026-12-03 — Spec report, phase 2 (B-220)
 
 - **Added:** the **Spec report** dialog (Check Conformance, and a scenario that could not start), with HTML and Markdown download; `clrsig validate --spec … --format html|markdown`. The app reads a scenario’s spec from the saved scenario, as a run does, and only files of the open workspace otherwise.
 - **Guarded by** `TestSpecReportInHTMLAndMarkdown`, `TestValidateSpecWritesAPage`, `TestSpecReportInTheApp`, component tests and one browser test.
+- **Not done then:** phase 3, below.
 - **Not done:** the CLI Command Builder does not offer the two page formats (it cannot say that they exclude scenarios). Not tried by hand in the desktop app. Not released.
+
+### 2026-12-03 — Spec report, phase 3: possible problems (B-220)
+
+- **Added:** CS-SPEC-007 (component nothing refers to), 008 (success response without a schema), 009 (secured operation without 401 or 403), with severity `possible`: they may or may not be errors, are listed apart, and change neither the verdict nor an exit code, also with `--strict`. Only the spec report has them; Spec health does not.
+- **Guarded by** `TestInspectListsPossibleProblemsApart`, `TestPossibleProblemsNeverFailValidate` and the dialog test.
+- **Limit:** a schema reached only through a discriminator without a mapping is listed as unused; the text says so.

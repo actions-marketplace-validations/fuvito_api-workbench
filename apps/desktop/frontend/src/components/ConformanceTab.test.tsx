@@ -790,7 +790,7 @@ describe('baselines', () => {
 
   it('opens the spec report for the chosen spec, also for one that is refused', async () => {
     bridge.inspectConformSpec.mockResolvedValue({ error: 'parsing spec: invalid OpenAPI spec', title: '', version: '', serverUrl: '', reads: 0, writes: 0, lint: [] })
-    bridge.getSpecReport.mockResolvedValue({ source: 'api.yaml', loads: false, errors: 2, warnings: 0, groups: [] })
+    bridge.getSpecReport.mockResolvedValue({ source: 'api.yaml', loads: false, errors: 2, warnings: 0, possible: 0, groups: [] })
     render(<ConformanceTab />)
     fireEvent.change(await screen.findByLabelText(/Spec/), { target: { value: '/ws/api.yaml' } })
     fireEvent.click(await screen.findByRole('button', { name: 'Spec report' }))

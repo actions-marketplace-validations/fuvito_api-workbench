@@ -135,7 +135,7 @@ func TestValidateSpecKeepsOKBeforeTheFirstNote(t *testing.T) {
 		t.Fatal(err)
 	}
 	out, err := exec(t, "validate", "--spec", spec)
-	if err != nil || !regexp.MustCompile(`OK\s+note: \[CS-SPEC-001\][^\n]*\n  loads: 0 errors, 1 warning\n`).MatchString(out) {
+	if err != nil || !regexp.MustCompile(`OK\s+note: \[CS-SPEC-001\][^\n]*\n  possible: \[CS-SPEC-008\][^\n]*\n  loads: 0 errors, 1 warning, 1 possible problem \(may or may not be errors\)\n`).MatchString(out) {
 		t.Fatalf("%v\n%q", err, out)
 	}
 }
@@ -167,5 +167,29 @@ func TestValidateSpecWritesAPage(t *testing.T) {
 		if _, err := exec(t, args...); err == nil || !strings.Contains(err.Error(), "no scenario files") {
 			t.Errorf("%v: %v", args, err)
 		}
+	}
+}
+
+// A possible problem may be intended: it fails nothing, also with --strict.
+func TestPossibleProblemsNeverFailValidate(t *testing.T) {
+	spec := filepath.Join(t.TempDir(), "possible.yaml")
+	if err := os.WriteFile(spec, []byte("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n  /a:\n    get:\n      operationId: a\n      responses: {'200': {description: ok}}\ncomponents:\n  schemas:\n    Left: {type: string}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := exec(t, "validate", "--spec", spec, "--strict")
+	if err != nil || !strings.Contains(out, "OK") || !strings.Contains(out, "possible: [CS-SPEC-007]") || !strings.Contains(out, "2 possible problems") {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	out, err = exec(t, "validate", "--spec", spec, "--strict", "--format", "json")
+	var report []struct {
+		Valid    bool
+		Warnings []any
+		Possible []struct{ Check string }
+	}
+	if err != nil || json.Unmarshal([]byte(out), &report) != nil || !report[0].Valid || len(report[0].Warnings) != 0 || len(report[0].Possible) != 2 {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	if out, err := exec(t, "validate", "--spec", spec, "--strict", "--format", "markdown"); err != nil || !strings.Contains(out, "may or may not be errors") {
+		t.Errorf("%v\n%s", err, out)
 	}
 }

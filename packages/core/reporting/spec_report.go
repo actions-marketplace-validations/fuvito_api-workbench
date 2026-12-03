@@ -22,6 +22,9 @@ func specDoc(source string, report *openapi.Report) htmlDoc {
 	if report.Title != "" {
 		doc.Title = fmt.Sprintf("Spec report: %s %s", report.Title, report.Version)
 	}
+	if n := report.Possible(); n > 0 {
+		doc.Summary += fmt.Sprintf("  ·  %d possible problem%s (may or may not be errors)", n, plural(n))
+	}
 	switch {
 	case !report.Loads:
 		doc.Verdict = "DOES NOT LOAD"
@@ -37,8 +40,11 @@ func specDoc(source string, report *openapi.Report) htmlDoc {
 			title = c.ID + " " + c.Title
 		}
 		status, word := "WARN", "warnings"
-		if g.Severity == openapi.SpecError {
+		switch g.Severity {
+		case openapi.SpecError:
 			status, word = "ERR", "errors"
+		case openapi.SpecPossible:
+			status, word = "INFO", "possible problems (may or may not be errors)"
 		}
 		sec := htmlSection{Heading: fmt.Sprintf("%s: %d %s", title, len(g.Issues), word), Note: "Why: " + g.Why}
 		if g.Fix != "" {

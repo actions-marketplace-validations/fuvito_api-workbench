@@ -6,10 +6,11 @@ const bridge = vi.hoisted(() => ({ getSpecReport: vi.fn(), exportSpecReport: vi.
 vi.mock('@/lib/bridge', () => bridge)
 
 const refused = {
-  source: 'api.yaml', loads: false, errors: 1, warnings: 105,
+  source: 'api.yaml', loads: false, errors: 1, warnings: 105, possible: 1,
   groups: [
     { check: 'CS-SPEC-006', title: 'Document that breaks the OpenAPI rules', severity: 'error', why: 'Not loaded.', fix: 'Correct it.', total: 1, items: [{ what: 'no description', fix: 'Correct it.', line: 5 }] },
     { check: 'CS-SPEC-003', title: 'Example', severity: 'warning', why: 'Test data.', fix: '', total: 105, items: [{ what: 'schema S', fix: 'Correct the default.', line: 0 }] },
+    { check: 'CS-SPEC-007', title: 'Component nothing refers to', severity: 'possible', why: 'May be intended.', fix: 'Remove it.', total: 1, items: [{ what: 'schema Left', fix: 'Remove it.', line: 9 }] },
   ],
 }
 
@@ -22,9 +23,11 @@ describe('SpecReportDialog', () => {
 
   it('says whether the spec loads, lists the findings and how many are only in the download', async () => {
     render(<SpecReportDialog source={{ specPath: '/ws/api.yaml' }} onClose={() => {}} />)
-    expect(await screen.findByTestId('spec-report-verdict')).toHaveTextContent('The spec does not load: 1 error, 105 warnings')
+    expect(await screen.findByTestId('spec-report-verdict')).toHaveTextContent('The spec does not load: 1 error, 105 warnings, 1 possible problem')
     const dialog = screen.getByRole('dialog', { name: 'Spec report' })
     expect(dialog).toHaveTextContent('there may be more')
+    expect(dialog).toHaveTextContent('may or may not be errors')
+    expect(dialog).toHaveTextContent('1 possible problemCS-SPEC-007')
     expect(dialog).toHaveTextContent('line 5')
     expect(dialog).toHaveTextContent('Fix: Correct the default.')
     expect(dialog).toHaveTextContent('104 more are in the downloaded report.')

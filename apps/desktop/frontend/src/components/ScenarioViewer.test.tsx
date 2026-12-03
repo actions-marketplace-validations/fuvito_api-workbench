@@ -564,7 +564,7 @@ describe('ScenarioViewer — running', () => {
   it('offers the spec report beside a run that could not start, when the scenario names a spec', async () => {
     b.loadScenario.mockResolvedValue(detail({ specFile: 'api.yaml' }))
     b.runScenario.mockResolvedValue({ ...resultOf([]), error: 'nothing was sent' })
-    b.getSpecReport.mockResolvedValue({ source: 'api.yaml', loads: false, errors: 1, warnings: 0, groups: [] })
+    b.getSpecReport.mockResolvedValue({ source: 'api.yaml', loads: false, errors: 1, warnings: 0, possible: 0, groups: [] })
     mount()
     await loaded()
     fireEvent.click(screen.getByRole('button', { name: /^Run/ }))

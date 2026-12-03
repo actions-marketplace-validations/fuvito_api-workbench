@@ -69,14 +69,15 @@ export function SpecReportDialog({ source, onClose }: Props) {
             <>
               <p data-testid="spec-report-verdict" className={cn('font-semibold text-sm', !report.loads || report.errors > 0 ? 'text-red-400' : 'text-emerald-400')}>
                 {!report.loads ? 'The spec does not load' : report.errors > 0 ? 'The spec loads, with errors' : 'The spec loads'}
-                : {plural(report.errors, 'error')}, {plural(report.warnings, 'warning')}
+                : {plural(report.errors, 'error')}, {plural(report.warnings, 'warning')}{report.possible > 0 && `, ${plural(report.possible, 'possible problem')}`}
               </p>
               {!report.loads && <p className="text-[var(--color-muted-foreground)]">These were found in one pass; there may be more. Correct them and open the report again.</p>}
               <p className="text-[var(--color-muted-foreground)]">A line number is where the operation, path or component starts.</p>
+              {report.possible > 0 && <p className="text-sky-400">Possible problems may or may not be errors: they are often intended, and they change neither the verdict nor an exit code.</p>}
               {report.groups.map(g => (
                 <details key={g.severity + g.check} open={g.severity === 'error'} className="rounded border border-[var(--color-border)] px-3 py-2">
                   <summary className="cursor-pointer font-medium">
-                    <span className={g.severity === 'error' ? 'text-red-400' : 'text-amber-400'}>{plural(g.total, g.severity)}</span>
+                    <span className={g.severity === 'error' ? 'text-red-400' : g.severity === 'possible' ? 'text-sky-400' : 'text-amber-400'}>{plural(g.total, g.severity === 'possible' ? 'possible problem' : g.severity)}</span>
                     <span className="ml-1.5 font-mono text-[var(--color-muted-foreground)]">{g.check}</span> {g.title}
                   </summary>
                   <p className="mt-1 text-[var(--color-muted-foreground)]">Why: {g.why}{g.fix && ` Fix: ${g.fix}`}</p>

@@ -44,10 +44,14 @@ func specSentence(i openapi.SpecIssue) string {
 func writeSpecText(sb *strings.Builder, report *openapi.Report, strict bool) {
 	errs, warns := report.Counts()
 	count := fmt.Sprintf("%d error%s, %d warning%s", errs, plural(errs), warns, plural(warns))
+	possible := ""
+	if n := report.Possible(); n > 0 {
+		possible = fmt.Sprintf(", %d possible problem%s (may or may not be errors)", n, plural(n))
+	}
 	if report.Loads {
-		defer sb.WriteString("  loads: " + count + "\n")
+		defer sb.WriteString("  loads: " + count + possible + "\n")
 	} else {
-		sb.WriteString("  does not load: " + count + " found in one pass; there may be more\n")
+		sb.WriteString("  does not load: " + count + " found in one pass; there may be more" + possible + "\n")
 	}
 
 	total := map[string]int{}
@@ -58,6 +62,8 @@ func writeSpecText(sb *strings.Builder, report *openapi.Report, strict bool) {
 	for _, i := range report.Issues {
 		label := ""
 		switch {
+		case i.Severity == openapi.SpecPossible:
+			label = "possible: "
 		case i.Severity == openapi.SpecError && !report.Loads:
 			label = "error: "
 		case i.Severity != openapi.SpecError && strict:

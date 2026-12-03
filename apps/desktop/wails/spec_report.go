@@ -27,6 +27,7 @@ type SpecReportIO struct {
 	Loads    bool          `json:"loads"`
 	Errors   int           `json:"errors"`
 	Warnings int           `json:"warnings"`
+	Possible int           `json:"possible"`
 	Groups   []SpecGroupIO `json:"groups"`
 	Error    string        `json:"error,omitempty"`
 }
@@ -94,6 +95,7 @@ func (s *ConformanceService) SpecReport(source SpecSourceIO) SpecReportIO {
 	}
 	out := SpecReportIO{Source: name, Loads: report.Loads, Groups: []SpecGroupIO{}}
 	out.Errors, out.Warnings = report.Counts()
+	out.Possible = report.Possible()
 	for _, g := range report.Groups() {
 		group := SpecGroupIO{Check: g.Check, Severity: g.Severity, Why: g.Why, Fix: g.Fix, Total: len(g.Issues), Items: []SpecItemIO{}}
 		if c, ok := checks.ByID(g.Check); ok {
