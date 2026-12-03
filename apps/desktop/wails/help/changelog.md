@@ -3,6 +3,12 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.4 — 2026-12-03
+
+- New, in the app: Report on another file or address, on Check Conformance, makes a spec report for a spec that is not in the workspace: paste its address, or choose any file with Browse (up to 64 MB). A large spec such as GitHub's could not be reported on in the app before
+- Known: the spec lists of the app still leave out files over 4 MB, and Start from a Spec refuses more than 10 MB; the command line reads them
+- No change to clrsig
+
 ## 0.28.3 — 2026-12-03
 
 - New, in clrsig: validate --spec is a spec report. For a spec that is refused it lists every fault it finds in one pass (CS-SPEC-006), not only the first, and for any spec each wrong example or default, with the line where the operation, path or component starts. It may not find every fault at once: correct and run again
