@@ -44,6 +44,12 @@ type Info struct {
 var errSwagger = errors.New("this is a Swagger 2.0 spec. Start from a spec needs OpenAPI 3.0 or 3.1, which is what Check Conformance reads. File > Import OpenAPI makes request files from a Swagger 2.0 spec")
 
 func parse(src Source) (*openapi.Spec, error) {
+	if openapi.IsWebPage(src.Data) {
+		if raw := openapi.RawFileAddress(src.URL); raw != "" {
+			return nil, fmt.Errorf("that address is GitHub's page about the file (HTML), not the file. Use the address of the file itself: %s", raw)
+		}
+		return nil, openapi.ErrWebPage
+	}
 	if openapi.IsSwagger2(src.Data) {
 		return nil, errSwagger
 	}

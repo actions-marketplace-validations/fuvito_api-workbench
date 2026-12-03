@@ -1832,3 +1832,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **What guards it:** a server built to misbehave through the real protocol (long value, long property name, long header, escape sequence, direction override, 60 failing steps), all four tools with and without errors; edge tests of both limits.
 - **Behaviour change (risk):** an MCP reply no longer begins with `READ-ONLY`: the notice comes first. Long values are cut for the agent; `clrsig run` shows all.
 - **Not done and not claimed:** nothing detects sentences meant to steer an agent; marking at the source (3b) is not agreed. Not released.
+
+### 2026-12-02 — A web page given as a spec is said to be one (CS-SPEC-004)
+
+- **Reported by the owner:** Start from a spec with `https://github.com/go-api-libs/freepublicapis/blob/main/api/openapi.json` answered "yaml: line 46: mapping values are not allowed in this context". That address returns GitHub's HTML page about the file (line 46 is page styling); the file itself, `raw.githubusercontent.com/…`, parses (OpenAPI 3.1, 3 operations).
+- **Changed:** `openapi.ParseBytes` refuses an HTML page with a message that says so and what to do, so every command and dialog that reads a spec gives it; Start from a spec also gives the exact file address for a GitHub page address. The address is not rewritten silently: the user gives the one clrsig names.
+- **Guarded by** `TestAWebPageIsSaidToBeOne`, `TestRawFileAddress`, `TestAGitHubPageAddressIsAnsweredWithTheFilesAddress`. Not released.

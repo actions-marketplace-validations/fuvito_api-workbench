@@ -65,6 +65,7 @@ var docOnly = map[string]bool{
 	"CS-RUN-046":   true, // MCP reads only allowed process variables
 	"CS-RUN-047":   true, // MCP connects only to allowed hosts
 	"CS-RUN-048":   true, // MCP replies mark and shorten what a tested server says
+	"CS-SPEC-004":  true, // a web page given as a spec is said to be one
 	"CS-NET-001":   true, // explanations of network failures
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,

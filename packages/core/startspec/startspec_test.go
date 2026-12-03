@@ -2,6 +2,7 @@ package startspec_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -308,3 +309,19 @@ func TestTheShippedSpecs(t *testing.T) {
 		}
 	}
 }
+
+// The address copied from a browser on GitHub is a page about the file: the refusal gives the file's own.
+func TestAGitHubPageAddressIsAnsweredWithTheFilesAddress(t *testing.T) {
+	src := startspec.Source{Data: []byte("<!DOCTYPE html>\n<html></html>"), Format: "json", URL: "https://github.com/go-api-libs/freepublicapis/blob/main/api/openapi.json"}
+	for _, err := range []error{second(startspec.Inspect(src)), second(startspec.Build(src, "http://localhost:1"))} {
+		if err == nil || !strings.Contains(err.Error(), "https://raw.githubusercontent.com/go-api-libs/freepublicapis/main/api/openapi.json") {
+			t.Errorf("%v", err)
+		}
+	}
+	src.URL = "https://docs.example.com/openapi"
+	if _, err := startspec.Inspect(src); !errors.Is(err, openapi.ErrWebPage) {
+		t.Errorf("%v", err)
+	}
+}
+
+func second[T any](_ T, err error) error { return err }

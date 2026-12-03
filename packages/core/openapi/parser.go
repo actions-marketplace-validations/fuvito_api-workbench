@@ -37,6 +37,9 @@ func explainExternalRef(err error) error {
 // ParseBytes parses an OpenAPI 3.0 or 3.1 spec from raw bytes.
 // format must be "yaml", "yml", or "json".
 func ParseBytes(data []byte, format string) (*Spec, error) {
+	if IsWebPage(data) {
+		return nil, ErrWebPage
+	}
 	loader := openapi3.NewLoader()
 	loader.IsExternalRefsAllowed = false
 
