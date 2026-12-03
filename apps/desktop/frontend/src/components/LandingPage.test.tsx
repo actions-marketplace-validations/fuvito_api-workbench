@@ -9,6 +9,7 @@ function setup(over: Partial<React.ComponentProps<typeof LandingPage>> = {}) {
     demoRunning: false,
     onNewWorkspace: vi.fn(),
     onOpenWorkspace: vi.fn(),
+    onStartFromSpec: vi.fn(),
     onOpenRecentWorkspace: vi.fn(),
     onTryDemo: vi.fn(),
     onStopDemo: vi.fn(),
@@ -28,6 +29,8 @@ describe('LandingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Open Workspace/ }))
     expect(p.onNewWorkspace).toHaveBeenCalledTimes(1)
     expect(p.onOpenWorkspace).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: /Start from a spec/ }))
+    expect(p.onStartFromSpec).toHaveBeenCalledTimes(1)
   })
 
   it('offers to resume the most recent workspace', () => {

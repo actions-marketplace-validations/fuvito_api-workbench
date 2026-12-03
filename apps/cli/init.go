@@ -13,11 +13,10 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/fuvito/api-workbench/packages/core/conformance"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
 	"github.com/fuvito/api-workbench/packages/core/projectconfig"
-	"github.com/fuvito/api-workbench/packages/core/reporting"
 	"github.com/fuvito/api-workbench/packages/core/scaffold"
+	"github.com/fuvito/api-workbench/packages/core/startspec"
 )
 
 func initCmd() *cobra.Command {
@@ -154,28 +153,12 @@ func specForProjectFile(spec, absFolder string) (string, *openapi.Spec, error) {
 	return filepath.ToSlash(absSpec), parsed, nil
 }
 
-// neededBy lists the values the requests of every operation take, as clrsig conform --list does.
-// Writes are included, although a new project is read-only, so turning them on needs no new init.
+// neededBy lists the values the requests of every operation of the spec take.
 func neededBy(spec *openapi.Spec, baseURL string) ([]scaffold.NeededValue, error) {
 	if spec == nil {
 		return nil, nil
 	}
-	list, err := conformance.ListNeeds(spec, baseURL, nil, conformance.Options{})
-	if err != nil {
-		return nil, err
-	}
-	names, _ := list.Names()
-	var out []scaffold.NeededValue
-	for _, name := range names {
-		v := scaffold.NeededValue{Name: name, Secret: reporting.IsCredential(list, name)}
-		for _, op := range list.Operations {
-			if slices.Contains(op.Needs, name) {
-				v.UsedBy = append(v.UsedBy, op.Method+" "+op.SpecPath)
-			}
-		}
-		out = append(out, v)
-	}
-	return out, nil
+	return startspec.Needed(spec, baseURL)
 }
 
 // printNeeded says what the spec needs and where to put it.

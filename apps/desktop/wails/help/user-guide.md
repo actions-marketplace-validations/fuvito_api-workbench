@@ -307,6 +307,18 @@ If a placeholder has no value when a request runs, it is not sent (see "Operatio
 
 After import, the workspace panel refreshes and you can open any generated request by clicking it in the tree.
 
+### Start from a spec: a new workspace
+
+If you have an OpenAPI spec and no workspace yet, **File > Start from a Spec…** (also on the first screen, and on the Workspace page of an empty workspace) makes one:
+
+1. Choose the spec: a file, or its web address. The dialog shows its title and number of operations.
+2. Choose the server the requests go to. The address the spec declares is filled in.
+3. Choose the folder, press **Preview**, read what will be made, then press **Create**.
+
+It makes a copy of the spec in `specs/`, `clrsig.yaml`, `environments/local.yaml` and `ci.yaml`, a `scenarios/` folder and one request file per operation. **A file that is already there is never changed.** Nothing is sent to the API. The values the requests need (a token, an id) are listed in the dialog and, as comments, in the environment files. **Open and Check Conformance** goes on to a check that sends only `GET` and `HEAD`.
+
+It needs OpenAPI 3.0 or 3.1; for Swagger 2.0 use the import above. **It makes no scenarios.** A spec is only needed for what this does: to check that something that worked still works, write a scenario, with or without a spec.
+
 ### Importing a bundle (environments + scenarios)
 
 A **bundle** is one document that holds environments, reusable requests and several scenarios — typically the reply from an AI assistant (see [section 14](#14-creating-files-with-ai-assistance)). To import one:

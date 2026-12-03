@@ -5,6 +5,7 @@
 export * from './bridge/core'
 export * from './bridge/workspace'
 export * from './bridge/imports'
+export * from './bridge/specstart'
 export * from './bridge/cli'
 export * from './bridge/conformance'
 export * from './bridge/scenarios'

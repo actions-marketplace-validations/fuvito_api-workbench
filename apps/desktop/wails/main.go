@@ -39,6 +39,7 @@ func main() {
 			app.requestService,
 			app.workspaceService,
 			app.openapiService,
+			app.specStart,
 			app.importService,
 			app.bundleService,
 			app.settingsService,

@@ -56,6 +56,12 @@ export function setupMockBridge() {
       specs: [{ path: '/workspace/specs/shop.yaml', label: 'specs/shop.yaml' }],
       environments: [{ path: '/workspace/environments/local.yaml', label: 'environments/local.yaml' }],
     } as unknown,
+    specStartResult: {
+      folder: '/work/customer-onboarding-and-billing-reconciliation-service', spec: 'specs/billing.yaml', requests: 40,
+      created: ['clrsig.yaml', 'environments/local.yaml', 'environments/ci.yaml', 'scenarios', 'specs/billing.yaml',
+        ...Array.from({ length: 40 }, (_, i) => `requests/billing/accounts/get-reconciliation-statement-${i}.yaml`)],
+      kept: [], needed: Array.from({ length: 12 }, (_, i) => ({ name: `accountIdentifier${i}`, secret: false, usedBy: ['GET /accounts/{accountId}'] })),
+    } as unknown,
     workspaceOverview: {
       open: true, path: '/workspace', name: 'workspace', temporary: false,
       requests: 0, scenarios: 0, environments: 0,
@@ -273,6 +279,13 @@ export function setupMockBridge() {
         StopDemo: noop,
         IsRunning: () => Promise.resolve(false),
         GetPort: () => Promise.resolve(0),
+      },
+      SpecStartService: {
+        PickSpecFile: () => Promise.resolve('/downloads/customer-onboarding-and-billing-reconciliation-service-v2-final.yaml'),
+        PickFolder: () => Promise.resolve('/work/customer-onboarding-and-billing-reconciliation-service'),
+        Inspect: () => Promise.resolve({ title: 'Billing', version: '2', operations: 40, reads: 22, servers: ['http://localhost:8080'] }),
+        Preview: () => Promise.resolve(bridge['specStartResult']),
+        Create: () => Promise.resolve(bridge['specStartResult']),
       },
       DashboardService: {
         GetWorkspaceOverview: () => Promise.resolve(bridge['workspaceOverview']),

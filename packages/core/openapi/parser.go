@@ -3,6 +3,8 @@ package openapi
 import (
 	"context"
 	"fmt"
+	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -98,6 +100,38 @@ func (s *Spec) FirstServerURL() string {
 		return ""
 	}
 	return strings.TrimRight(s.doc.Servers[0].URL, "/")
+}
+
+// ServerURLs lists the full http and https addresses the spec declares, with the default of each server
+// variable filled in. A relative one counts only when the spec came from source, an address it can be
+// resolved against.
+func (s *Spec) ServerURLs(source string) []string {
+	var out []string
+	base, err := url.Parse(source)
+	for _, server := range s.doc.Servers {
+		if server == nil {
+			continue
+		}
+		text := server.URL
+		for name, v := range server.Variables {
+			if v != nil && v.Default != "" {
+				text = strings.ReplaceAll(text, "{"+name+"}", v.Default)
+			}
+		}
+		u, perr := url.Parse(text)
+		if perr != nil || strings.ContainsAny(text, "{}") {
+			continue
+		}
+		if u.Host == "" && source != "" && err == nil {
+			u = base.ResolveReference(u)
+			u.RawQuery, u.Fragment = "", ""
+		}
+		full := strings.TrimRight(u.String(), "/")
+		if (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.User == nil && !slices.Contains(out, full) {
+			out = append(out, full)
+		}
+	}
+	return out
 }
 
 // GenerateRequests creates one domain.Request per operation in the spec.

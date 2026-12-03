@@ -34,6 +34,7 @@ import {CliBuilderTab} from '@/components/CliBuilderTab'
 import type {CliBuilderPreset} from '@/components/CliBuilderTab'
 import {WorkspaceImportDialog} from '@/components/WorkspaceImportDialog'
 import {BundleImportDialog} from '@/components/BundleImportDialog'
+import {StartFromSpecDialog} from '@/components/StartFromSpecDialog'
 import {ImportReportDialog} from '@/components/ImportReportDialog'
 import {Sidebar} from '@/components/Sidebar'
 import {AboutDialog} from '@/components/AboutDialog'
@@ -219,6 +220,8 @@ export default function App() {
       showRailIcon('explorer')
       tabs.handleNewTab()
       setSidebarRequest('requests')
+    } else if (action === 'start-spec') {
+      setStartFromSpec(true)
     } else if (action === 'import') {
       showRailIcon('explorer')
       setSidebarRequest('import')
@@ -229,6 +232,7 @@ export default function App() {
   }
 
   // Modal / overlay state
+  const [startFromSpec, setStartFromSpec] = useState(false)
   const [showAbout, setShowAbout] = useState(false)
   const [showSandbox, setShowSandbox] = useState(false)
   const [showTips, setShowTips] = useState(false)
@@ -478,6 +482,7 @@ export default function App() {
     showAbout: () => setShowAbout(true),
     showTips: () => setShowTips(true),
     showBundleImport: () => setShowBundleImport(true),
+    showStartFromSpec: () => setStartFromSpec(true),
     localProjects,
     showSandbox: () => setShowSandbox(true),
   })
@@ -638,6 +643,17 @@ export default function App() {
               if (matchTab) tabs.removeTab(matchTab.id)
               await workspace.refreshWorkspace()
             }
+          }}
+        />
+      )}
+
+      {startFromSpec && (
+        <StartFromSpecDialog
+          suggestedFolder={workspaceOverview.overview && workspaceOverview.overview.requests === 0 && workspaceOverview.overview.scenarios === 0 && !workspaceOverview.overview.temporary ? workspace.workspacePath ?? '' : ''}
+          onClose={() => setStartFromSpec(false)}
+          onOpen={(folder, check) => {
+            setStartFromSpec(false)
+            requestWorkspaceSwitch(() => { void workspace.handleOpenWorkspaceByPath(folder).then(() => { if (check) showRailIcon('conformance') }) })
           }}
         />
       )}
@@ -1060,6 +1076,7 @@ export default function App() {
           demoRunning={demo.demoRunning}
           onNewWorkspace={workspace.handleNewWorkspace}
           onOpenWorkspace={workspace.handleOpenWorkspace}
+          onStartFromSpec={() => setStartFromSpec(true)}
           onOpenRecentWorkspace={workspace.handleOpenWorkspaceByPath}
           onTryDemo={() => requestWorkspaceSwitch(demo.handleStartDemo)}
           onStopDemo={demo.handleStopDemo}

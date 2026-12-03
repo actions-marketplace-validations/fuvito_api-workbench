@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { Play, ShieldCheck } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
-export type StartAction = 'scenarios' | 'new-scenario' | 'templates' | 'conformance' | 'request' | 'import'
+export type StartAction = 'scenarios' | 'new-scenario' | 'templates' | 'conformance' | 'request' | 'import' | 'start-spec'
 
 type Props = {
   requests: number
@@ -74,6 +74,7 @@ export function WorkspaceStart({ requests, scenarios, specs, onStart }: Props) {
       {requests === 0 && scenarios === 0 && (
         <p className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-muted-foreground)]">
           Have an OpenAPI spec or a collection?
+          <button type="button" onClick={() => onStart('start-spec')} className={cn(secondaryCls, 'text-[var(--color-foreground)]')}>Start from a spec…</button>
           <button type="button" onClick={() => onStart('import')} className={cn(secondaryCls, 'text-[var(--color-foreground)]')}>Import it as requests</button>
         </p>
       )}

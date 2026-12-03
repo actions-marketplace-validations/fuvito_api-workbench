@@ -25,6 +25,7 @@ export type AppMenuContext = {
   showAbout: () => void
   showTips: () => void
   showBundleImport: () => void
+  showStartFromSpec: () => void
   // true only in a development run of the app
   localProjects?: boolean
   showSandbox: () => void
@@ -36,7 +37,7 @@ export function buildAppMenus({
   contractPort, contractStarting, handleStartContractServer, handleStopContractServer,
   requestWorkspaceSwitch, requestCloseWorkspace,
   handleExportWorkspace, handleImportWorkspace, handleExportBundle,
-  showHelp, showAbout, showTips, showBundleImport, localProjects, showSandbox,
+  showHelp, showAbout, showTips, showBundleImport, showStartFromSpec, localProjects, showSandbox,
 }: AppMenuContext): MenuDef[] {
   // Menus — context-sensitive: landing (no workspace) vs full (workspace open)
   const helpMenu: MenuDef = {
@@ -131,6 +132,7 @@ export function buildAppMenus({
       items: [
         { kind: 'action', label: 'Open Workspace…',  onClick: () => requestWorkspaceSwitch(workspace.handleOpenWorkspace) },
         { kind: 'action', label: 'New Workspace…',   onClick: () => requestWorkspaceSwitch(workspace.handleNewWorkspace) },
+        { kind: 'action', label: 'Start from a Spec…', onClick: showStartFromSpec },
         { kind: 'action', label: 'Close Workspace',  onClick: requestCloseWorkspace },
         { kind: 'separator' },
         { kind: 'action', label: 'Export Workspace…', onClick: handleExportWorkspace },
@@ -185,6 +187,7 @@ export function buildAppMenus({
       items: [
         { kind: 'action', label: 'Open Workspace…', onClick: workspace.handleOpenWorkspace },
         { kind: 'action', label: 'New Workspace…',  onClick: workspace.handleNewWorkspace },
+        { kind: 'action', label: 'Start from a Spec…', onClick: showStartFromSpec },
         recentWorkspacesSubmenu,
         { kind: 'separator' },
         { kind: 'action', label: 'Exit', onClick: quitApp },

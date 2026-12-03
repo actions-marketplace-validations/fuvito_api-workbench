@@ -1,4 +1,4 @@
-import { FolderOpen, FolderPlus, Play, Clock, ChevronRight, Loader2, RotateCcw } from 'lucide-react'
+import { FileCode, FolderOpen, FolderPlus, Play, Clock, ChevronRight, Loader2, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
 type Props = {
@@ -7,6 +7,7 @@ type Props = {
   demoRunning: boolean
   onNewWorkspace: () => void
   onOpenWorkspace: () => void
+  onStartFromSpec: () => void
   onOpenRecentWorkspace: (path: string) => void
   onTryDemo: () => void
   onStopDemo: () => void
@@ -23,7 +24,7 @@ function workspaceDir(p: string) {
 
 export function LandingPage({
   recentWorkspaces, demoStarting, demoRunning,
-  onNewWorkspace, onOpenWorkspace, onOpenRecentWorkspace, onTryDemo, onStopDemo,
+  onNewWorkspace, onOpenWorkspace, onStartFromSpec, onOpenRecentWorkspace, onTryDemo, onStopDemo,
 }: Props) {
   return (
     <div className="flex-1 flex items-center justify-center bg-[var(--color-background)] overflow-auto">
@@ -75,6 +76,18 @@ export function LandingPage({
           >
             <FolderOpen size={15} className="shrink-0" />
             Open Workspace…
+          </button>
+          <button
+            type="button"
+            onClick={onStartFromSpec}
+            className={cn(
+              'flex items-center gap-2.5 px-4 py-2.5 rounded-lg text-sm',
+              'bg-[var(--color-muted)] text-[var(--color-foreground)] border border-[var(--color-border)]',
+              'hover:bg-[var(--color-border)] transition-colors',
+            )}
+          >
+            <FileCode size={15} className="shrink-0" />
+            Start from a spec…
           </button>
         </div>
 

@@ -36,6 +36,37 @@ func SanitizeFilename(s string) string {
 	return b.String()
 }
 
+// RequestStem is where the request made from a spec operation is saved, without the extension:
+// requests/<spec title>/<first tag>/<method-last path segment>. Slashes are forward slashes.
+func RequestStem(specTitle string, tags []string, method, path, operationID, requestTitle string) string {
+	dir := SanitizeDirName(specTitle)
+	if dir == "" {
+		dir = "imported"
+	}
+	parts := []string{"requests", dir}
+	if len(tags) > 0 {
+		if tag := SanitizeDirName(tags[0]); tag != "" {
+			parts = append(parts, tag)
+		}
+	}
+	name := ""
+	segments := strings.Split(strings.Trim(path, "/"), "/")
+	for i := len(segments) - 1; i >= 0; i-- {
+		if segments[i] != "" {
+			// {username} becomes username
+			name = strings.ToLower(method) + "-" + SanitizeFilename(strings.Trim(segments[i], "{}"))
+			break
+		}
+	}
+	for _, fallback := range []string{operationID, requestTitle, "request"} {
+		if name != "" {
+			break
+		}
+		name = SanitizeFilename(fallback)
+	}
+	return strings.Join(append(parts, name), "/")
+}
+
 // Saved is one request file written, or in a dry run, one that would be written.
 type Saved struct {
 	Path   string

@@ -11,6 +11,7 @@ type App struct {
 	workspaceService  *WorkspaceService
 	requestService    *RequestService
 	openapiService    *OpenAPIService
+	specStart         *SpecStartService
 	importService     *ImportService
 	bundleService     *BundleService
 	settingsService   *SettingsService
@@ -40,6 +41,7 @@ func NewApp() *App {
 		workspaceService:  ws,
 		requestService:    rs,
 		openapiService:    NewOpenAPIService(ws),
+		specStart:         NewSpecStartService(ws),
 		importService:     NewImportService(ws),
 		bundleService:     NewBundleService(ws),
 		settingsService:   ss,
@@ -60,6 +62,7 @@ func (a *App) startup(ctx context.Context) {
 	a.workspaceService.setContext(ctx)
 	a.requestService.setContext(ctx)
 	a.openapiService.setContext(ctx)
+	a.specStart.setContext(ctx)
 	a.importService.setContext(ctx)
 	a.bundleService.setContext(ctx)
 	a.settingsService.setContext(ctx)

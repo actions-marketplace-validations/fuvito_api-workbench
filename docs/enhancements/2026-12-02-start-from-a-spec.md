@@ -1,6 +1,6 @@
 # Start from a spec: a new workspace with its requests, environment and first scenarios
 
-**Status:** Proposed (2026-12-02)
+**Status:** In progress. **Phase 1 accepted by the owner and built 2026-12-02 (not released)**, with the recommended answers; phases 2 and 3 wait (decision 1: after the new-user test)
 
 ## Summary
 
@@ -114,3 +114,5 @@ User guide (a section "Start from a spec"), the Workspace page's "What do you wa
 | Date | Decision | Who |
 |---|---|---|
 | 2026-12-02 | Asked whether the product has spec onboarding (a workspace with all requests, and possibly scenarios); proposal requested | Owner |
+| 2026-12-02 | "B-205": build it. Taken as the recommended answers: phase 1 only; smoke scenarios decided after the new-user test | Owner |
+| 2026-12-02 | Built: Swagger 2.0 is refused with a pointer to Import OpenAPI (Check Conformance reads OpenAPI 3), request addresses are `{{baseUrl}}`, and the spec of an address is saved as a copy with the address (no password, no query) in a comment of `clrsig.yaml` | Claude |

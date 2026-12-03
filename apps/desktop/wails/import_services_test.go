@@ -164,17 +164,20 @@ func TestOpenAPIImport_FromURL(t *testing.T) {
 	}
 }
 
-func TestPathBasedFilenameAndSanitizers(t *testing.T) {
+func TestRequestFileNamesAndSanitizers(t *testing.T) {
 	for _, c := range []struct{ method, path, want string }{
 		{"GET", "/users", "get-users"},
 		{"POST", "/user/{username}", "post-username"},
 		{"DELETE", "/a/b/", "delete-b"},
-		{"GET", "/", ""},
-		{"GET", "", ""},
+		{"GET", "/", "rootOp"},
+		{"GET", "", "rootOp"},
 	} {
-		if got := pathBasedFilename(c.method, c.path); got != c.want {
-			t.Errorf("pathBasedFilename(%s,%q) = %q, want %q", c.method, c.path, got, c.want)
+		if got := importer.RequestStem("My API", []string{"Pets"}, c.method, c.path, "rootOp", "title"); got != "requests/my-api/pets/"+c.want {
+			t.Errorf("RequestStem(%s,%q) = %q, want %q", c.method, c.path, got, c.want)
 		}
+	}
+	if got := importer.RequestStem("", nil, "GET", "/", "", ""); got != "requests/imported/request" {
+		t.Errorf("nothing to name it by: %q", got)
 	}
 	if got := sanitizeDirName("My API_v2!"); got != "my-api-v2" {
 		t.Errorf("sanitizeDirName: %q", got)
