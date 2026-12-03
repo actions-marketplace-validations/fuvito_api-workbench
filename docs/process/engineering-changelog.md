@@ -1931,3 +1931,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Why:** the owner kept getting them. Windows asks when a new program listens beyond this computer, and every `go run` and `go test` builds a new program.
 - **Changed:** the example server listens on `localhost:8080` instead of every address. The one test that needs a network address (`TestMCPConnectsOnlyToAllowedHosts`) is skipped on a Windows machine outside CI unless `CLRSIG_TEST_LAN=1`; CI still runs it.
 - **Behaviour change:** the example server can no longer be reached from another computer or a container.
+
+### 2026-12-03 — 0.28.2 released
+
+- Tagged `44ca704` after CI and the vulnerability scan passed; the release and every post-release smoke job passed (17 files). It is the release of B-212, B-214 to B-216, B-218, B-219, the unanswered case of B-217, and the AI prompt change; entries above that say "not released" are in it.
+- The published Windows program ran the owner's GitHub bundle: all five scenarios run.
+- Not updated: `api-workbench-sandbox` and the course notes.
