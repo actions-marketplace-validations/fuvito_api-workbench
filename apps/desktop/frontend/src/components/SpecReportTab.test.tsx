@@ -41,6 +41,12 @@ describe('SpecReportTab', () => {
     expect(onSelectionChange).toHaveBeenLastCalledWith('/ws/api.yaml')
   })
 
+  it('says which workspace specs are too large to be listed', async () => {
+    bridge.getConformContext.mockResolvedValue({ specs, specsTooLarge: ['specs/huge.yaml'] })
+    render(<SpecReportTab />)
+    expect(await screen.findByText(/Left out, larger than 64 MB: specs\/huge\.yaml/)).toBeInTheDocument()
+  })
+
   it('takes an address or a picked file, and downloads the whole report', async () => {
     bridge.pickSpecFile.mockResolvedValue({ path: '/elsewhere/big.json' })
     render(<SpecReportTab />)

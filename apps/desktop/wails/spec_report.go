@@ -50,9 +50,6 @@ type SpecItemIO struct {
 	Line int    `json:"line"`
 }
 
-// maxReportBytes is far above any published spec; GitHub's is about 15 MB.
-const maxReportBytes = 64 << 20
-
 type PickedSpecIO struct {
 	Path  string `json:"path"`
 	Error string `json:"error,omitempty"`
@@ -76,7 +73,7 @@ func (s *ConformanceService) inspect(source SpecSourceIO) (string, *openapi.Repo
 				return "", nil, fmt.Errorf("%w, or choose it with Browse", err)
 			}
 		}
-		read, err := startspec.ReadUpTo(s.ctx, path, maxReportBytes)
+		read, err := startspec.Read(s.ctx, path)
 		if err != nil {
 			return "", nil, fmt.Errorf("reading spec: %w", err)
 		}

@@ -68,6 +68,8 @@ export interface ConformContext {
   workspace: string
   specs: CliFile[]
   environments: CliFile[]
+  // workspace specs left out of specs because of their size
+  specsTooLarge?: string[]
   // the file "Active environment" means; empty when none is selected
   activeEnvironment?: string
   // what the workspace's clrsig.yaml chooses for this page

@@ -786,6 +786,13 @@ describe('baselines', () => {
     expect(await screen.findByTestId('conform-headline')).toHaveTextContent('all known to the baseline')
   })
 
+  it('says which specs are too large to be listed', async () => {
+    const context = await bridge.getConformContext()
+    bridge.getConformContext.mockResolvedValue({ ...context, specsTooLarge: ['specs/huge.yaml'] })
+    render(<ConformanceTab />)
+    expect(await screen.findByText(/Left out, larger than 64 MB: specs\/huge\.yaml/)).toBeInTheDocument()
+  })
+
   it('asks for the Spec Report page about the chosen spec, also for one that is refused', async () => {
     bridge.inspectConformSpec.mockResolvedValue({ error: 'parsing spec: invalid OpenAPI spec', title: '', version: '', serverUrl: '', reads: 0, writes: 0, lint: [] })
     const onOpenSpecReport = vi.fn()

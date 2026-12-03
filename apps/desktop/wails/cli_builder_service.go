@@ -14,6 +14,7 @@ import (
 	"github.com/fuvito/api-workbench/packages/core/clibuild"
 	"github.com/fuvito/api-workbench/packages/core/clispec"
 	"github.com/fuvito/api-workbench/packages/core/scenario"
+	"github.com/fuvito/api-workbench/packages/core/startspec"
 )
 
 // CliBuilderService backs the CLI Command Builder page. It describes the clrsig commands,
@@ -188,7 +189,7 @@ func (s *CliBuilderService) GetCliContext() CliContextIO {
 	ctx.Scenarios = listFiles(ws, "scenarios")
 	ctx.ScenarioFolders = scenarioFolders(ws)
 	ctx.Environments = listFiles(ws, "environments")
-	ctx.Specs = findSpecs(ws)
+	ctx.Specs, _ = findSpecs(ws)
 	ctx.Requests = listFiles(ws, "requests")
 	return ctx
 }
@@ -364,9 +365,10 @@ var skipDirs = map[string]bool{".git": true, "node_modules": true, "dist": true,
 
 // findSpecs finds OpenAPI / Swagger documents in the workspace by looking at the start of
 // each YAML/JSON file. It stays shallow and bounded so a large repository does not stall the UI.
-func findSpecs(workspace string) []CliFileIO {
-	const maxDepth, maxFiles, maxSize, sniff = 4, 40, 4 << 20, 4096
-	out := []CliFileIO{}
+// A spec too large to be read is named in tooLarge, so that it does not go missing without a word.
+func findSpecs(workspace string) (out []CliFileIO, tooLarge []string) {
+	const maxDepth, maxFiles, sniff = 4, 40, 4096
+	out, tooLarge = []CliFileIO{}, []string{}
 	_ = filepath.WalkDir(workspace, func(path string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
@@ -380,7 +382,8 @@ func findSpecs(workspace string) []CliFileIO {
 		if len(out) >= maxFiles || !dataExts[strings.ToLower(filepath.Ext(path))] {
 			return nil
 		}
-		if info, err := d.Info(); err != nil || info.Size() > maxSize {
+		info, err := d.Info()
+		if err != nil {
 			return nil
 		}
 		f, err := os.Open(path)
@@ -393,12 +396,16 @@ func findSpecs(workspace string) []CliFileIO {
 		head := string(buf[:n])
 		if strings.Contains(head, "openapi:") || strings.Contains(head, `"openapi"`) ||
 			strings.Contains(head, "swagger:") || strings.Contains(head, `"swagger"`) {
-			out = append(out, CliFileIO{Path: path, Label: relLabel(workspace, path)})
+			if info.Size() > startspec.MaxSpecBytes {
+				tooLarge = append(tooLarge, relLabel(workspace, path))
+			} else {
+				out = append(out, CliFileIO{Path: path, Label: relLabel(workspace, path)})
+			}
 		}
 		return nil
 	})
 	sort.Slice(out, func(i, j int) bool { return out[i].Label < out[j].Label })
-	return out
+	return out, tooLarge
 }
 
 func relLabel(base, path string) string {

@@ -3,6 +3,7 @@ import { Download, FileSearch, Loader2 } from 'lucide-react'
 import { getConformContext, getSpecReport, exportSpecReport, pickSpecFile, saveContentToFile } from '@/lib/bridge'
 import type { CliFile, SpecReport, SpecSource } from '@/lib/bridge'
 import { cn } from '@/lib/utils'
+import { LargeSpecsNote } from './LargeSpecsNote'
 
 /** A spec another page asks this one to report on. A new id asks again. */
 export type SpecReportRequest = SpecSource & { id: number }
@@ -26,6 +27,7 @@ const button = 'rounded border border-[var(--color-border)] px-2 py-1 hover:bg-[
 
 export function SpecReportTab({ workspacePath = '', request, onSelectionChange }: Props) {
   const [specs, setSpecs] = useState<CliFile[]>([])
+  const [tooLarge, setTooLarge] = useState<string[]>([])
   const [typed, setTyped] = useState('')
   // a new object for each request, so asking again reads the spec again
   const [source, setSource] = useState<SpecSource | null>(null)
@@ -33,7 +35,7 @@ export function SpecReportTab({ workspacePath = '', request, onSelectionChange }
   const [error, setError] = useState('')
 
   const readSpecs = useCallback(() => {
-    getConformContext().then(c => setSpecs(c.specs)).catch(() => setSpecs([]))
+    getConformContext().then(c => { setSpecs(c.specs); setTooLarge(c.specsTooLarge ?? []) }).catch(() => setSpecs([]))
   }, [])
   useEffect(() => { readSpecs() }, [workspacePath, readSpecs])
 
@@ -109,6 +111,7 @@ export function SpecReportTab({ workspacePath = '', request, onSelectionChange }
               {specs.map(f => <option key={f.path} value={f.path}>{f.label}</option>)}
             </select>
           </label>
+          <LargeSpecsNote names={tooLarge} />
           <form className="flex flex-col gap-1" onSubmit={e => { e.preventDefault(); if (typed.trim()) setSource({ specPath: typed.trim() }) }}>
             <label htmlFor="spec-report-address" className="font-medium">Or any spec, by address or file</label>
             <div className="flex flex-wrap items-center gap-2">

@@ -1995,3 +1995,18 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Guarded by** `TestWholeNumbersAbove2To53InJSONScenarios` (real local server; also writing the file back).
 - **Behaviour change:** such an assertion can now give the opposite result, which is the correct one.
 - **Not done:** values from a spec are still rounded (inside kin-openapi; keeping them means reading the document a second time beside the library). Numbers beyond 64 bits are unchanged. The visual editor was not measured. Not released.
+
+### 2026-12-03 — The app reads specs up to 64 MB (B-223, CS-SPEC-010)
+
+- **Why:** GitHub’s spec (15 MB) was missing from the app’s spec lists without a word, and Start from a Spec refused it.
+- **Measured first** with a raised limit: Check Conformance loads that spec in about 2 s; Start from a Spec previews and creates in about 7 s each (1288 requests); Go heap about 1 GB.
+- **Changed:** one limit, `startspec.MaxSpecBytes` (64 MB), for the lists, Start from a Spec, `clrsig init --spec` and the Spec Report. A larger spec in a workspace is named under the list on Check Conformance and Spec Report.
+- **Guarded by** `TestLargeSpecsAreListedAndRead` and two component tests.
+- **Risk:** a spec near the limit would need several GB of memory (extrapolated, not measured).
+- **Not done:** the lists still stop at 40 specs without saying so. Not released.
+
+## 2026-12-03: three desktop findings recorded, none fixed
+
+- **What:** walking the desktop steps of the course on v0.28.5 found B-225 (stopping a dev server does not reopen the previous workspace), B-226 (passed assertions show no text) and B-227 (scenario cookies: replayed in the app, not in `clrsig`; CS-GAP-020).
+- **Guarded by:** `TestScenarioCookies_AppReplaysThemTheCommandLineDoesNot_KnownGap` for the cookie difference.
+- **Not done:** no behaviour changed; the three wait for the owner.
