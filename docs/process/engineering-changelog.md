@@ -1838,3 +1838,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Reported by the owner:** Start from a spec with `https://github.com/go-api-libs/freepublicapis/blob/main/api/openapi.json` answered "yaml: line 46: mapping values are not allowed in this context". That address returns GitHub's HTML page about the file (line 46 is page styling); the file itself, `raw.githubusercontent.com/…`, parses (OpenAPI 3.1, 3 operations).
 - **Changed:** `openapi.ParseBytes` refuses an HTML page with a message that says so and what to do, so every command and dialog that reads a spec gives it; Start from a spec also gives the exact file address for a GitHub page address. The address is not rewritten silently: the user gives the one clrsig names.
 - **Guarded by** `TestAWebPageIsSaidToBeOne`, `TestRawFileAddress`, `TestAGitHubPageAddressIsAnsweredWithTheFilesAddress`. Not released.
+
+### 2026-12-02 — 0.27.0 released
+
+- **Released** from tag `v0.27.0` on `cbfc04c` after CI and the vulnerability scan passed on that commit (started by hand). All release jobs and the post-release smoke passed; 17 release files; `releases/latest` is `v0.27.0`; the tap and Scoop were bumped.
+- **Checked with the released Windows `clrsig`:** checksum and version; the sandbox's six expectation files and 60 fuzzed specs; four MCP calls over stdio (each reply starts with the notice); the reported GitHub page address (named as a web page).
+- **Followed up:** sandbox pinned and its CI started; website updated and pushed (the owner deploys it); course updated.
+- **Not done:** Start from a spec was not tried on the released desktop build; no agent app was tried on this version.
+
