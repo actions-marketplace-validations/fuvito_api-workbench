@@ -1885,3 +1885,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Checked:** the released Windows `clrsig` v0.28.0 against the sandbox container: every expectation file and 60 random specs as expected.
 - **Found:** `init --smoke` sends an array path parameter in `label` or `matrix` style as plain text, so a correct API answers 400 and the step fails. The tests of B-205 had no styled parameter. Recorded as a gap; **not fixed**.
 - **Also:** CS-RUN-048 now says "from 0.27.0" instead of "the next release".
+
+### 2026-12-03 — Smoke scenarios write path parameters in their style (B-211, CS-RUN-049); 0.28.1 prepared
+
+- **Changed:** `openapi.pathText` writes `simple`, `label` and `matrix` path values (single, array, object, exploded or not). A value holding the style's own separator, a nested or empty one, or one that would change the path leaves the operation out. A simple-style array now has literal commas.
+- **Guarded by** `TestSmokeStepsWritePathParametersInTheirStyle` (a real local server compares what arrives). Tried on the sandbox with a locally built `clrsig`: the `label` and `matrix` steps pass.
+- **Found and not fixed:** a whole number of a million or more from a spec is sent as `1e+06` (CS-RUN-050, B-212).
+- **Not done:** scenarios made by 0.28.0 are not corrected.

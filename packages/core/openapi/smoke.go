@@ -1,6 +1,8 @@
 package openapi
 
 import (
+	"fmt"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -84,14 +86,88 @@ func smokeRequest(doc *openapi3.T, so *SmokeOperation, op *openapi3.Operation) s
 		if p.In != openapi3.ParameterInPath {
 			continue
 		}
-		value := strings.Join(values, ",")
-		// and one that changes the path would call another operation
-		if value == "" || value == "." || value == ".." || strings.ContainsAny(value, "/\\?#%") {
+		text, ok := pathText(p, parameterExample(p))
+		if !ok {
 			return "the spec's example for " + p.Name + " cannot be put into a path"
 		}
-		so.Request.URL = strings.ReplaceAll(so.Request.URL, placeholder, url.PathEscape(value))
+		so.Request.URL = strings.ReplaceAll(so.Request.URL, placeholder, text)
 	}
 	return ""
+}
+
+// pathText writes a path parameter's value in its style (simple, label or matrix), already escaped.
+// It refuses a value that would change the path, and one holding a character the style uses to separate
+// values, because the server would read it as two.
+func pathText(p *openapi3.Parameter, v any) (string, bool) {
+	style := p.Style
+	if style == "" {
+		style = openapi3.SerializationSimple
+	}
+	explode := p.Explode != nil && *p.Explode
+	var start, between string
+	switch style {
+	case openapi3.SerializationSimple:
+		between = ","
+	case openapi3.SerializationLabel:
+		start, between = ".", ","
+		if explode {
+			between = "."
+		}
+	case openapi3.SerializationMatrix:
+		start, between = ";"+url.PathEscape(p.Name)+"=", ","
+		if explode {
+			between = ";" + url.PathEscape(p.Name) + "="
+		}
+	default:
+		return "", false
+	}
+	good := true
+	piece := func(x any, separators string) string {
+		switch x.(type) {
+		case nil, []any, map[string]any:
+			good = false
+		}
+		s := fmt.Sprint(x)
+		if s == "" || strings.ContainsAny(s, "/\\?#%"+separators) {
+			good = false
+		}
+		return url.PathEscape(s)
+	}
+	separators := ","
+	if style == openapi3.SerializationLabel && explode {
+		separators = "."
+	} else if style == openapi3.SerializationMatrix && explode {
+		separators = ";"
+	}
+	var out string
+	switch x := v.(type) {
+	case []any:
+		parts := make([]string, len(x))
+		for i, item := range x {
+			parts[i] = piece(item, separators)
+		}
+		out, good = start+strings.Join(parts, between), good && len(parts) > 0
+	case map[string]any:
+		keys := slices.Sorted(maps.Keys(x))
+		parts := make([]string, len(keys))
+		pair := ","
+		if explode {
+			pair, separators = "=", separators+"="
+		}
+		for i, k := range keys {
+			parts[i] = piece(k, separators) + pair + piece(x[k], separators)
+		}
+		// an exploded object names its own keys, so matrix style does not repeat the parameter's name
+		if style == openapi3.SerializationMatrix && explode {
+			start, between = ";", ";"
+		}
+		out, good = start+strings.Join(parts, between), good && len(parts) > 0
+	default:
+		// a single value has nothing to separate it from
+		out = start + piece(x, "")
+	}
+	// "." and ".." as a whole segment would call another operation
+	return out, good && out != "." && out != ".."
 }
 
 func needsSignIn(doc *openapi3.T, op *openapi3.Operation) bool {

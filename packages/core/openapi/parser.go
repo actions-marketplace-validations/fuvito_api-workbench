@@ -218,11 +218,8 @@ func withPathParameters(item *openapi3.PathItem, op *openapi3.Operation) *openap
 	return &copied
 }
 
-// parameterValues are the values a generated request carries for a required parameter: the spec's
-// own example, default or first enum value, otherwise a {{name}} placeholder so a run that has no
-// value for it is reported as "not sent" instead of sending an empty value. An array is written
-// the way the parameter's style and explode say (a,b,c in one value, or one value per item).
-func parameterValues(p *openapi3.Parameter) []string {
+// parameterExample is the spec's own value for a parameter, or nil.
+func parameterExample(p *openapi3.Parameter) any {
 	var v any
 	switch {
 	case p.Example != nil:
@@ -248,6 +245,15 @@ func parameterValues(p *openapi3.Parameter) []string {
 			v = sc.Enum[0]
 		}
 	}
+	return v
+}
+
+// parameterValues are the values a generated request carries for a required parameter: the spec's
+// own example, default or first enum value, otherwise a {{name}} placeholder so a run that has no
+// value for it is reported as "not sent" instead of sending an empty value. An array is written
+// the way the parameter's style and explode say (a,b,c in one value, or one value per item).
+func parameterValues(p *openapi3.Parameter) []string {
+	v := parameterExample(p)
 	if v == nil {
 		return []string{"{{" + p.Name + "}}"}
 	}
