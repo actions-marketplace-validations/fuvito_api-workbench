@@ -6,7 +6,7 @@
 
 `init` creates what a project needs so that `clrsig conform`, `run` and `validate` work with few or no flags: a project file (`clrsig.yaml`), a local and a CI environment file, and empty `scenarios/`, `requests/` and `specs/` folders. `init github-actions` prints a workflow that runs the check on pull requests.
 
-It **only creates what is missing**. It never overwrites or deletes, so it is safe to run again. It sends nothing and fetches nothing from the network.
+It **only creates what is missing**. It never overwrites or deletes, so it is safe to run again. It sends nothing to your API. It fetches nothing from the network, except a spec URL given together with `--smoke`.
 
 You do not need it: every command works with flags alone.
 
@@ -23,9 +23,10 @@ Without a folder, `init` works in the current one.
 
 | Option | What it does | Default and limits |
 |---|---|---|
-| `--spec` | The OpenAPI file or URL to write into `clrsig.yaml`. A file is read: it must parse, and the values its requests need are listed, commented out, in the environment files. | A URL is written but **not** fetched, so no values are listed. |
+| `--spec` | The OpenAPI file or URL to write into `clrsig.yaml`. A file is read: it must parse, and the values its requests need are listed, commented out, in the environment files. | Without `--smoke`, a URL is written but **not** fetched, so no values are listed. |
 | `--base-url` | The server to check, written into `clrsig.yaml` and `environments/local.yaml`. | `http://localhost:8080` in the environment file. |
-| `--dry-run` | Prints what would be created and writes nothing. | |
+| `--dry-run` | Prints what would be created and writes nothing. | With `--smoke` and a spec URL, the spec is still fetched. |
+| `--smoke` | Starts a workspace from the spec: also copies the spec into `specs/`, writes one request file per operation and read-only smoke scenarios into `scenarios/smoke/`. | Needs `--spec` (OpenAPI 3.0 or 3.1). The server is `--base-url`, or the first usable `servers` entry of the spec. |
 
 ## Options: `clrsig init github-actions`
 
@@ -104,7 +105,33 @@ conform:
 - `environments/local.yaml` is for your machine. The values the spec needs are there as comments: remove the `#` and fill in the ones you want.
 - `environments/ci.yaml` reads `${API_BASE_URL}` and `${API_TOKEN}` from the process environment, so no secret is written to a file.
 
-### 4. A workflow for GitHub Actions
+### 4. Start from a spec, with smoke scenarios
+
+<!-- run: exit=0 contains="Smoke scenarios:" contains="Left out:" contains="Nothing was sent" -->
+```bash
+clrsig init my-smoke --smoke --spec examples/server/openapi.yaml --base-url http://localhost:8080
+```
+
+It makes the same files as **Start from a spec** in the desktop app, and ends like this:
+
+```text
+Smoke scenarios: 1 of 8 operations, GET and HEAD only. A pass says nothing about writes,
+signing in or the operations below.
+
+Left out:
+  not a GET or HEAD, so it may change data:
+    …
+Nothing was sent to the API. Next:
+  cd my-smoke
+  clrsig conform                  # checks the API against the spec, read-only
+  clrsig run scenarios/smoke      # runs the smoke scenarios
+```
+
+**What a smoke scenario is.** One per tag, with a step for each `GET` or `HEAD` operation that can be sent with the values there are. Each step checks the status the spec declares, and the response against the spec. An operation gets no step, and is listed with the reason, when it may change data, needs a request body, needs a value or a sign-in the environment does not have, declares no `2xx` response, or when its response could not be matched to it in the spec. A pass shows that those reads answered as the spec says. It says nothing about writes, signing in, data handed from one request to the next, or what your consumers need beyond the spec. Parameter values are the spec's examples: change one your server does not have. Some APIs change things on a `GET`; run only against a server where that is acceptable.
+
+A secured or `{id}` operation gets a step only if `environments/local.yaml` already has the value when `init --smoke` runs. Scenario files are never replaced: to make them again after adding a value, delete the file in `scenarios/smoke/` first.
+
+### 5. A workflow for GitHub Actions
 
 <!-- run: exit=0 contains="command: conform" contains="upload-artifact" -->
 ```bash

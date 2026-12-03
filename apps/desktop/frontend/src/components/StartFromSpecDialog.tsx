@@ -5,12 +5,15 @@ import { inputCls } from '@/lib/styles'
 import { createFromSpec, inspectStartSpec, pickSpecStartFile, pickSpecStartFolder, previewSpecStart } from '@/lib/bridge'
 import type { SpecStartInfo, SpecStartResult } from '@/lib/bridge'
 
+/** What to do with the workspace once it is open. */
+export type SpecStartNext = { check?: boolean; run?: string[] }
+
 type Props = {
   /** Filled in as the folder, for example the open workspace when it is still empty. */
   suggestedFolder?: string
   onClose: () => void
-  /** Opens the folder that was made; check says to go on to Check Conformance. */
-  onOpen: (folder: string, check: boolean) => void
+  /** Opens the folder that was made, and goes on to Check Conformance or runs scenario files of it. */
+  onOpen: (folder: string, next: SpecStartNext) => void
 }
 
 const labelCls = 'text-xs font-medium text-[var(--color-muted-foreground)] uppercase tracking-wide'
@@ -49,6 +52,37 @@ function Needed({ result }: { result: SpecStartResult }) {
   )
 }
 
+function Smoke({ result, made }: { result: SpecStartResult; made: boolean }) {
+  const reasons = new Map<string, string[]>()
+  for (const l of result.leftOut) reasons.set(l.reason, [...(reasons.get(l.reason) ?? []), l.operation])
+  const total = result.smokeSteps + result.leftOut.length
+  const files = result.scenarios.length
+  const kept = result.scenarios.filter(s => result.kept.includes(s)).length
+  return (
+    <div data-testid="smoke-summary" className="flex flex-col gap-1">
+      <p className="text-xs">
+        {result.smokeSteps === 0
+          ? `No smoke scenarios: none of the ${total} operations can be checked read-only with the values there are.`
+          : `Smoke scenarios: ${result.smokeSteps} of ${total} operations, in ${files} ${files === 1 ? 'file' : 'files'}. They send only GET and HEAD, and check the status and the response against the spec. A pass says nothing about writes, signing in or the operations left out.`}
+      </p>
+      {kept > 0 && <p className="text-xs">{kept} of these files {made ? 'were' : 'are'} there already and {made ? 'were' : 'will be'} kept as they are.</p>}
+      {result.leftOut.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-xs font-medium">Left out, and why ({result.leftOut.length})</summary>
+          <ul aria-label="Left out" className="mt-1 max-h-32 overflow-auto text-[11px] text-[var(--color-muted-foreground)]">
+            {[...reasons].map(([reason, operations]) => (
+              <li key={reason}>
+                <span className="text-[var(--color-foreground)]">{reason}</span>
+                <span className="font-mono break-all">: {operations.join(', ')}</span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  )
+}
+
 // A workspace made from an OpenAPI spec. The dialog only asks and shows: what is made, and that nothing is
 // replaced, is decided by the core. Nothing is written before Create, and nothing is sent to the API.
 export function StartFromSpecDialog({ suggestedFolder = '', onClose, onOpen }: Props) {
@@ -56,16 +90,20 @@ export function StartFromSpecDialog({ suggestedFolder = '', onClose, onOpen }: P
   const [info, setInfo] = useState<SpecStartInfo | null>(null)
   const [server, setServer] = useState('')
   const [folder, setFolder] = useState(suggestedFolder)
+  const [smoke, setSmoke] = useState(true)
   const [preview, setPreview] = useState<{ key: string; result: SpecStartResult } | null>(null)
   const [done, setDone] = useState<SpecStartResult | null>(null)
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
 
-  const input = { source: source.trim(), folder: folder.trim(), server: server.trim() }
+  const input = { source: source.trim(), folder: folder.trim(), server: server.trim(), smoke }
   const key = JSON.stringify(input)
   // a preview counts only for exactly what is in the fields now
   const current = preview && preview.key === key ? preview.result : null
   const ready = !!info && !info.error && input.server !== '' && input.folder !== ''
+
+  // only files made just now are offered to run: a kept file may be anything, writes included
+  const runnable = done ? done.scenarios.filter(s => done.created.includes(s)) : []
 
   async function attempt<T>(what: string, run: () => Promise<T>): Promise<T | undefined> {
     setBusy(what)
@@ -131,12 +169,15 @@ export function StartFromSpecDialog({ suggestedFolder = '', onClose, onOpen }: P
               <Files title="Made" names={done.created} />
               <Files title="Kept as they were" names={done.kept} />
               <Needed result={done} />
-              <p className="text-xs text-[var(--color-muted-foreground)]">Check Conformance sends only GET and HEAD for this workspace. No scenarios were made.</p>
+              {smoke && <Smoke result={done} made />}
+              <p className="text-xs text-[var(--color-muted-foreground)]">
+                Check Conformance sends only GET and HEAD for this workspace.{runnable.length > 0 && ' The smoke scenarios send real requests to the server of the active environment, which is the local one for a new workspace.'}
+              </p>
             </>
           ) : (
             <>
               <p className="text-xs text-[var(--color-muted-foreground)]">
-                Makes a workspace around an OpenAPI spec: a copy of the spec, a project file, environments and one request per operation. A file that is already there is never changed. To check that what works keeps working, a scenario needs no spec.
+                Makes a workspace around an OpenAPI spec: a copy of the spec, a project file, environments, one request per operation and, if you like, read-only smoke scenarios. A file that is already there is never changed. To check that what works keeps working, a scenario needs no spec.
               </p>
 
               <div className="flex flex-col gap-1.5">
@@ -175,6 +216,10 @@ export function StartFromSpecDialog({ suggestedFolder = '', onClose, onOpen }: P
                       <button type="button" onClick={() => void chooseFolder()} disabled={!!busy} className={sideCls}><FolderOpen size={12} aria-hidden /> Choose folder…</button>
                     </div>
                   </div>
+                  <label className="flex items-start gap-2 text-xs">
+                    <input type="checkbox" checked={smoke} onChange={e => setSmoke(e.target.checked)} className="mt-0.5" />
+                    <span>Make read-only smoke scenarios: a step for each GET or HEAD operation that needs nothing the spec does not give</span>
+                  </label>
                 </>
               )}
 
@@ -184,6 +229,7 @@ export function StartFromSpecDialog({ suggestedFolder = '', onClose, onOpen }: P
                   <Files title="To be made" names={current.created} />
                   <Files title="Kept as they are" names={current.kept} />
                   <Needed result={current} />
+                  {smoke && <Smoke result={current} made={false} />}
                 </div>
               )}
             </>
@@ -193,13 +239,14 @@ export function StartFromSpecDialog({ suggestedFolder = '', onClose, onOpen }: P
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-[var(--color-border)] shrink-0">
+        <div className="flex flex-wrap items-center justify-end gap-2 px-5 py-3 border-t border-[var(--color-border)] shrink-0">
           {busy && <Loader2 size={13} className="animate-spin text-[var(--color-muted-foreground)]" aria-label="Working" />}
           {done ? (
             <>
               <button type="button" onClick={onClose} className={secondaryCls}>Close</button>
-              <button type="button" onClick={() => onOpen(done.folder, false)} className={secondaryCls}>Open workspace</button>
-              <button type="button" onClick={() => onOpen(done.folder, true)} className={primaryCls}>Open and Check Conformance</button>
+              <button type="button" onClick={() => onOpen(done.folder, {})} className={secondaryCls}>Open workspace</button>
+              {runnable.length > 0 && <button type="button" onClick={() => onOpen(done.folder, { run: runnable })} className={secondaryCls}>Open and run the smoke scenarios</button>}
+              <button type="button" onClick={() => onOpen(done.folder, { check: true })} className={primaryCls}>Open and Check Conformance</button>
             </>
           ) : (
             <>

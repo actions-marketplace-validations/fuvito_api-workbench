@@ -15,6 +15,7 @@ const made: SpecStartResult = {
   folder: '/work/pets', spec: 'specs/pets.yaml', requests: 2,
   created: ['clrsig.yaml', 'environments/local.yaml', 'specs/pets.yaml'], kept: [],
   needed: [{ name: 'token', secret: true, usedBy: ['POST /pets', 'GET /pets/{id}', 'DELETE /pets/{id}'] }],
+  scenarios: [], smokeSteps: 0, leftOut: [],
 }
 
 beforeEach(() => {
@@ -46,7 +47,7 @@ describe('StartFromSpecDialog', () => {
 
     await d.click(/Choose folder/)
     await d.click('Preview')
-    expect(b.previewSpecStart).toHaveBeenCalledWith({ source: '/downloads/pets.yaml', folder: '/work/pets', server: 'https://pets.test' })
+    expect(b.previewSpecStart).toHaveBeenCalledWith({ source: '/downloads/pets.yaml', folder: '/work/pets', server: 'https://pets.test', smoke: true })
     expect(b.createFromSpec).not.toHaveBeenCalled()
     expect(screen.getByRole('region', { name: 'Preview' })).toHaveTextContent('Nothing is written yet')
     expect(screen.getByRole('list', { name: 'To be made' })).toHaveTextContent('environments/local.yaml')
@@ -56,7 +57,7 @@ describe('StartFromSpecDialog', () => {
     expect(screen.getByRole('heading', { name: 'Workspace made' })).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toHaveTextContent('Nothing was sent to the API')
     await d.click('Open and Check Conformance')
-    expect(d.onOpen).toHaveBeenCalledWith('/work/pets', true)
+    expect(d.onOpen).toHaveBeenCalledWith('/work/pets', { check: true })
   })
 
   it('asks for a new preview when something changes, so Create never makes what was not shown', async () => {
@@ -96,5 +97,41 @@ describe('StartFromSpecDialog', () => {
     const text = screen.getByRole('dialog').textContent ?? ''
     expect(text).toContain('a scenario needs no spec')
     expect(text).not.toMatch(/spec is required|you need a spec/i)
+  })
+
+  it('says what the smoke scenarios cover, why operations are left out, and runs only files it made', async () => {
+    const withSmoke: SpecStartResult = {
+      ...made, created: [...made.created, 'scenarios/smoke/pets.yaml'], kept: ['scenarios/smoke/mine.yaml'],
+      scenarios: ['scenarios/smoke/pets.yaml', 'scenarios/smoke/mine.yaml'], smokeSteps: 2,
+      leftOut: [{ operation: 'POST /pets', reason: 'may change data' }, { operation: 'DELETE /pets/{id}', reason: 'may change data' }],
+    }
+    b.previewSpecStart.mockResolvedValue(withSmoke)
+    b.createFromSpec.mockResolvedValue(withSmoke)
+    const d = setup('/work/pets')
+    await d.click(/Choose file/)
+    expect(screen.getByRole('checkbox', { name: /smoke scenarios/ })).toBeChecked()
+    await d.click('Preview')
+    const summary = screen.getByTestId('smoke-summary')
+    expect(summary).toHaveTextContent('2 of 4 operations, in 2 files')
+    expect(summary).toHaveTextContent('A pass says nothing about writes')
+    expect(summary).toHaveTextContent('1 of these files are there already and will be kept')
+    expect(screen.getByRole('list', { name: 'Left out' })).toHaveTextContent('may change data: POST /pets, DELETE /pets/{id}')
+    await d.click('Create')
+    await d.click('Open and run the smoke scenarios')
+    expect(d.onOpen).toHaveBeenCalledWith('/work/pets', { run: ['scenarios/smoke/pets.yaml'] })
+  })
+
+  it('makes no smoke scenarios when unticked, and offers no run when none were made', async () => {
+    const d = setup('/work/pets')
+    await d.click(/Choose file/)
+    await d.click('Preview')
+    expect(screen.getByTestId('smoke-summary')).toHaveTextContent('No smoke scenarios')
+    fireEvent.click(screen.getByRole('checkbox', { name: /smoke scenarios/ }))
+    expect(screen.queryByRole('region', { name: 'Preview' })).not.toBeInTheDocument()
+    await d.click('Preview')
+    expect(b.previewSpecStart).toHaveBeenLastCalledWith(expect.objectContaining({ smoke: false }))
+    expect(screen.queryByTestId('smoke-summary')).not.toBeInTheDocument()
+    await d.click('Create')
+    expect(screen.queryByRole('button', { name: /run the smoke/ })).not.toBeInTheDocument()
   })
 })

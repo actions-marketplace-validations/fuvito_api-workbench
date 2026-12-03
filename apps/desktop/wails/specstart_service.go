@@ -2,21 +2,14 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
-	"io/fs"
-	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 
 	"github.com/fuvito/api-workbench/packages/core/startspec"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
-
-const maxSpecBytes = 10 << 20
 
 // SpecStartService is "Start from a spec": a workspace made from an OpenAPI spec. What is made is decided in
 // the core (startspec); this reads the spec the user named and shows the outcome.
@@ -30,6 +23,13 @@ func NewSpecStartService(ws *WorkspaceService) *SpecStartService {
 }
 
 func (s *SpecStartService) setContext(ctx context.Context) { s.ctx = ctx }
+
+func (s *SpecStartService) context() context.Context {
+	if s.ctx == nil {
+		return context.Background()
+	}
+	return s.ctx
+}
 
 // SpecStartInfoIO is what a spec holds, shown before anything is made.
 type SpecStartInfoIO struct {
@@ -47,6 +47,8 @@ type SpecStartInputIO struct {
 	Source string `json:"source"`
 	Folder string `json:"folder"`
 	Server string `json:"server"`
+	// Smoke asks for read-only smoke scenarios.
+	Smoke bool `json:"smoke"`
 }
 
 // SpecStartNeededIO is a value the requests take that the new environment does not have yet.
@@ -64,7 +66,18 @@ type SpecStartResultIO struct {
 	Created  []string            `json:"created"`
 	Kept     []string            `json:"kept"`
 	Needed   []SpecStartNeededIO `json:"needed"`
-	Error    string              `json:"error,omitempty"`
+	// Scenarios are the smoke scenario files, SmokeSteps their steps, and LeftOut the operations
+	// that got none.
+	Scenarios  []string             `json:"scenarios"`
+	SmokeSteps int                  `json:"smokeSteps"`
+	LeftOut    []SpecStartLeftOutIO `json:"leftOut"`
+	Error      string               `json:"error,omitempty"`
+}
+
+// SpecStartLeftOutIO is an operation that got no smoke step, and why.
+type SpecStartLeftOutIO struct {
+	Operation string `json:"operation"`
+	Reason    string `json:"reason"`
 }
 
 // PickSpecFile opens a file dialog; empty when cancelled.
@@ -86,7 +99,7 @@ func (s *SpecStartService) PickFolder() (string, error) {
 // Inspect reads the spec and says what it holds.
 func (s *SpecStartService) Inspect(source string) SpecStartInfoIO {
 	out := SpecStartInfoIO{Servers: []string{}}
-	src, err := readSpecSource(source)
+	src, err := startspec.Read(s.context(), source)
 	if err == nil {
 		var info startspec.Info
 		if info, err = startspec.Inspect(src); err == nil {
@@ -123,7 +136,7 @@ func (s *SpecStartService) Create(input SpecStartInputIO) SpecStartResultIO {
 }
 
 func (s *SpecStartService) run(input SpecStartInputIO, dryRun bool) SpecStartResultIO {
-	out := SpecStartResultIO{Created: []string{}, Kept: []string{}, Needed: []SpecStartNeededIO{}}
+	out := SpecStartResultIO{Created: []string{}, Kept: []string{}, Needed: []SpecStartNeededIO{}, Scenarios: []string{}, LeftOut: []SpecStartLeftOutIO{}}
 	fail := func(err error) SpecStartResultIO {
 		out.Error = err.Error()
 		return out
@@ -136,11 +149,14 @@ func (s *SpecStartService) run(input SpecStartInputIO, dryRun bool) SpecStartRes
 	if info, err := os.Stat(folder); folder != "" && err == nil && !info.IsDir() {
 		return fail(fmt.Errorf("%s is a file, not a folder", folder))
 	}
-	src, err := readSpecSource(input.Source)
+	if folder != "" && !filepath.IsAbs(folder) {
+		return fail(fmt.Errorf("%s is not a full folder path", folder))
+	}
+	src, err := startspec.Read(s.context(), input.Source)
 	if err != nil {
 		return fail(err)
 	}
-	plan, err := startspec.Build(src, input.Server)
+	plan, err := startspec.Build(src, startspec.Options{Server: input.Server, Smoke: input.Smoke, Folder: folder})
 	if err != nil {
 		return fail(err)
 	}
@@ -148,6 +164,10 @@ func (s *SpecStartService) run(input SpecStartInputIO, dryRun bool) SpecStartRes
 	out.Spec, out.Requests = plan.Spec, plan.Requests
 	out.Created = append(out.Created, made.Created...)
 	out.Kept = append(out.Kept, made.Kept...)
+	out.Scenarios, out.SmokeSteps = append(out.Scenarios, plan.Scenarios...), plan.SmokeSteps
+	for _, l := range plan.LeftOut {
+		out.LeftOut = append(out.LeftOut, SpecStartLeftOutIO(l))
+	}
 	for _, v := range plan.Needed {
 		out.Needed = append(out.Needed, SpecStartNeededIO{Name: v.Name, Secret: v.Secret, UsedBy: append([]string{}, v.UsedBy...)})
 	}
@@ -155,63 +175,4 @@ func (s *SpecStartService) run(input SpecStartInputIO, dryRun bool) SpecStartRes
 		return fail(err)
 	}
 	return out
-}
-
-// readSpecSource reads the spec from the file or address the user gave.
-func readSpecSource(source string) (startspec.Source, error) {
-	source = strings.TrimSpace(source)
-	if source == "" {
-		return startspec.Source{}, errors.New("choose a spec file or give its address")
-	}
-	if strings.HasPrefix(source, "http://") || strings.HasPrefix(source, "https://") {
-		client := &http.Client{Timeout: 30 * time.Second}
-		resp, err := client.Get(source)
-		if err != nil {
-			return startspec.Source{}, fmt.Errorf("the spec could not be fetched: %w", err)
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != http.StatusOK {
-			return startspec.Source{}, fmt.Errorf("the spec could not be fetched: the server answered %d", resp.StatusCode)
-		}
-		data, err := readLimited(resp.Body)
-		if err != nil {
-			return startspec.Source{}, err
-		}
-		format := "yaml"
-		if strings.Contains(resp.Header.Get("Content-Type"), "json") || strings.HasSuffix(strings.ToLower(source), ".json") {
-			format = "json"
-		}
-		return startspec.Source{Data: data, Format: format, URL: source}, nil
-	}
-	f, err := os.Open(source)
-	if errors.Is(err, fs.ErrNotExist) {
-		return startspec.Source{}, fmt.Errorf("spec file not found: %s", source)
-	}
-	if err != nil {
-		return startspec.Source{}, fmt.Errorf("the spec file cannot be read: %w", err)
-	}
-	defer f.Close()
-	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() {
-		return startspec.Source{}, fmt.Errorf("%s is not a file", source)
-	}
-	data, err := readLimited(f)
-	if err != nil {
-		return startspec.Source{}, err
-	}
-	format := "yaml"
-	if strings.EqualFold(filepath.Ext(source), ".json") {
-		format = "json"
-	}
-	return startspec.Source{Data: data, Format: format, Path: source}, nil
-}
-
-func readLimited(r io.Reader) ([]byte, error) {
-	data, err := io.ReadAll(io.LimitReader(r, maxSpecBytes+1))
-	if err != nil {
-		return nil, fmt.Errorf("the spec could not be read: %w", err)
-	}
-	if len(data) > maxSpecBytes {
-		return nil, fmt.Errorf("the spec is larger than %d MB", maxSpecBytes>>20)
-	}
-	return data, nil
 }

@@ -100,7 +100,7 @@ func TestAWorkspaceFromASpecCanBeCheckedReadOnlyAtOnce(t *testing.T) {
 	defer srv.Close()
 
 	folder := filepath.Join(t.TempDir(), "shop")
-	plan, err := startspec.Build(source(), srv.URL+"/")
+	plan, err := startspec.Build(source(), startspec.Options{Server: srv.URL + "/"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestNothingThatIsThereIsReplaced(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	plan, err := startspec.Build(source(), "http://localhost:8080")
+	plan, err := startspec.Build(source(), startspec.Options{Server: "http://localhost:8080"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestWhatIsRefused(t *testing.T) {
 		"empty": "", "no scheme": "shop.test", "another scheme": "ftp://shop.test", "a variable": "https://{region}.test",
 		"a password": "https://user:secret@shop.test", "a line break": "http://shop.test\nevil: 1",
 	} {
-		if _, err := startspec.Build(source(), server); err == nil {
+		if _, err := startspec.Build(source(), startspec.Options{Server: server}); err == nil {
 			t.Errorf("%s: %q should be refused", name, server)
 		} else if strings.Contains(err.Error(), "user:secret") {
 			t.Errorf("the refusal repeats the password: %v", err)
@@ -224,7 +224,7 @@ func TestWhatIsRefused(t *testing.T) {
 	if _, err := startspec.Inspect(startspec.Source{Data: []byte("hello"), Format: "yaml"}); err == nil {
 		t.Error("not a spec")
 	}
-	plan, err := startspec.Build(source(), "http://localhost:1")
+	plan, err := startspec.Build(source(), startspec.Options{Server: "http://localhost:1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -239,7 +239,7 @@ func TestWhatIsRefused(t *testing.T) {
 func TestTheSpecsAddressIsWrittenWithoutCredentials(t *testing.T) {
 	src := source()
 	src.Path, src.URL = "", "https://me:pw@specs.test/shop/openapi.json?token=abc123#x"
-	plan, err := startspec.Build(src, "http://localhost:8080")
+	plan, err := startspec.Build(src, startspec.Options{Server: "http://localhost:8080"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -259,7 +259,7 @@ func TestTheSpecsAddressIsWrittenWithoutCredentials(t *testing.T) {
 // Titles, tags and paths come from the spec: none may lead a file out of the folder.
 func TestAHostileSpecCannotWriteOutsideTheFolder(t *testing.T) {
 	hostile := "openapi: 3.0.0\ninfo: {title: '../../..', version: '1'}\npaths:\n  /..%2f..:\n    get:\n      tags: ['..\\..\\up']\n      operationId: '../../x'\n      responses: {'200': {description: ok}}\n  /a/..:\n    get:\n      responses: {'200': {description: ok}}\n"
-	plan, err := startspec.Build(startspec.Source{Data: []byte(hostile), Format: "yaml", Path: "..\\..\\evil.yaml"}, "http://localhost:8080")
+	plan, err := startspec.Build(startspec.Source{Data: []byte(hostile), Format: "yaml", Path: "..\\..\\evil.yaml"}, startspec.Options{Server: "http://localhost:8080", Smoke: true})
 	if err != nil {
 		t.Skipf("the parser refused the spec: %v", err)
 	}
@@ -281,7 +281,7 @@ func TestTheShippedSpecs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		plan, err := startspec.Build(startspec.Source{Data: data, Format: "yaml", Path: path}, "http://localhost:8080")
+		plan, err := startspec.Build(startspec.Source{Data: data, Format: "yaml", Path: path}, startspec.Options{Server: "http://localhost:8080", Smoke: true})
 		if err != nil {
 			t.Errorf("%s: %v", path, err)
 			continue
@@ -313,7 +313,7 @@ func TestTheShippedSpecs(t *testing.T) {
 // The address copied from a browser on GitHub is a page about the file: the refusal gives the file's own.
 func TestAGitHubPageAddressIsAnsweredWithTheFilesAddress(t *testing.T) {
 	src := startspec.Source{Data: []byte("<!DOCTYPE html>\n<html></html>"), Format: "json", URL: "https://github.com/go-api-libs/freepublicapis/blob/main/api/openapi.json"}
-	for _, err := range []error{second(startspec.Inspect(src)), second(startspec.Build(src, "http://localhost:1"))} {
+	for _, err := range []error{second(startspec.Inspect(src)), second(startspec.Build(src, startspec.Options{Server: "http://localhost:1"}))} {
 		if err == nil || !strings.Contains(err.Error(), "https://raw.githubusercontent.com/go-api-libs/freepublicapis/main/api/openapi.json") {
 			t.Errorf("%v", err)
 		}

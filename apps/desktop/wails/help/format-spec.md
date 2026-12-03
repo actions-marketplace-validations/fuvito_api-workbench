@@ -126,7 +126,7 @@ title: User Lifecycle        # required — display name
 description: "Verifies CRUD operations for /users. Run after any changes to the users endpoint or auth middleware."
                              # optional — when to run it and what it proves
 
-specFile: "/absolute/path/to/openapi.yaml"  # optional — absolute path or http(s) URL of an OpenAPI 3.x spec; enables schema assertions by operationId
+specFile: "/absolute/path/to/openapi.yaml"  # optional — absolute path, path relative to this scenario file, or http(s) URL of an OpenAPI 3.x spec; enables schema assertions by operationId
 
 variables:                   # optional — scenario variables, generated once per run, in order
   - name: email              # no spaces, braces or $

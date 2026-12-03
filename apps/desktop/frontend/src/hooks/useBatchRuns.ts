@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { cancelFolderRun, cancelScenario, runFolder, runScenario, saveScenarioResult } from '@/lib/bridge'
+import { cancelFolderRun, cancelScenario, listScenarios, runFolder, runScenario, saveScenarioResult } from '@/lib/bridge'
 import type { FolderRunState, RunAllState } from '@/types'
 import type { Tabs, Workspace } from '@/hooks/appTypes'
 
@@ -50,8 +50,11 @@ export function useBatchRuns({ tabs, workspace, onRunLogged, onBatchDone }: Para
     const list = folderPath === ''
       ? all
       : all.filter(s => s.folder === folderPath || s.folder?.startsWith(folderPath + '/'))
+    await runList(list, workspace.activeEnv?.path ?? '')
+  }
+
+  async function runList(list: { path: string; title: string }[], envPath: string) {
     if (!list.length) return
-    const envPath = workspace.activeEnv?.path ?? ''
     runAllCancelRef.current = false
     tabs.openRunnerTab()
     setRunAllState({ running: true, done: 0, total: list.length, passed: 0, results: [] })
@@ -84,41 +87,22 @@ export function useBatchRuns({ tabs, workspace, onRunLogged, onBatchDone }: Para
 
   async function handleRunAll() {
     // The list also holds a placeholder per folder (so empty folders can be drawn); only scenarios run.
-    const list = workspace.scenarioList.filter(s => !s.isFolder)
-    if (!list.length) return
-    const envPath = workspace.activeEnv?.path ?? ''
-    runAllCancelRef.current = false
-    tabs.openRunnerTab()
-    setRunAllState({ running: true, done: 0, total: list.length, passed: 0, results: [] })
-    let passedCount = 0
-    for (const s of list) {
-      if (runAllCancelRef.current) break
-      try {
-        const r = await runScenario(s.path, envPath)
-        if (r.passed) passedCount++
-        saveScenarioResult(s.path, r).catch(() => {})
-        setRunAllState(prev => prev ? {
-          ...prev,
-          done: prev.done + 1,
-          passed: passedCount,
-          results: [...prev.results, { path: s.path, name: s.title, passed: r.passed, nothingChecked: r.nothingChecked, durationMs: r.durationMs, error: r.error || undefined }],
-        } : prev)
-        onRunLogged()
-      } catch (e) {
-        setRunAllState(prev => prev ? {
-          ...prev,
-          done: prev.done + 1,
-          results: [...prev.results, { path: s.path, name: s.title, passed: false, durationMs: 0, error: String(e) }],
-        } : prev)
-      }
-    }
-    setRunAllState(prev => prev ? { ...prev, running: false } : prev)
-    onRunLogged()
-    onBatchDone()
+    await runList(workspace.scenarioList.filter(s => !s.isFolder), workspace.activeEnv?.path ?? '')
+  }
+
+  /**
+   * Runs these files of a workspace that was just opened, with its active environment. The list is read
+   * afresh, and a file is run only when it is in that folder: if opening failed, nothing is run.
+   */
+  async function handleRunScenarioFiles(folder: string, files: string[]) {
+    const norm = (p: string) => p.replace(/\\/g, '/').replace(/\/+$/, '')
+    const wanted = new Set(files.map(f => `${norm(folder)}/${f}`))
+    const list = (await listScenarios()).filter(s => !s.isFolder && wanted.has(norm(s.path)))
+    await runList(list, '')
   }
 
   return {
     runAllState, setRunAllState, folderRunState, setFolderRunState,
-    handleRunAll, handleRunScenarioFolder, handleCancelRunAll, handleRunFolder, handleCancelFolderRun,
+    handleRunAll, handleRunScenarioFolder, handleRunScenarioFiles, handleCancelRunAll, handleRunFolder, handleCancelFolderRun,
   }
 }

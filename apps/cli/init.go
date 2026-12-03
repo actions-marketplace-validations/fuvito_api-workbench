@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"unicode"
 
 	"github.com/spf13/cobra"
 
@@ -21,7 +22,7 @@ import (
 
 func initCmd() *cobra.Command {
 	var specFlag, baseURL string
-	var dryRun bool
+	var dryRun, smoke bool
 
 	cmd := &cobra.Command{
 		Use:   "init [folder]",
@@ -36,6 +37,12 @@ network. With --dry-run it prints what it would create and writes nothing.
 With --spec and a local file, the new environment files also list, commented out, the values the
 requests built from the spec take.
 
+With --smoke, init makes the same workspace as "Start from a spec" in the desktop app: a copy of the
+spec in specs/, the project file, the environments, one request file per operation and read-only
+smoke scenarios in scenarios/smoke/. It needs --spec (a file, or a URL, which is then fetched), and
+takes the server from --base-url or else the first usable servers entry of the spec. The scenarios
+send only GET and HEAD; the operations that get none are listed with the reason.
+
 To get a GitHub workflow as well, run: clrsig init github-actions`,
 		Args: cobra.MaximumNArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -49,6 +56,12 @@ To get a GitHub workflow as well, run: clrsig init github-actions`,
 			}
 			if st, err := os.Stat(absFolder); err == nil && !st.IsDir() {
 				return fmt.Errorf("%s is a file, not a folder", folder)
+			}
+			if smoke {
+				if specFlag == "" {
+					return errors.New("--smoke needs --spec: the scenarios are made from a spec")
+				}
+				return initFromSpec(cmd, folder, absFolder, specFlag, baseURL, dryRun)
 			}
 			if baseURL != "" {
 				u, err := url.Parse(baseURL)
@@ -106,9 +119,95 @@ To get a GitHub workflow as well, run: clrsig init github-actions`,
 	cmd.Flags().StringVar(&specFlag, "spec", "", "OpenAPI spec file or URL to write into clrsig.yaml (a file is checked to parse and the values it needs are listed in the environment files; a URL is not fetched)")
 	cmd.Flags().StringVar(&baseURL, "base-url", "", "Server to check, written into clrsig.yaml and environments/local.yaml (default http://localhost:8080 in the environment)")
 	cmd.Flags().BoolVar(&dryRun, "dry-run", false, "Print what would be created and write nothing")
+	cmd.Flags().BoolVar(&smoke, "smoke", false, "With --spec: also copy the spec, make request files and read-only smoke scenarios (a spec URL is fetched)")
 
 	cmd.AddCommand(initGitHubActionsCmd())
 	return cmd
+}
+
+// initFromSpec makes the workspace the desktop's Start from a spec makes, with the smoke scenarios.
+func initFromSpec(cmd *cobra.Command, folder, absFolder, specFlag, baseURL string, dryRun bool) error {
+	src, err := startspec.Read(cmd.Context(), specFlag)
+	if err != nil {
+		return fmt.Errorf("--spec: %w", err)
+	}
+	info, err := startspec.Inspect(src)
+	if err != nil {
+		return fmt.Errorf("--spec %s: %w", specFlag, err)
+	}
+	if baseURL == "" {
+		if len(info.Servers) == 0 {
+			return errors.New("the spec declares no full server address: give one with --base-url, for example --base-url http://localhost:8080")
+		}
+		baseURL = info.Servers[0]
+	}
+	plan, err := startspec.Build(src, startspec.Options{Server: baseURL, Smoke: true, Folder: absFolder})
+	if err != nil {
+		return err
+	}
+	out, err := startspec.Apply(absFolder, plan, dryRun)
+	if err != nil {
+		return err
+	}
+	w := cmd.OutOrStdout()
+	where := folder
+	if folder == "." {
+		where = "this folder"
+	}
+	if dryRun {
+		fmt.Fprintf(w, "Dry run: nothing was written. In %s, clrsig init would:\n", where)
+	}
+	printList(w, createdHeading(dryRun, where), out.Created)
+	printList(w, "Kept (already there, not changed):", out.Kept)
+	if len(out.Created) == 0 && !dryRun {
+		fmt.Fprintln(w, "\nNothing to create: this folder is already set up.")
+	}
+	printNeeded(w, plan.Needed, out, "", dryRun)
+	printSmoke(w, plan, info.Operations)
+	fmt.Fprintln(w, "\nNothing was sent to the API. Next:")
+	if folder != "." {
+		fmt.Fprintf(w, "  cd %s\n", folder)
+	}
+	fmt.Fprintln(w, "  clrsig conform                  # checks the API against the spec, read-only")
+	if len(plan.Scenarios) > 0 {
+		fmt.Fprintln(w, "  clrsig run scenarios/smoke      # runs the smoke scenarios")
+	}
+	return nil
+}
+
+func printSmoke(w io.Writer, plan startspec.Plan, operations int) {
+	if plan.SmokeSteps == 0 {
+		fmt.Fprintf(w, "\nNo smoke scenarios: none of the %d operations can be checked read-only with the values there are.\n", operations)
+	} else {
+		fmt.Fprintf(w, "\nSmoke scenarios: %d of %d operations, GET and HEAD only. A pass says nothing about writes,\nsigning in or the operations below.\n", plan.SmokeSteps, operations)
+	}
+	var reasons []string
+	byReason := map[string][]string{}
+	for _, l := range plan.LeftOut {
+		if byReason[l.Reason] == nil {
+			reasons = append(reasons, l.Reason)
+		}
+		byReason[l.Reason] = append(byReason[l.Reason], l.Operation)
+	}
+	if len(reasons) > 0 {
+		fmt.Fprintln(w, "\nLeft out:")
+	}
+	for _, reason := range reasons {
+		fmt.Fprintf(w, "  %s:\n", printable(reason))
+		for _, operation := range byReason[reason] {
+			fmt.Fprintf(w, "    %s\n", printable(operation))
+		}
+	}
+}
+
+// printable keeps text taken from a spec on its own line and free of terminal control sequences.
+func printable(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return ' '
+		}
+		return r
+	}, s)
 }
 
 func createdHeading(dryRun bool, where string) string {

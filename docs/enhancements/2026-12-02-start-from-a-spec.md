@@ -1,6 +1,6 @@
 # Start from a spec: a new workspace with its requests, environment and first scenarios
 
-**Status:** In progress. **Phase 1 accepted by the owner and built 2026-12-02 (not released)**, with the recommended answers; phases 2 and 3 wait (decision 1: after the new-user test)
+**Status:** Built. Phase 1 released in 0.27.0; phases 2 and 3 built 2026-12-02 (not released), at the owner's request without waiting for the new-user test
 
 ## Summary
 
@@ -115,4 +115,6 @@ User guide (a section "Start from a spec"), the Workspace page's "What do you wa
 |---|---|---|
 | 2026-12-02 | Asked whether the product has spec onboarding (a workspace with all requests, and possibly scenarios); proposal requested | Owner |
 | 2026-12-02 | "B-205": build it. Taken as the recommended answers: phase 1 only; smoke scenarios decided after the new-user test | Owner |
+| 2026-12-02 | "B-205 and then the rest": build phases 2 and 3 now, not after the new-user test | Owner |
+| 2026-12-02 | Phase 2 and 3 built with the recommended answers. Beyond the proposal: an operation is also left out when its response could not be matched to it in the spec (a server path the spec does not know, an example that leads to another path), or when an example reads as a variable or cannot go into a path; the first enum value counts as an example, as for request files; several `2xx` codes become one `matches` assertion. `init --smoke` makes the whole workspace (spec copy and requests too) and fetches a spec URL. "Run the smoke scenarios" runs only files made just then | Claude |
 | 2026-12-02 | Built: Swagger 2.0 is refused with a pointer to Import OpenAPI (Check Conformance reads OpenAPI 3), request addresses are `{{baseUrl}}`, and the spec of an address is saved as a copy with the address (no password, no query) in a comment of `clrsig.yaml` | Claude |

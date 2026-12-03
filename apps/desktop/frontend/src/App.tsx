@@ -376,7 +376,7 @@ export default function App() {
 
   const {
     runAllState, setRunAllState, folderRunState, setFolderRunState,
-    handleRunAll, handleRunScenarioFolder, handleCancelRunAll, handleRunFolder, handleCancelFolderRun,
+    handleRunAll, handleRunScenarioFolder, handleRunScenarioFiles, handleCancelRunAll, handleRunFolder, handleCancelFolderRun,
   } = useBatchRuns({
     tabs,
     workspace,
@@ -651,9 +651,17 @@ export default function App() {
         <StartFromSpecDialog
           suggestedFolder={workspaceOverview.overview && workspaceOverview.overview.requests === 0 && workspaceOverview.overview.scenarios === 0 && !workspaceOverview.overview.temporary ? workspace.workspacePath ?? '' : ''}
           onClose={() => setStartFromSpec(false)}
-          onOpen={(folder, check) => {
+          onOpen={(folder, next) => {
             setStartFromSpec(false)
-            requestWorkspaceSwitch(() => { void workspace.handleOpenWorkspaceByPath(folder).then(() => { if (check) showRailIcon('conformance') }) })
+            requestWorkspaceSwitch(() => {
+              void workspace.handleOpenWorkspaceByPath(folder).then(async () => {
+                if (next.check) showRailIcon('conformance')
+                if (next.run) {
+                  showRailIcon('scenarios')
+                  await handleRunScenarioFiles(folder, next.run)
+                }
+              }).catch(err => setAppError(String(err)))
+            })
           }}
         />
       )}

@@ -23,12 +23,19 @@ export interface SpecStartInput {
   source: string
   folder: string
   server: string
+  /** Also make read-only smoke scenarios. */
+  smoke: boolean
 }
 
 export interface SpecStartNeeded {
   name: string
   secret: boolean
   usedBy: string[]
+}
+
+export interface SpecStartLeftOut {
+  operation: string
+  reason: string
 }
 
 export interface SpecStartResult {
@@ -38,6 +45,10 @@ export interface SpecStartResult {
   created: string[]
   kept: string[]
   needed: SpecStartNeeded[]
+  /** Smoke scenario files, their steps, and the operations that got none. */
+  scenarios: string[]
+  smokeSteps: number
+  leftOut: SpecStartLeftOut[]
   error?: string
 }
 

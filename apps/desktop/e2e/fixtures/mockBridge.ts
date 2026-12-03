@@ -58,9 +58,11 @@ export function setupMockBridge() {
     } as unknown,
     specStartResult: {
       folder: '/work/customer-onboarding-and-billing-reconciliation-service', spec: 'specs/billing.yaml', requests: 40,
-      created: ['clrsig.yaml', 'environments/local.yaml', 'environments/ci.yaml', 'scenarios', 'specs/billing.yaml',
+      created: ['clrsig.yaml', 'environments/local.yaml', 'environments/ci.yaml', 'scenarios/smoke/accounts.yaml', 'specs/billing.yaml',
         ...Array.from({ length: 40 }, (_, i) => `requests/billing/accounts/get-reconciliation-statement-${i}.yaml`)],
       kept: [], needed: Array.from({ length: 12 }, (_, i) => ({ name: `accountIdentifier${i}`, secret: false, usedBy: ['GET /accounts/{accountId}'] })),
+      scenarios: ['scenarios/smoke/accounts.yaml'], smokeSteps: 18,
+      leftOut: Array.from({ length: 22 }, (_, i) => ({ operation: `POST /accounts/{accountIdentifier}/reconciliation-statements-${i}`, reason: i % 2 ? 'not a GET or HEAD, so it may change data' : 'needs a value for {{accountIdentifier}}' })),
     } as unknown,
     workspaceOverview: {
       open: true, path: '/workspace', name: 'workspace', temporary: false,

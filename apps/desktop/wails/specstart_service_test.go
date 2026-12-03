@@ -68,7 +68,7 @@ func TestStartFromASpecAddressAndWhatGoesWrong(t *testing.T) {
 		case "/openapi.yaml":
 			_, _ = w.Write([]byte(startSpec))
 		case "/big":
-			_, _ = w.Write(make([]byte, maxSpecBytes+1))
+			_, _ = w.Write(make([]byte, 10<<20+1))
 		default:
 			w.WriteHeader(http.StatusNotFound)
 		}

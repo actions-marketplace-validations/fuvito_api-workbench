@@ -871,8 +871,15 @@ var catalog = []Command{
 			{
 				Name: "spec", Kind: KindFileOrURL, Role: RoleSpec, Accepts: specExts,
 				Label:   "OpenAPI spec",
-				Help:    "Written into the project file. A file is checked to parse, and the values its requests need are listed in the environment files. A web address is not fetched.",
+				Help:    "Written into the project file. A file is checked to parse, and the values its requests need are listed in the environment files. A web address is not fetched, except with Start from the spec.",
 				Example: "openapi.yaml", Group: GroupEssential,
+			},
+			{
+				Name: "smoke", Kind: KindBool, Default: "false",
+				Label:    "Start from the spec, with smoke scenarios",
+				Help:     "Also copies the spec into specs/, makes one request file per operation and read-only smoke scenarios (GET and HEAD only). The server is the one given here, or else the spec's first. A spec web address is fetched.",
+				Requires: []Requirement{{Input: "spec"}},
+				Group:    GroupEssential,
 			},
 			{
 				Name: "base-url", Kind: KindURL,

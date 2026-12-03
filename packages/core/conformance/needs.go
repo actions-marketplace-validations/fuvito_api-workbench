@@ -193,3 +193,13 @@ func credentialNames(req *domain.Request) []string {
 	}
 	return UnresolvedPlaceholders(only)
 }
+
+// Unsendable says what keeps a generated request from being sent with this environment: the values it
+// does not have. An empty reason means it can be sent.
+func Unsendable(env *domain.Environment, gr openapi.GeneratedRequest) (missing []string, reason string) {
+	_, missing, reason = prepare(variables.NewResolver(env), gr)
+	return missing, reason
+}
+
+// CredentialNames lists the values a request takes to authenticate.
+func CredentialNames(req *domain.Request) []string { return credentialNames(req) }

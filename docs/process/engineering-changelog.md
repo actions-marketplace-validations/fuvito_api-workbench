@@ -1846,3 +1846,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Followed up:** sandbox pinned and its CI started; website updated and pushed (the owner deploys it); course updated.
 - **Not done:** Start from a spec was not tried on the released desktop build; no agent app was tried on this version.
 
+### 2026-12-02 — Start from a spec: smoke scenarios and `init --smoke` (B-205 phases 2 and 3)
+
+- **Why:** asked by the owner, without waiting for the new-user test. Nothing created scenarios from a spec.
+- **Changed:** `openapi.SmokeOperations` and `startspec` make one scenario per tag in `scenarios/smoke/`, one step per `GET`/`HEAD` that can be sent with the values at hand: declared status plus the response against the spec (`specFile` relative to the scenario, now said in the Format Spec). Every other operation is listed with the reason. Left out too: a response that could not be matched to its operation (otherwise the step would pass unchecked), an example that reads as a variable or changes the path. The desktop dialog has a checkbox (on), the list, and "Open and run the smoke scenarios", which runs only files made just then. `clrsig init --smoke --spec` makes the same workspace; spec reading moved into the core (`startspec.Read`) so both read alike.
+- **Guarded by** `startspec/smoke_test.go` (real local servers; only reads are sent; every step is matched against the spec; a broken response fails), `TestSmokeScenariosAgainstTheShippedServers` (demo: 11 steps pass; conformance server: the five faults on reads fail), `TestStartFromASpecAndInitSmokeMakeTheSameFiles`, `init_smoke_test.go`, dialog and hook tests, the 900 x 600 browser test.
+- **Behaviour change / risk:** the dialog now makes scenarios unless unticked. `init --smoke` with a URL fetches it; `init` without the flag is unchanged. A `GET` that changes data cannot be told apart; the guide says so.
+- **Not done:** not tried in a desktop build; tips, screenshots, website and course do not mention it. Not released.

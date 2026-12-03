@@ -313,11 +313,15 @@ If you have an OpenAPI spec and no workspace yet, **File > Start from a Spec…*
 
 1. Choose the spec: a file, or its web address. The dialog shows its title and number of operations.
 2. Choose the server the requests go to. The address the spec declares is filled in.
-3. Choose the folder, press **Preview**, read what will be made, then press **Create**.
+3. Choose the folder, leave **Make read-only smoke scenarios** ticked or clear it, press **Preview**, read what will be made, then press **Create**.
 
-It makes a copy of the spec in `specs/`, `clrsig.yaml`, `environments/local.yaml` and `ci.yaml`, a `scenarios/` folder and one request file per operation. **A file that is already there is never changed.** Nothing is sent to the API. The values the requests need (a token, an id) are listed in the dialog and, as comments, in the environment files. **Open and Check Conformance** goes on to a check that sends only `GET` and `HEAD`.
+It makes a copy of the spec in `specs/`, `clrsig.yaml`, `environments/local.yaml` and `ci.yaml`, a `scenarios/` folder and one request file per operation. **A file that is already there is never changed.** Nothing is sent to the API. The values the requests need (a token, an id) are listed in the dialog and, as comments, in the environment files. **Open and Check Conformance** goes on to a check that sends only `GET` and `HEAD`; **Open and run the smoke scenarios** runs the scenario files just made, with the workspace's active environment (the local one for a new workspace).
 
-It needs OpenAPI 3.0 or 3.1; for Swagger 2.0 use the import above. **It makes no scenarios.** A spec is only needed for what this does: to check that something that worked still works, write a scenario, with or without a spec.
+**Smoke scenarios** go into `scenarios/smoke/`, one file per tag. Each step is a `GET` or `HEAD` operation, and checks the status the spec declares and the response against the spec. An operation gets no step, and the dialog lists it with the reason, when it may change data, needs a request body, needs a value or a sign-in the environment does not have, declares no `2xx` response, or when its response could not be matched to it in the spec. **A pass shows only that those reads answered as the spec says.** It says nothing about writes, signing in, data handed from one request to the next, or needs of your consumers that the spec and these checks do not cover. Parameter values are the spec's examples: if your server does not have one, the step fails; change the value in the scenario. Some APIs change things on a `GET`: run them only against a server where that is acceptable.
+
+A secured operation, or one with an id and no example, gets a step only if `environments/local.yaml` in the folder already has the value. Scenario files are never replaced: to make them again after adding a value, delete the file first. On the command line, `clrsig init --smoke --spec <file or address>` makes the same files.
+
+It needs OpenAPI 3.0 or 3.1; for Swagger 2.0 use the import above. A spec is only needed for what this does: to check that something that worked still works, write a scenario, with or without a spec.
 
 ### Importing a bundle (environments + scenarios)
 

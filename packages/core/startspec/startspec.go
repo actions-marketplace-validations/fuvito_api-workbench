@@ -1,5 +1,5 @@
 // Package startspec plans a new workspace from an OpenAPI spec: a copy of the spec, the project file, the
-// environments and one request file per operation. It only builds text; Apply writes it through
+// environments, one request file per operation and, when asked, read-only smoke scenarios. It only builds text; Apply writes it through
 // scaffold, which never replaces a file and never writes outside the folder.
 package startspec
 
@@ -86,15 +86,31 @@ type Plan struct {
 	Needed []scaffold.NeededValue
 	// Requests is the number of request files.
 	Requests int
+	// Scenarios are the smoke scenario files, SmokeSteps their steps, and LeftOut the operations that
+	// got none. All empty unless they were asked for.
+	Scenarios  []string
+	SmokeSteps int
+	LeftOut    []LeftOut
 }
 
-// Build plans the workspace. server is the address the requests go to.
-func Build(src Source, server string) (Plan, error) {
+// Options are what the user chose.
+type Options struct {
+	// Server is the address the requests go to.
+	Server string
+	// Smoke asks for read-only smoke scenarios.
+	Smoke bool
+	// Folder is where the workspace will be, for the values its environment may already have. Only
+	// the smoke scenarios depend on it.
+	Folder string
+}
+
+// Build plans the workspace.
+func Build(src Source, o Options) (Plan, error) {
 	spec, err := parse(src)
 	if err != nil {
 		return Plan{}, err
 	}
-	server = strings.TrimRight(strings.TrimSpace(server), "/")
+	server := strings.TrimRight(strings.TrimSpace(o.Server), "/")
 	if err := checkServer(server); err != nil {
 		return Plan{}, err
 	}
@@ -136,6 +152,11 @@ func Build(src Source, server string) (Plan, error) {
 		taken[strings.ToLower(name)] = true
 		plan.Entries = append(plan.Entries, scaffold.Entry{Path: name, Content: string(data)})
 		plan.Requests++
+	}
+	if o.Smoke {
+		if err := smoke(&plan, spec, server, o.Folder); err != nil {
+			return Plan{}, err
+		}
 	}
 	return plan, nil
 }
