@@ -47,7 +47,7 @@ Then update every `uses:` reference to this Action in the current documents to t
 
 `help/changelog.md` is the one copy of the release notes (the About dialog shows it) — add a new entry above the others; don't edit old ones.
 
-- [ ] **The first `## ` heading of `help/changelog.md` is the tag you are about to push** (0.27.0 was tagged without it, and its desktop app reports 0.26.0; no test can see the tag)
+- [ ] **The documents name the tag you are about to push:** `python scripts/check_release_notes.py v0.x.0` passes (the first entry of `help/changelog.md` and the user guide's version; the release workflow runs the same and builds nothing if it fails)
 - [ ] Version bumped in both files (also the two version tests: `AboutDialog.test.tsx`, `App.test.tsx`)
 - [ ] Release notes entry added in `help/changelog.md`
 
@@ -124,7 +124,7 @@ git tag v0.2.0        # replace with actual version
 git push origin v0.2.0
 ```
 
-This triggers `release.yml`, which runs these jobs in order:
+This triggers `release.yml`. Its first job, `check-notes`, compares the tag with the release notes and the user guide; the others wait for it:
 
 1. `release-windows` — builds desktop app for Windows
 2. `release-macos` — builds desktop app for macOS (arm64 + amd64)

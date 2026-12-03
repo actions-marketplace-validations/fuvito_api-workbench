@@ -9,8 +9,22 @@ permissions:
   contents: write
 
 jobs:
+  # Everything waits for this: a tag the release notes do not name builds and publishes nothing.
+  # 0.27.0 was tagged without its notes, and that desktop app reports 0.26.0.
+  check-notes:
+    name: The tag is the version the documents name
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Compare the tag with the release notes and the user guide
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 scripts/check_release_notes.py "$TAG"
+
   release-windows:
     name: Desktop — Windows
+    needs: [check-notes]
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v7
@@ -61,6 +75,7 @@ jobs:
 
   release-macos:
     name: Desktop — macOS
+    needs: [check-notes]
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v7
@@ -114,6 +129,7 @@ jobs:
 
   release-linux:
     name: Desktop — Linux
+    needs: [check-notes]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -156,6 +172,7 @@ jobs:
 
   cli-binaries:
     name: CLI — all platforms
+    needs: [check-notes]
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -224,6 +241,7 @@ jobs:
 
   docker:
     name: Docker — CLI image
+    needs: [check-notes]
     runs-on: ubuntu-latest
     permissions:
       contents: read

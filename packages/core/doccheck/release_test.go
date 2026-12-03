@@ -72,6 +72,37 @@ func workflow(t *testing.T, name string) workflowFile {
 	return w
 }
 
+// No job of the release may run unless the tag is the version the documents name: each one waits for
+// check-notes, directly or through the jobs it waits for.
+func TestNothingIsReleasedBeforeTheNotesAreChecked(t *testing.T) {
+	release := workflow(t, "release.yml")
+	check, ok := release.Jobs["check-notes"]
+	if !ok || !slices.ContainsFunc(check.Steps, func(s struct {
+		Name string `yaml:"name"`
+		Uses string `yaml:"uses"`
+		Run  string `yaml:"run"`
+	}) bool {
+		return s.Run == `python3 scripts/check_release_notes.py "$TAG"`
+	}) {
+		t.Fatalf("release.yml has no check-notes job that runs the script: %+v", check)
+	}
+	var waits func(name string) bool
+	waits = func(name string) bool {
+		list, _ := release.Jobs[name].Needs.([]any)
+		for _, n := range list {
+			if n == "check-notes" || waits(n.(string)) {
+				return true
+			}
+		}
+		return false
+	}
+	for name := range release.Jobs {
+		if name != "check-notes" && !waits(name) {
+			t.Errorf("release.yml job %s does not wait for check-notes", name)
+		}
+	}
+}
+
 // The smoke checks run only at a release, so a mistake in them would show when it is too late to
 // notice calmly: here their shape and the syntax of their scripts are checked on every change.
 func TestTheReleaseRunsTheSmokeChecksAfterPublishing(t *testing.T) {

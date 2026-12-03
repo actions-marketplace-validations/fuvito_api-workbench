@@ -1867,3 +1867,15 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Found:** the `chore: prepare v0.27.0 release` commit changed the README and screenshots only. `help/changelog.md` and the user guide stayed at 0.26.0, so the released 0.27.0 desktop app reports 0.26.0 and the documents named the Action at `@v0.26.0`. `clrsig`, the Docker image and the packages take their version from the tag and were right. `TestDocumentedActionRefsNameThisVersion` passed because the notes and the references agreed with each other.
 - **Done:** notes for 0.28.0, and 0.27.0's added after the fact (saying so); version and Action references at 0.28.0; a line in the release checklist. The 0.27.0 files are not rebuilt.
 - **Not done:** nothing automatic compares the tag with the notes.
+
+### 2026-12-02 — 0.28.0 released
+
+- **Released** from tag `v0.28.0` on `c7f9024` after CI and the vulnerability scan passed on that commit (started by hand). All release jobs and the post-release smoke passed; 17 release files; `releases/latest` is `v0.28.0`; the tap and Scoop were bumped.
+- **Not checked:** the desktop apps and the Scoop install; smoke scenarios and coverage per environment have not been tried in a running desktop build.
+
+### 2026-12-02 — A release now checks that the tag is the version the documents name
+
+- **Why:** 0.27.0 was tagged without its notes and version, and nothing could see it.
+- **Changed:** `release.yml` starts with `check-notes` (`scripts/check_release_notes.py`): the first entry of `help/changelog.md` must be the tag's version and list a change, and the user guide must name it. Every other job waits for it.
+- **Guarded by** `scripts/test_check_release_notes.py` and `TestNothingIsReleasedBeforeTheNotesAreChecked`.
+- **Not tried** in a real release run: the first will be the next tag. It does not check that CI passed on the tagged commit.
