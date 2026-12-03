@@ -3,6 +3,15 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.26.0 — 2026-12-02
+
+- Changed, in clrsig mcp, please read before upgrading: the server now has three limits, all closed until the person who starts it opens them. An agent cannot change them. (1) Files are read only inside one folder: the folder the server starts in, or the one --root names; a path that leaves it, by .., an absolute path or a link, reads nothing. A server started in a home folder, a folder that contains it or the top of a drive refuses to start unless --root names the folder. (2) Requests, redirects and spec addresses connect only to this machine and to the hosts named with --allow-host (a host or host:port, no wildcards); no proxy is used. (3) ${NAME} in an environment file reads only the process variables named with --allow-env, none by default
+- What to do if you use clrsig mcp: if the agent tests a server on another machine, add --allow-host for it; if it uses a token from a variable, add --allow-env for it; if its files are outside the folder the server starts in, or your agent app starts the server in your home folder, add --root. The replies say which flag is missing. clrsig run, the other commands and the desktop app are not limited
+- Fix, in the app: at the smallest window (900 px wide) and with long names, Check Conformance squeezed its Spec and Environment lists until they could not be read, the Contracts title ran under the Export and Refresh buttons and its table lost columns, and the CLI Command Builder showed the command one letter per line. These pages now stack their two columns when narrow, and the Contracts table scrolls sideways
+- Changed, in the app: text that was faded by transparency (empty-state lines, Contracts counts and rows that are not covered, unchanged lines of a response comparison and others) is now readable in both themes, and the light theme's method colors are one shade darker, also in HTML reports
+- Changed, in the app: the response bar's Copy button says Copy, two buttons got names for screen readers, and the text of the empty Contracts panel is shorter
+- Docs: the MCP guide describes the three limits with a setup example for another machine; the screenshots were recaptured; a proposal for coverage per environment is written and not built
+
 ## 0.25.0 — 2026-12-02
 
 - New, in the app: Settings has a section, Left bar, that chooses which of Requests, Scenarios, Check Conformance, Contracts and CLI Command Builder the left bar lists. Everything is listed by default. Four buttons tick the boxes for you (Everything, Requests only, Contract Validation, Spec Conformance); they are shortcuts, not modes. It changes only what the bar lists: nothing is switched off, a page you hid still opens from a link (its icon shows while you are on it), and Workspace, Settings and Help are always shown

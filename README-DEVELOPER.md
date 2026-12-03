@@ -62,7 +62,7 @@ docker run --rm \
 ### GitHub Actions
 
 ```yaml
-- uses: fuvito/api-workbench@v0.25.0
+- uses: fuvito/api-workbench@v0.26.0
   with:
     command: conform
     spec: openapi.yaml
@@ -411,7 +411,7 @@ A bundle is one YAML/JSON document with environments, requests and scenarios (fo
 clrsig mcp
 ```
 
-Starts a Model Context Protocol server (newline-delimited JSON-RPC 2.0 on stdin/stdout) exposing four tools — `conform`, `run_scenario`, `diff` and `coverage` — so AI agents such as Claude Desktop or Cursor can call clrsig directly. It listens on no network port.
+Starts a Model Context Protocol server (newline-delimited JSON-RPC 2.0 on stdin/stdout) exposing four tools — `conform`, `run_scenario`, `diff` and `coverage` — so AI agents such as Claude Desktop or Cursor can call clrsig directly. It listens on no network port. The tools read files only inside one folder (`--root`), connect only to this machine and the hosts named with `--allow-host`, and read only the process variables named with `--allow-env`.
 
 ---
 

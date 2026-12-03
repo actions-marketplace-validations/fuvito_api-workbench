@@ -239,7 +239,7 @@ docker run --rm -v "$PWD:/workspace" ghcr.io/fuvito/api-workbench:latest \
 ### GitHub Actions
 
 ```yaml
-- uses: fuvito/api-workbench@v0.25.0
+- uses: fuvito/api-workbench@v0.26.0
   with:
     command: conform
     spec: openapi.yaml
