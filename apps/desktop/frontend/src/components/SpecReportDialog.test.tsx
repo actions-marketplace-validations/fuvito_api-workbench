@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { SpecReportDialog } from './SpecReportDialog'
 
-const bridge = vi.hoisted(() => ({ getSpecReport: vi.fn(), exportSpecReport: vi.fn(), saveContentToFile: vi.fn() }))
+const bridge = vi.hoisted(() => ({ getSpecReport: vi.fn(), exportSpecReport: vi.fn(), pickSpecFile: vi.fn(), saveContentToFile: vi.fn() }))
 vi.mock('@/lib/bridge', () => bridge)
 
 const refused = {
@@ -31,6 +31,22 @@ describe('SpecReportDialog', () => {
     expect(dialog).toHaveTextContent('line 5')
     expect(dialog).toHaveTextContent('Fix: Correct the default.')
     expect(dialog).toHaveTextContent('104 more are in the downloaded report.')
+  })
+
+  it('asks for an address or a file when it is not told which spec', async () => {
+    bridge.pickSpecFile.mockResolvedValue({ path: '/elsewhere/big.json' })
+    render(<SpecReportDialog onClose={() => {}} />)
+    expect(bridge.getSpecReport).not.toHaveBeenCalled()
+    const show = screen.getByRole('button', { name: 'Show report' })
+    expect(show).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Spec address or file'), { target: { value: ' https://specs.test/api.json ' } })
+    fireEvent.click(show)
+    expect(await screen.findByTestId('spec-report-verdict')).toBeInTheDocument()
+    expect(bridge.getSpecReport).toHaveBeenLastCalledWith({ specPath: 'https://specs.test/api.json' })
+    fireEvent.click(screen.getByRole('button', { name: 'Browse…' }))
+    await waitFor(() => expect(bridge.getSpecReport).toHaveBeenLastCalledWith({ specPath: '/elsewhere/big.json' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Download Markdown' }))
+    await waitFor(() => expect(bridge.exportSpecReport).toHaveBeenCalledWith({ specPath: '/elsewhere/big.json' }, 'markdown'))
   })
 
   it('downloads the whole report', async () => {

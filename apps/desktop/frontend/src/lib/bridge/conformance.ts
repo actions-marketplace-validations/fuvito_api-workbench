@@ -15,7 +15,7 @@ import {
   CancelConformance as WailsCancelConformance,
   ExportConformReport as WailsExportConformReport,
   RecordConformBaseline as WailsRecordConformBaseline,
-  SpecReport as WailsSpecReport,
+  PickSpecFile as WailsPickSpecFile, SpecReport as WailsSpecReport,
   ExportSpecReport as WailsExportSpecReport,
 } from '@wailsjs/go/main/ConformanceService'
 import {
@@ -285,6 +285,16 @@ const specSource = (s: SpecSource) => ({ specPath: s.specPath ?? '', scenarioPat
 
 export async function getSpecReport(source: SpecSource): Promise<SpecReport> {
   return (await WailsSpecReport(specSource(source) as never)) as unknown as SpecReport
+}
+
+export interface PickedSpec {
+  path: string
+  error?: string
+}
+
+/** Opens the file dialog; an empty path means the user cancelled. */
+export async function pickSpecFile(): Promise<PickedSpec> {
+  return (await WailsPickSpecFile()) as unknown as PickedSpec
 }
 
 export async function exportSpecReport(source: SpecSource, format: 'html' | 'markdown'): Promise<RunReport> {

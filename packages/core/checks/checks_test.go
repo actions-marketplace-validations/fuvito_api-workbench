@@ -77,6 +77,7 @@ var docOnly = map[string]bool{
 	"CS-NET-002":   true,
 	"CS-NET-003":   true,
 	"CS-NET-004":   true,
+	"CS-SPEC-010":  true, // a gap of the app, not a check
 	"CS-HINT-001":  true, // explanations that use the run or the response
 	"CS-HINT-002":  true,
 	"CS-HINT-003":  true,

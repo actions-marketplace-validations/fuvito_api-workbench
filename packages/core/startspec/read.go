@@ -17,12 +17,18 @@ const maxSpecBytes = 10 << 20
 
 // Read reads the spec from the file or http(s) address the user gave.
 func Read(ctx context.Context, source string) (Source, error) {
+	return ReadUpTo(ctx, source, maxSpecBytes)
+}
+
+// ReadUpTo is Read with another size limit, for a reader that only reports on the spec and so can
+// take a larger one than a workspace is made from.
+func ReadUpTo(ctx context.Context, source string, limit int) (Source, error) {
 	source = strings.TrimSpace(source)
 	if source == "" {
 		return Source{}, errors.New("choose a spec file or give its address")
 	}
 	if strings.HasPrefix(source, "http://") || strings.HasPrefix(source, "https://") {
-		return fetch(ctx, source)
+		return fetch(ctx, source, limit)
 	}
 	f, err := os.Open(source)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -35,7 +41,7 @@ func Read(ctx context.Context, source string) (Source, error) {
 	if info, err := f.Stat(); err != nil || !info.Mode().IsRegular() {
 		return Source{}, fmt.Errorf("%s is not a file", source)
 	}
-	data, err := readLimited(f)
+	data, err := readLimited(f, limit)
 	if err != nil {
 		return Source{}, err
 	}
@@ -46,7 +52,7 @@ func Read(ctx context.Context, source string) (Source, error) {
 	return Source{Data: data, Format: format, Path: source}, nil
 }
 
-func fetch(ctx context.Context, address string) (Source, error) {
+func fetch(ctx context.Context, address string, limit int) (Source, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
 	if err != nil {
 		return Source{}, fmt.Errorf("the spec could not be fetched: %w", err)
@@ -60,7 +66,7 @@ func fetch(ctx context.Context, address string) (Source, error) {
 	if resp.StatusCode != http.StatusOK {
 		return Source{}, fmt.Errorf("the spec could not be fetched: the server answered %d", resp.StatusCode)
 	}
-	data, err := readLimited(resp.Body)
+	data, err := readLimited(resp.Body, limit)
 	if err != nil {
 		return Source{}, err
 	}
@@ -71,13 +77,13 @@ func fetch(ctx context.Context, address string) (Source, error) {
 	return Source{Data: data, Format: format, URL: address}, nil
 }
 
-func readLimited(r io.Reader) ([]byte, error) {
-	data, err := io.ReadAll(io.LimitReader(r, maxSpecBytes+1))
+func readLimited(r io.Reader, limit int) ([]byte, error) {
+	data, err := io.ReadAll(io.LimitReader(r, int64(limit)+1))
 	if err != nil {
 		return nil, fmt.Errorf("the spec could not be read: %w", err)
 	}
-	if len(data) > maxSpecBytes {
-		return nil, fmt.Errorf("the spec is larger than %d MB", maxSpecBytes>>20)
+	if len(data) > limit {
+		return nil, fmt.Errorf("the spec is larger than %d MB", limit>>20)
 	}
 	return data, nil
 }

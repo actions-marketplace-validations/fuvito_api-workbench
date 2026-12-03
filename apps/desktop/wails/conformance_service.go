@@ -41,10 +41,16 @@ type ConformanceService struct {
 	// become a baseline, because it would drop the entries of the operations it left out.
 	lastFiltered bool
 	emit         func(event string, data ...interface{}) // nil outside the running app (tests)
+	// the spec report: files chosen in the file dialog, and the report on screen
+	pickFile func() (string, error)
+	picked   map[string]bool
+	shown    shownSpec
 }
 
 func NewConformanceService(ws *WorkspaceService, ss *SettingsService) *ConformanceService {
-	return &ConformanceService{ctx: context.Background(), ws: ws, settings: ss}
+	s := &ConformanceService{ctx: context.Background(), ws: ws, settings: ss}
+	s.pickFile = s.openSpecDialog
+	return s
 }
 
 func (s *ConformanceService) setContext(ctx context.Context) {

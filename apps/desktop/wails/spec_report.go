@@ -11,6 +11,8 @@ import (
 	"github.com/fuvito/api-workbench/packages/core/redact"
 	"github.com/fuvito/api-workbench/packages/core/reporting"
 	"github.com/fuvito/api-workbench/packages/core/serialization"
+	"github.com/fuvito/api-workbench/packages/core/startspec"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // maxSpecItems is how many findings of one check the page lists; the downloaded report has all.
@@ -48,20 +50,42 @@ type SpecItemIO struct {
 	Line int    `json:"line"`
 }
 
+// maxReportBytes is far above any published spec; GitHub's is about 15 MB.
+const maxReportBytes = 64 << 20
+
+type PickedSpecIO struct {
+	Path  string `json:"path"`
+	Error string `json:"error,omitempty"`
+}
+
+type shownSpec struct {
+	source SpecSourceIO
+	name   string
+	report *openapi.Report
+}
+
 func (s *ConformanceService) inspect(source SpecSourceIO) (string, *openapi.Report, error) {
 	if source.ScenarioPath == "" {
 		if source.SpecPath == "" {
 			return "", nil, fmt.Errorf("choose a spec")
 		}
-		if err := s.insideWorkspace("spec", source.SpecPath); err != nil {
-			return "", nil, err
+		path := strings.TrimSpace(source.SpecPath)
+		address := strings.HasPrefix(path, "http://") || strings.HasPrefix(path, "https://")
+		if !address && !s.wasPicked(path) {
+			if err := s.insideWorkspace("spec", path); err != nil {
+				return "", nil, fmt.Errorf("%w, or choose it with Browse", err)
+			}
 		}
-		data, format, err := loadSpecBytes(source.SpecPath, "")
+		read, err := startspec.ReadUpTo(s.ctx, path, maxReportBytes)
 		if err != nil {
 			return "", nil, fmt.Errorf("reading spec: %w", err)
 		}
-		report := openapi.Inspect(data, format)
-		return filepath.Base(source.SpecPath), &report, nil
+		report := openapi.Inspect(read.Data, read.Format)
+		name := filepath.Base(path)
+		if address {
+			name = redact.Credentials(path)
+		}
+		return name, &report, nil
 	}
 	// the spec a scenario names is read as a run of that scenario reads it
 	if err := s.insideWorkspace("scenario", source.ScenarioPath); err != nil {
@@ -86,10 +110,47 @@ func (s *ConformanceService) inspect(source SpecSourceIO) (string, *openapi.Repo
 	return redact.Credentials(sc.SpecFile), &report, nil
 }
 
+// PickSpecFile lets the user choose any file to report on. Only a file chosen here, or one inside
+// the workspace, is read. An empty Path with no Error means the user cancelled.
+func (s *ConformanceService) PickSpecFile() PickedSpecIO {
+	path, err := s.pickFile()
+	if err != nil {
+		return PickedSpecIO{Error: err.Error()}
+	}
+	if path != "" {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		if s.picked == nil {
+			s.picked = map[string]bool{}
+		}
+		s.picked[path] = true
+	}
+	return PickedSpecIO{Path: path}
+}
+
+func (s *ConformanceService) openSpecDialog() (string, error) {
+	return runtime.OpenFileDialog(s.ctx, runtime.OpenDialogOptions{
+		Title: "Choose an OpenAPI spec",
+		Filters: []runtime.FileFilter{
+			{DisplayName: "YAML / JSON (*.yaml, *.yml, *.json)", Pattern: "*.yaml;*.yml;*.json"},
+			{DisplayName: "All Files (*.*)", Pattern: "*.*"},
+		},
+	})
+}
+
+func (s *ConformanceService) wasPicked(path string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.picked[path]
+}
+
 // SpecReport tells everything that can be told about a spec, also one that is refused (the same
 // findings as clrsig validate --spec).
 func (s *ConformanceService) SpecReport(source SpecSourceIO) SpecReportIO {
 	name, report, err := s.inspect(source)
+	s.mu.Lock()
+	s.shown = shownSpec{source: source, name: name, report: report}
+	s.mu.Unlock()
 	if err != nil {
 		return SpecReportIO{Error: redact.Credentials(err.Error()), Groups: []SpecGroupIO{}}
 	}
@@ -111,7 +172,14 @@ func (s *ConformanceService) SpecReport(source SpecSourceIO) SpecReportIO {
 
 // ExportSpecReport renders the whole report as html or markdown.
 func (s *ConformanceService) ExportSpecReport(source SpecSourceIO, format string) RunReportIO {
-	name, report, err := s.inspect(source)
+	// what is downloaded is what is shown: the spec is not read or fetched again
+	s.mu.Lock()
+	shown := s.shown
+	s.mu.Unlock()
+	name, report, err := shown.name, shown.report, error(nil)
+	if shown.source != source || report == nil {
+		name, report, err = s.inspect(source)
+	}
 	if err != nil {
 		return RunReportIO{Error: redact.Credentials(err.Error())}
 	}

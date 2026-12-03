@@ -1973,3 +1973,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 
 - **Fixed:** `{{shopToken}}` that nothing defines was still printed `{{***Token}}`. The names now include every `{{name}}` the scenario or an environment value refers to. Found by the new sandbox case, which stopped the release before the tag.
 - **Guarded by** `TestANameNothingDefinesStaysReadableToo`.
+
+### 2026-12-03 — Spec report on any file or address (B-222)
+
+- **Why:** GitHub’s spec (about 15 MB) is not in the app’s spec list (4 MB) and the app took no address for a report. Missed when the report was built: it was tried only on the command line.
+- **Added:** **Report on another file or address…** on Check Conformance. A file outside the workspace is read only after it was chosen in the file dialog; an address is fetched as typed; up to 64 MB (`startspec.ReadUpTo`). The download renders the report on screen without reading the spec again.
+- **Guarded by** `TestSpecReportOnAPickedFileOrAnAddress`, a dialog test and a browser test.
+- **Not done:** the lists’ 4 MB and Start from a spec’s 10 MB limits (B-223). Not tried by hand in the desktop app. Not released.

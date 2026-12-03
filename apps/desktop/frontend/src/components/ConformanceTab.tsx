@@ -191,6 +191,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
   const [loadError, setLoadError] = useState('')
   const [specPath, setSpecPath] = useState('')
   const [reportFor, setReportFor] = useState('')
+  const [reportOther, setReportOther] = useState(false)
   const [info, setInfo] = useState<ConformSpecInfo | null>(null)
   const [baseUrl, setBaseUrl] = useState('')
   const [envPath, setEnvPath] = useState('')
@@ -389,6 +390,9 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
                 Spec report
               </button>
             )}
+            <button type="button" onClick={() => setReportOther(true)} className="self-start text-[11px] underline text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
+              Report on another file or address…
+            </button>
           </div>
 
           <div className="flex flex-col gap-1">
@@ -795,6 +799,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
       </aside>
       </div>
       {reportFor && <SpecReportDialog source={{ specPath: reportFor }} onClose={() => setReportFor('')} />}
+      {reportOther && <SpecReportDialog onClose={() => setReportOther(false)} />}
     </div>
   )
 }

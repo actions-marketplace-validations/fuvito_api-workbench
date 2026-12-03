@@ -48,6 +48,16 @@ test.describe('Check Conformance page', () => {
     await expect(report).toBeHidden()
   })
 
+  test('reports on a spec given by address, without choosing one on the page', async ({ page }) => {
+    await gotoApp(page)
+    await page.getByRole('button', { name: 'Check Conformance' }).click()
+    await page.getByRole('button', { name: 'Report on another file or address…' }).click()
+    const report = page.getByRole('dialog', { name: 'Spec report' })
+    await report.getByLabel('Spec address or file').fill('https://specs.test/api.json')
+    await report.getByRole('button', { name: 'Show report' }).click()
+    await expect(report.getByTestId('spec-report-verdict')).toHaveText('The spec loads: 0 errors, 1 warning')
+  })
+
   test('sending writes is an explicit choice and says how many', async ({ page }) => {
     await gotoApp(page)
     await page.getByRole('button', { name: 'Check Conformance' }).click()

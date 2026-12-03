@@ -22,6 +22,10 @@ export function InspectConformSpec(arg1) {
   return window['go']['main']['ConformanceService']['InspectConformSpec'](arg1);
 }
 
+export function PickSpecFile() {
+  return window['go']['main']['ConformanceService']['PickSpecFile']();
+}
+
 export function RecordConformBaseline(arg1) {
   return window['go']['main']['ConformanceService']['RecordConformBaseline'](arg1);
 }

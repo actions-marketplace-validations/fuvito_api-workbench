@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { X, Download, Loader2 } from 'lucide-react'
-import { getSpecReport, exportSpecReport, saveContentToFile } from '@/lib/bridge'
+import { getSpecReport, exportSpecReport, pickSpecFile, saveContentToFile } from '@/lib/bridge'
 import type { SpecReport, SpecSource } from '@/lib/bridge'
 import { cn } from '@/lib/utils'
 
 type Props = {
-  source: SpecSource
+  /** Without one the dialog asks for a file or an address. */
+  source?: SpecSource
   onClose: () => void
 }
 
@@ -16,17 +17,24 @@ const DOWNLOADS = [
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
-export function SpecReportDialog({ source, onClose }: Props) {
+export function SpecReportDialog({ source: given, onClose }: Props) {
   const [report, setReport] = useState<SpecReport | null>(null)
   const [error, setError] = useState('')
+  const [typed, setTyped] = useState('')
+  // a new object for each request, so asking again reads the spec again
+  const [asked, setAsked] = useState<SpecSource | null>(null)
+  const source = given ?? asked
 
   useEffect(() => {
+    setReport(null)
+    setError('')
+    if (!source) return
     let current = true
     getSpecReport(source)
       .then(r => { if (current) { if (r.error) setError(r.error); else setReport(r) } })
       .catch(e => { if (current) setError(String(e)) })
     return () => { current = false }
-  }, [source.specPath, source.scenarioPath]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [given?.specPath, given?.scenarioPath, asked]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
@@ -34,7 +42,21 @@ export function SpecReportDialog({ source, onClose }: Props) {
     return () => window.removeEventListener('keydown', onKey)
   }, [onClose])
 
+  async function browse() {
+    try {
+      const picked = await pickSpecFile()
+      if (picked.error) setError(picked.error)
+      else if (picked.path) {
+        setTyped(picked.path)
+        setAsked({ specPath: picked.path })
+      }
+    } catch (e) {
+      setError(String(e))
+    }
+  }
+
   async function download(item: typeof DOWNLOADS[number]) {
+    if (!source) return
     setError('')
     try {
       const res = await exportSpecReport(source, item.format)
@@ -62,9 +84,27 @@ export function SpecReportDialog({ source, onClose }: Props) {
           ))}
           <button type="button" aria-label="Close" onClick={onClose} className="p-1 rounded hover:bg-[var(--color-muted)]"><X size={14} aria-hidden /></button>
         </div>
+        {!given && (
+          <form
+            className="shrink-0 flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-[var(--color-border)] text-xs"
+            onSubmit={e => { e.preventDefault(); if (typed.trim()) setAsked({ specPath: typed.trim() }) }}
+          >
+            <input
+              aria-label="Spec address or file"
+              autoFocus
+              value={typed}
+              onChange={e => setTyped(e.target.value)}
+              placeholder="https://example.com/openapi.json, or choose a file"
+              className="flex-1 min-w-[12rem] rounded border border-[var(--color-border)] bg-[var(--color-background)] px-2 py-1 font-mono"
+            />
+            <button type="button" onClick={() => void browse()} className="rounded border border-[var(--color-border)] px-2 py-1 hover:bg-[var(--color-muted)]">Browse…</button>
+            <button type="submit" disabled={!typed.trim()} className="rounded border border-[var(--color-border)] px-2 py-1 font-medium hover:bg-[var(--color-muted)] disabled:opacity-50">Show report</button>
+          </form>
+        )}
         <div className="flex-1 min-h-0 overflow-y-auto p-4 flex flex-col gap-3 text-xs">
           {error && <p role="alert" className="text-red-400 break-words">{error}</p>}
-          {!report && !error && <p className="flex items-center gap-2 text-[var(--color-muted-foreground)]"><Loader2 size={13} className="animate-spin" aria-hidden /> Reading the spec…</p>}
+          {!source && <p className="text-[var(--color-muted-foreground)]">Report on any OpenAPI spec, also one outside the workspace or too large for its list.</p>}
+          {source && !report && !error && <p className="flex items-center gap-2 text-[var(--color-muted-foreground)]"><Loader2 size={13} className="animate-spin" aria-hidden /> Reading the spec…</p>}
           {report && (
             <>
               <p data-testid="spec-report-verdict" className={cn('font-semibold text-sm', !report.loads || report.errors > 0 ? 'text-red-400' : 'text-emerald-400')}>
