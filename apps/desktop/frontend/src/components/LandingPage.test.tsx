@@ -39,10 +39,11 @@ describe('LandingPage', () => {
     expect(p.onOpenRecentWorkspace).toHaveBeenCalledWith('C:\\dev\\api-one')
   })
 
-  it('lists recents with name and parent directory and opens one', () => {
+  it('lists recents with name and full folder path and opens one', () => {
     const p = setup({ recentWorkspaces: ['C:\\dev\\api-one', '/home/me/api-two'] })
     expect(screen.getByText('api-two')).toBeInTheDocument()
-    expect(screen.getByText('home/me')).toBeInTheDocument()
+    expect(screen.getByText('/home/me/api-two')).toBeInTheDocument()
+    expect(screen.getByText('C:\\dev\\api-one')).toBeInTheDocument()
     fireEvent.click(screen.getByText('api-two'))
     expect(p.onOpenRecentWorkspace).toHaveBeenCalledWith('/home/me/api-two')
   })

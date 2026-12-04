@@ -44,7 +44,7 @@ func NewWorkspaceService() *WorkspaceService {
 	ws := &WorkspaceService{
 		ctx:              context.Background(),
 		recentWorkspaces: prunedRecentWorkspaces(cfg.RecentWorkspaces),
-		workspaceEnvs:    cfg.WorkspaceEnvs,
+		workspaceEnvs:    cleanedKeys(cfg.WorkspaceEnvs),
 	}
 	ws.persistConfig()
 	return ws
@@ -59,13 +59,18 @@ func isTempWorkspace(path string) bool {
 // folders that no longer exist.
 func prunedRecentWorkspaces(in []string) []string {
 	var out []string
+	seen := make(map[string]bool)
 	for _, p := range in {
 		if p == "" || isTempWorkspace(p) {
+			continue
+		}
+		if p = filepath.Clean(p); seen[p] {
 			continue
 		}
 		if fi, err := os.Stat(p); err != nil || !fi.IsDir() {
 			continue
 		}
+		seen[p] = true
 		out = append(out, p)
 	}
 	return out
@@ -149,6 +154,7 @@ func (w *WorkspaceService) CloseWorkspace() {
 // enterWorkspace makes path the open workspace and selects the environment that
 // was last chosen for it. The previous workspace's environment never carries over.
 func (w *WorkspaceService) enterWorkspace(path string) {
+	path = filepath.Clean(path)
 	w.workspacePath = path
 	w.activeEnv = nil
 	w.activeEnvPath = ""
@@ -198,7 +204,7 @@ func (w *WorkspaceService) OpenWorkspaceByPath(path string) (string, error) {
 	w.addRecentWorkspace(path)
 	w.persistConfig()
 	w.syncTitle()
-	return path, nil
+	return w.workspacePath, nil
 }
 
 // CreateExampleWorkspace creates an example workspace structure in the given directory.

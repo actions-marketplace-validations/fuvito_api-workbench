@@ -2018,3 +2018,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **B-226:** the app shows a passed assertion's label (`reporting.AssertionLabel`, credentials redacted).
 - **Guarded by** `TestRunScenario_SendsACookieOnlyWhenAStepSetsIt`, `TestSetCookieIsNotReplayed` and two app tests. Not released.
 
+
+## 2026-12-04: the landing page no longer cuts off its top in a short window
+
+- **Why:** the owner could not scroll to the app icon in a small window: the scrolling box centred its content with `items-center`, so content taller than the window overflowed above it, out of scroll reach.
+- **Changed:** `LandingPage` centres with auto margins, which fall to zero when the content does not fit.
+- **Also (owner):** each recent workspace shows its full folder path as stored, not the parent folder; a long one is cut at its start.
+- **Also (owner: one path style):** recent and opened workspace paths are cleaned to the system's own separators (also in the File menu); two spellings of one folder become one entry and keep its remembered environment. Guarded by `TestRecentWorkspacePathsUseOneSpelling`.
+- **Also (owner: avoid scrolling):** recent workspaces are in three columns, and below 760 px of height the spacing, icon and buttons are tighter.
+- **Guarded by** four tests in `narrow-window.spec.ts`: no scrolling needed at 900 x 560, 700 and 900; both ends reachable at 900 x 360. Not released.

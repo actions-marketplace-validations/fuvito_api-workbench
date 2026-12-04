@@ -59,6 +59,22 @@ func saveConfig(cfg workspaceConfig) {
 	_ = atomicWrite(p, data)
 }
 
+// cleanedKeys re-keys the remembered environments to the one spelling of a path (the system's own
+// separators); an entry already under that spelling wins over an older one.
+func cleanedKeys(in map[string]string) map[string]string {
+	if in == nil {
+		return nil
+	}
+	out := make(map[string]string, len(in))
+	for path, env := range in {
+		clean := filepath.Clean(path)
+		if _, taken := out[clean]; !taken || path == clean {
+			out[clean] = env
+		}
+	}
+	return out
+}
+
 // ---- helpers ----
 
 func (w *WorkspaceService) persistConfig() {
@@ -74,6 +90,7 @@ func (w *WorkspaceService) addRecentWorkspace(path string) {
 	if path == "" || isTempWorkspace(path) {
 		return
 	}
+	path = filepath.Clean(path)
 	seen := make(map[string]bool)
 	recent := []string{path}
 	seen[path] = true

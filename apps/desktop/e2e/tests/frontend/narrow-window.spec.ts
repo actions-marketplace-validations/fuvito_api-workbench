@@ -135,3 +135,37 @@ test.describe('scenario and request editors at 900 px with long names', () => {
     await expect(auth).toBeInViewport({ ratio: 0.95 })
   })
 })
+
+test.describe('landing page in a short window', () => {
+  async function openLanding(page: import('@playwright/test').Page, height: number) {
+    await page.setViewportSize({ width: 900, height })
+    await page.addInitScript(() => {
+      const b = (window as any).__bridge
+      b.workspacePath = ''
+      b.recentWorkspaces = Array.from({ length: 6 }, (_, i) => `/work/customer-onboarding-and-billing-service/project-${i}`)
+    })
+    await page.goto('/')
+  }
+
+  // 560 is about what the smallest window (900 x 600) leaves under its title bar.
+  for (const height of [560, 700, 900]) {
+    test(`everything is on screen without scrolling at 900 x ${height}`, async ({ page }) => {
+      await openLanding(page, height)
+      await expect(page.getByRole('img', { name: 'Clear Signal' })).toBeInViewport({ ratio: 1 })
+      for (let i = 0; i < 6; i++) {
+        await expect(page.getByRole('button', { name: new RegExp(`project-${i}`) }).last()).toBeInViewport({ ratio: 1 })
+      }
+    })
+  }
+
+  test('in a window too short for everything, the icon and the last recent workspace can both be scrolled to', async ({ page }) => {
+    await openLanding(page, 360)
+    const icon = page.getByRole('img', { name: 'Clear Signal' })
+    await expect(icon).toBeInViewport({ ratio: 1 })
+    const last = page.getByRole('button', { name: /project-5/ })
+    await last.scrollIntoViewIfNeeded()
+    await expect(last).toBeInViewport({ ratio: 1 })
+    await icon.scrollIntoViewIfNeeded()
+    await expect(icon).toBeInViewport({ ratio: 1 })
+  })
+})
