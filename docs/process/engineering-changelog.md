@@ -2041,3 +2041,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Why:** CI failed on `narrow-window.spec.ts` at 900 x 560, and so did a Mac: the content was 16 px taller than its space. It had passed where it was written (2026-12-04); a different default font is the likely reason, not confirmed.
 - **Changed:** below 760 px of height the `LandingPage` gaps, padding and demo text lines are a little tighter, which leaves about 12 px spare.
 - **Guarded by** the existing tests in `narrow-window.spec.ts`. Not released.
+
+## 2026-12-08: the first macOS signing run passed (B-035)
+
+- A hand-started `macos-sign.yml` run built, signed, notarized, stapled and checked all four macOS files; the downloads were checked again on a Mac. This closes phase 1.
+- **Seen:** the account's first notarization took over 60 minutes, and two runs got no macOS runner from GitHub.
+- **Not done:** no signed release yet, so the documents keep the unsigned-binary workarounds.

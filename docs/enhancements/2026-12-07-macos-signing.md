@@ -1,6 +1,6 @@
 # macOS signing and notarization
 
-**Status:** Agreed; phase 1 written, not yet run on GitHub (2026-12-07). Backlog B-035, macOS half.
+**Status:** Agreed; phase 1 done (2026-12-08), phase 2 is the next release. Backlog B-035, macOS half.
 
 ## 1. Summary
 
@@ -68,34 +68,12 @@ gh secret set APPLE_API_ISSUER_ID -R fuvito/api-workbench
 
 Keep a backup of `~/apple-signing` somewhere safe (a password manager). Never commit it.
 
-## Handoff: continue on the Mac (2026-12-07)
+## Where we are (2026-12-08)
 
-**Where we are**
-
-- The Apple Developer account is enabled.
-- No Developer ID certificate, API key or GitHub secret has been made yet.
-- `macos-sign.yml`, the `release.yml` change and the bundle identifier are written. A local arm64 build has the identifier and passes `codesign --verify` with an ad-hoc signature.
-- Until the five secrets exist, a release fails at the macOS job.
-
-**Next, in order**
-
-1. `git pull`, and sign in with `gh auth login`.
-2. Make the certificate and secrets as below. On the Mac this replaces the Git Bash and `openssl` commands in section 5.
-3. With the workflow on `main`, start it by hand: `gh workflow run macos-sign.yml`.
-
-**Certificate on the Mac**
-
-1. Keychain Access → Certificate Assistant → Request a Certificate From a Certificate Authority → "Saved to disk".
-2. Upload the request as in section 5 (Developer ID Application, G2 Sub-CA), then double-click the downloaded `.cer`.
-3. In Keychain Access → My Certificates, export "Developer ID Application: …" as `developerid.p12` with a password, into `~/apple-signing`.
-4. Make the API key as in section 5.
-5. `base64 -i developerid.p12 | gh secret set APPLE_CERTIFICATE_P12 -R fuvito/api-workbench`, then the other four `gh secret set` commands from section 5.
-
-**The Mac also allows** what section 7 says we cannot do: signing can be tried locally, and a first launch of a downloaded build can be checked.
-
-**To build the app locally:** Go 1.26, Node 22, pnpm 9, Xcode command line tools, `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1`, then `wails build` in `apps/desktop/wails`.
-
-**Also open from the last session:** the landing page changes (commit `e5b3149`, not released) have not been seen in a real desktop app; look at them on the Mac.
+- Certificate, API key and the five GitHub secrets exist. `~/apple-signing` stays outside the repository.
+- A hand-started `macos-sign.yml` run passed. Its downloaded files were checked on a Mac: both apps are accepted as notarized and stapled, both `clrsig` binaries are signed and notarized.
+- The account's first notarization took more than 60 minutes. A second timeout means checking `xcrun notarytool info <id>` and running again.
+- Next: the next release (phase 2), then the documents (phase 3).
 
 ## 6. Phasing and acceptance criteria
 
@@ -105,7 +83,7 @@ Keep a backup of `~/apple-signing` somewhere safe (a password manager). Never co
 
 ## 7. Testing
 
-The hand-started run is the test; nothing here can run on Windows. A first launch on a real Mac is a manual check, and we have no Mac.
+The hand-started run is the test. A first launch of a downloaded build is a manual check on a Mac.
 
 ## 8. Documentation impact
 
