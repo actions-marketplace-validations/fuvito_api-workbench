@@ -1,19 +1,24 @@
 #!/usr/bin/env python3
-"""Fail when a release tag is not the version the documents in the tagged commit name.
+"""Fail when a release tag is not the version the documents and wails.json in the tagged commit name.
 
 The desktop app reports the first entry of help/changelog.md as its version. 0.27.0 was tagged
 without a new entry, so that app says 0.26.0. No ordinary test can see this, because a tag does
 not exist when they run; the release workflow runs this before it builds anything.
+
+wails.json gives the version that macOS and Windows show for the app's file. It holds numbers only,
+because macOS accepts nothing else: a pre-release 1.2.3-rc.1 is written 1.2.3.
 """
 
+import json
 import re
 import sys
 from pathlib import Path
 
-HELP = Path(__file__).resolve().parent.parent / "apps" / "desktop" / "wails" / "help"
+WAILS = Path(__file__).resolve().parent.parent / "apps" / "desktop" / "wails"
+HELP = WAILS / "help"
 
 
-def problems(tag: str, changelog: str, guide: str) -> list[str]:
+def problems(tag: str, changelog: str, guide: str, wails: str) -> list[str]:
     if not re.fullmatch(r"v\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?", tag):
         return [f"{tag!r} is not a release tag: write it as v1.2.3 or v1.2.3-rc.1"]
     version = tag[1:]
@@ -36,6 +41,11 @@ def problems(tag: str, changelog: str, guide: str) -> list[str]:
         found.append("help/user-guide.md has no '**Version:**' line")
     elif named.group(1) != version:
         found.append(f"help/user-guide.md says version {named.group(1)}; for {tag} it must say {version}")
+
+    number = version.split("-")[0]
+    built = json.loads(wails).get("info", {}).get("productVersion")
+    if built != number:
+        found.append(f"wails.json has info.productVersion {built!r}; for {tag} it must be {number!r}")
     return found
 
 
@@ -44,9 +54,10 @@ def main(argv: list[str]) -> int:
         print("usage: check_release_notes.py <tag>", file=sys.stderr)
         return 2
     found = problems(argv[0], (HELP / "changelog.md").read_text(encoding="utf-8"),
-                     (HELP / "user-guide.md").read_text(encoding="utf-8"))
+                     (HELP / "user-guide.md").read_text(encoding="utf-8"),
+                     (WAILS / "wails.json").read_text(encoding="utf-8"))
     if not found:
-        print(f"The release notes and the user guide name {argv[0]}.")
+        print(f"The release notes, the user guide and wails.json name {argv[0]}.")
         return 0
     for p in found:
         print(f"::error::{p}")

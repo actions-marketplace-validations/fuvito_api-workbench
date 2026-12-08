@@ -555,7 +555,8 @@ User-facing release notes are in the About dialog (`AboutDialog.tsx`) and on the
 ### 2026-11-21 — Defect in the released Action (found after tagging 0.7.0)
 
 - **What:** `action.yml` as tagged in `v0.7.0` (and on `main` since the B-058 commit) contained a lone carriage return inside a shell script. YAML reads it as a line break, so the file was not valid YAML and `uses: fuvito/api-workbench@v0.7.0` could not run. The binaries, Docker image, Scoop manifest and desktop builds are not affected. It came from my own scripted edit; the earlier local test ran the extracted script, not the YAML.
-- **Fixed on `main`** (the character is now the two characters `` in the script) and **guarded:** `apps/cli/action_test.go` (`TestActionFileIsValid`) rejects a lone carriage return, parses the YAML, checks that the inputs the script reads are declared and runs `bash -n` on every script; it fails on the released file.
+- **Fixed on `main`** (the character is now the two characters `
+` in the script) and **guarded:** `apps/cli/action_test.go` (`TestActionFileIsValid`) rejects a lone carriage return, parses the YAML, checks that the inputs the script reads are declared and runs `bash -n` on every script; it fails on the released file.
 
 ### 2026-11-21 — 0.7.0 prepared
 
@@ -2047,3 +2048,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - A hand-started `macos-sign.yml` run built, signed, notarized, stapled and checked all four macOS files; the downloads were checked again on a Mac. This closes phase 1.
 - **Seen:** the account's first notarization took over 60 minutes, and two runs got no macOS runner from GitHub.
 - **Not done:** no signed release yet, so the documents keep the unsigned-binary workarounds.
+
+## 2026-12-08: the app's file properties name its version and owner
+
+- **Why:** `wails.json` had no `info`, so macOS and Windows showed version 1.0.0 and a placeholder copyright for the app.
+- **Changed:** `wails.json` sets the product name, version and copyright. The version is now bumped in three files; a pre-release is written without its suffix there.
+- **Guarded by** `check_release_notes.py`, which refuses a tag `wails.json` does not name, and its tests, one of which reads the tree. Not released.

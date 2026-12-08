@@ -10,5 +10,10 @@
   "author": {
     "name": "Fuat Yazar",
     "email": "fyazar@gmail.com"
+  },
+  "info": {
+    "productName": "Clear Signal",
+    "productVersion": "0.28.6",
+    "copyright": "Copyright © 2026 Fuat Yazar"
   }
 }

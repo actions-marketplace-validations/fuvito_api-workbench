@@ -36,19 +36,20 @@ A tag with a hyphen (`v0.24.0-rc.1`, `v0.24.0-beta.1`) is a pre-release: a build
 
 ## 2. Before — prep work (local)
 
-### 2a. Bump the version in two files
+### 2a. Bump the version in three files
 
 ```
 apps/desktop/wails/help/changelog.md                   ← new "## X.Y.Z — date" entry at the top
 apps/desktop/wails/help/user-guide.md                  ← same
+apps/desktop/wails/wails.json                          ← info.productVersion, numbers only (1.2.3-rc.1 → 1.2.3)
 ```
 
 Then update every `uses:` reference to this Action in the current documents to the new version (`TestDocumentedActionRefsNameThisVersion` fails until they agree). Until the tag is pushed those references name a tag that does not exist, so tag soon after the release commit passes CI.
 
 `help/changelog.md` is the one copy of the release notes (the About dialog shows it) — add a new entry above the others; don't edit old ones.
 
-- [ ] **The documents name the tag you are about to push:** `python scripts/check_release_notes.py v0.x.0` passes (the first entry of `help/changelog.md` and the user guide's version; the release workflow runs the same and builds nothing if it fails)
-- [ ] Version bumped in both files (also the two version tests: `AboutDialog.test.tsx`, `App.test.tsx`)
+- [ ] **The documents name the tag you are about to push:** `python scripts/check_release_notes.py v0.x.0` passes (the first entry of `help/changelog.md`, the user guide's version and `wails.json`; the release workflow runs the same and builds nothing if it fails)
+- [ ] Version bumped in all three files (also the two version tests: `AboutDialog.test.tsx`, `App.test.tsx`)
 - [ ] Release notes entry added in `help/changelog.md`
 
 ### 2b. Run the pre-release checks
@@ -124,7 +125,7 @@ git tag v0.2.0        # replace with actual version
 git push origin v0.2.0
 ```
 
-This triggers `release.yml`. Its first job, `check-notes`, compares the tag with the release notes and the user guide; the others wait for it:
+This triggers `release.yml`. Its first job, `check-notes`, compares the tag with the release notes, the user guide and `wails.json`; the others wait for it:
 
 1. `release-windows` — builds desktop app for Windows
 2. `release-macos` — builds desktop app for macOS (arm64 + amd64)
