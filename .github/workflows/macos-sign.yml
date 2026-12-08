@@ -125,16 +125,20 @@ jobs:
           printf '%s\n' "$API_KEY_P8" > "$key"
           auth=(--key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID")
           ditto -c -k --sequesterRsrc stage notarize.zip
-          # notarytool can exit 0 for a rejected submission, so the status decides.
-          xcrun notarytool submit notarize.zip "${auth[@]}" --wait --timeout 60m --output-format json > result.json || true
-          cat result.json
-          status="$(plutil -extract status raw -o - result.json || true)"
+          # Submit and wait are separate so that the id is known even when the wait times out.
+          xcrun notarytool submit notarize.zip "${auth[@]}" --output-format json > submit.json
+          id="$(plutil -extract id raw -o - submit.json)"
+          echo "Submission id: $id"
+          # The exit code of wait does not tell a rejection from success, so the status decides.
+          xcrun notarytool wait "$id" "${auth[@]}" --timeout 60m || true
+          status="$(xcrun notarytool info "$id" "${auth[@]}" --output-format json | plutil -extract status raw -o - -)"
+          if [ "$status" = "In Progress" ]; then
+            echo "::error::Apple is still processing submission $id. When 'xcrun notarytool info' shows it is done, run this again."
+            exit 1
+          fi
           if [ "$status" != "Accepted" ]; then
-            id="$(plutil -extract id raw -o - result.json || true)"
-            if [ -n "$id" ]; then
-              xcrun notarytool log "$id" "${auth[@]}" || true
-            fi
-            echo "::error::Apple did not accept the submission (status: $status)."
+            xcrun notarytool log "$id" "${auth[@]}" || true
+            echo "::error::Apple did not accept submission $id (status: $status)."
             exit 1
           fi
 
