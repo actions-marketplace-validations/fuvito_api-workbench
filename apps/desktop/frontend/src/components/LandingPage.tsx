@@ -24,7 +24,7 @@ export function LandingPage({
   return (
     <div className="flex-1 min-h-0 flex bg-[var(--color-background)] overflow-auto">
       {/* Centred by auto margins: align-items would push the top out of scroll reach in a short window. */}
-      <div className="m-auto flex flex-col items-center w-full max-w-3xl gap-8 px-6 py-10 [@media(max-height:760px)]:gap-4 [@media(max-height:760px)]:py-3">
+      <div className="m-auto flex flex-col items-center w-full max-w-3xl gap-8 px-6 py-10 [@media(max-height:760px)]:gap-3 [@media(max-height:760px)]:py-2">
 
         {/* Brand */}
         <div className="flex flex-col items-center gap-2 text-center select-none [@media(max-height:760px)]:gap-1">
@@ -90,7 +90,7 @@ export function LandingPage({
         {/* Demo */}
         <div className="w-full max-w-xs rounded-lg border border-[var(--color-accent)]/30 bg-[var(--color-accent)]/5 px-4 py-3.5 [@media(max-height:760px)]:py-2">
           <p className="text-xs font-semibold text-[var(--color-foreground)] mb-1">Not sure where to start?</p>
-          <p className="text-[11px] text-[var(--color-muted-foreground)] mb-3 leading-relaxed [@media(max-height:760px)]:mb-1.5">
+          <p className="text-[11px] text-[var(--color-muted-foreground)] mb-3 leading-relaxed [@media(max-height:760px)]:mb-1.5 [@media(max-height:760px)]:leading-snug">
             Launch a local sample API server and explore Clear Signal in one click.
             {' '}<span className="text-[var(--color-muted-foreground)]">Opens a temporary demo workspace.</span>
           </p>

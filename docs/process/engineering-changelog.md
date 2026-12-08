@@ -2035,3 +2035,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Behaviour change:** a release fails if a signing secret is missing. The macOS app's identifier changes from the Wails default, so macOS treats it as a new app.
 - **Guarded by** `TestMacOSDownloadsComeOnlyFromTheSigningWorkflow`; the Wails and action version tests now also read `macos-sign.yml`.
 - **Not done:** the certificate and secrets do not exist yet, so the workflow has not run; signing, notarization and a first launch of a download are unverified. The documents keep the unsigned-binary workarounds until a signed release is out. Not released.
+
+## 2026-12-07: the landing page fits the smallest window without scrolling
+
+- **Why:** CI failed on `narrow-window.spec.ts` at 900 x 560, and so did a Mac: the content was 16 px taller than its space. It had passed where it was written (2026-12-04); a different default font is the likely reason, not confirmed.
+- **Changed:** below 760 px of height the `LandingPage` gaps, padding and demo text lines are a little tighter, which leaves about 12 px spare.
+- **Guarded by** the existing tests in `narrow-window.spec.ts`. Not released.
