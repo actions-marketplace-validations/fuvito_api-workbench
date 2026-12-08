@@ -2054,3 +2054,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Why:** `wails.json` had no `info`, so macOS and Windows showed version 1.0.0 and a placeholder copyright for the app.
 - **Changed:** `wails.json` sets the product name, version and copyright. The version is now bumped in three files; a pre-release is written without its suffix there.
 - **Guarded by** `check_release_notes.py`, which refuses a tag `wails.json` does not name, and its tests, one of which reads the tree. Not released.
+
+## 2026-12-08: a missing spec under a linked folder is reported as missing
+
+- **Why:** the pre-release check failed on a Mac: `workspaceinfo.within` could not resolve a missing file, so under a linked folder (`/var`, `/tmp`) it counted as outside the workspace, an information item instead of a problem.
+- **Changed:** the nearest existing folder is resolved. **Guarded by** `TestWithin_AMissingFileUnderALinkedFolder`.
+- **Also:** `clrsig diff --against` and `conform --changed-against` failed under a linked folder, comparing git's real top folder with the linked path. They now ask git for the folder inside the repository (`rev-parse --show-prefix`). Guarded by `TestDiff_AgainstThroughALinkedFolder`.
+- **Also:** the app's `pathInside` had the same fault, so a new baseline could not be recorded under a linked folder; it now uses `workspaceinfo.Within`, which also judges a new file behind an outward link as outside. The sandbox runner now removes the real form of its temporary folder from the output too.

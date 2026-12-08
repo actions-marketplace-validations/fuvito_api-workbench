@@ -3,6 +3,16 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.7 — 2026-12-08
+
+- New, on macOS: the desktop app and the clrsig downloads are signed and notarized by Apple, so macOS no longer blocks them as from an unidentified developer. A clrsig downloaded with a browser asks once for confirmation on its first start
+- Changed, on macOS: the app's identifier is now com.clrsig.desktop, so layout choices such as panel sizes and seen tips start fresh once. Workspaces and files are unchanged
+- Fixed, in the app: the start page fits a short window and no longer cuts off its top; recent workspaces show their full folder path, and one folder written two ways is listed once
+- Fixed, in the app: the file properties on macOS and Windows name the release and the owner, not 1.0.0 and a placeholder
+- Fixed: in a workspace reached through a linked folder, a spec that does not exist is reported as missing, not as outside the workspace
+- Fixed, in the app: in a workspace reached through a linked folder, a new baseline file can be recorded
+- Fixed: clrsig diff --against and conform --changed-against work for a spec reached through a linked folder, such as one under /tmp on macOS
+
 ## 0.28.6 — 2026-12-03
 
 - Changed, in the app: a scenario run no longer sends a cookie back by itself; only a step that sets a Cookie header sends one, as in clrsig. A scenario that relied on the automatic cookie now needs a Set-Cookie extraction and a Cookie header (see the user guide)

@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.28.6
+**Version:** 0.28.7
 
 ---
 
@@ -1096,7 +1096,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.28.6
+- uses: fuvito/api-workbench@v0.28.7
   with:
     command: conform
     spec: openapi.yaml
