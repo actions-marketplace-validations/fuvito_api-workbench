@@ -351,6 +351,15 @@ func (s *SandboxService) Run(id, source string) SandboxRun {
 // withoutFolder writes paths inside the temporary copy as paths in the sandbox folder. On Windows a
 // path may mix both separators, and a JSON report doubles the backslashes.
 func withoutFolder(text, root string) string {
+	// A program reports its working folder by its real path, which differs under a linked folder
+	// (macOS /var). It goes first: it contains the linked form.
+	if real, err := filepath.EvalSymlinks(root); err == nil && real != root {
+		text = withoutForms(text, real)
+	}
+	return withoutForms(text, root)
+}
+
+func withoutForms(text, root string) string {
 	forms := []string{root, filepath.ToSlash(root), strings.ReplaceAll(root, `\`, `\\`)}
 	for _, form := range forms {
 		for _, separator := range []string{`\\`, `\`, "/"} {

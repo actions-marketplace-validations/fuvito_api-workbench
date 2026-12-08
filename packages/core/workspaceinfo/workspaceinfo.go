@@ -367,7 +367,7 @@ func addSpec(root, scenarioPath, ref string, specs map[string]*Spec, order *[]st
 		switch {
 		case strings.HasPrefix(ref, "http://") || strings.HasPrefix(ref, "https://"):
 			sp.State = SpecURL
-		case !within(root, key):
+		case !Within(root, key):
 			sp.Path, sp.State = key, SpecOutside
 		default:
 			sp.Path = key
@@ -476,14 +476,25 @@ func relTo(root, p string) string {
 	return p
 }
 
-// within reports whether p is inside root after resolving symbolic links on both, so a spec reached
-// through a link that points out of the workspace is reported as outside, not found.
-func within(root, p string) bool {
+// Within reports whether p is root or inside it after resolving symbolic links on both, so a file
+// reached through a link that points out of the workspace counts as outside.
+func Within(root, p string) bool {
+	// A missing file cannot be resolved itself, so its nearest existing folder is: otherwise, under a
+	// linked folder (macOS /var, /tmp), a missing file would count as outside.
 	resolve := func(x string) string {
-		if real, err := filepath.EvalSymlinks(x); err == nil {
-			return real
+		if abs, err := filepath.Abs(x); err == nil {
+			x = abs
 		}
-		return x
+		for dir, rest := x, ""; ; {
+			if real, err := filepath.EvalSymlinks(dir); err == nil {
+				return filepath.Join(real, rest)
+			}
+			parent := filepath.Dir(dir)
+			if parent == dir {
+				return x
+			}
+			dir, rest = parent, filepath.Join(filepath.Base(dir), rest)
+		}
 	}
 	rel, err := filepath.Rel(resolve(root), resolve(p))
 	return err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator))

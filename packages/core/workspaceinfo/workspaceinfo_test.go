@@ -187,6 +187,20 @@ func TestInspect_SpecStates(t *testing.T) {
 	}
 }
 
+func TestWithin_AMissingFileUnderALinkedFolder(t *testing.T) {
+	target := t.TempDir()
+	root := filepath.Join(t.TempDir(), "linked")
+	if err := os.Symlink(target, root); err != nil {
+		t.Skipf("symbolic links are not available: %v", err)
+	}
+	if !Within(root, filepath.Join(root, "specs", "gone.yaml")) {
+		t.Error("a missing file inside a linked workspace counts as outside")
+	}
+	if Within(root, filepath.Join(root, "..", "gone.yaml")) {
+		t.Error("a missing file beside the workspace counts as inside")
+	}
+}
+
 func TestInspect_BrokenScenariosAndRequestRefs(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "requests/exists.yaml", "x")
