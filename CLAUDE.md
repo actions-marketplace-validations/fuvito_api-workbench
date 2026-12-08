@@ -207,3 +207,23 @@ Commercial or enterprise-edition ideas, and anything else that is out of scope f
 ## 10. Changelog
 
 The engineering changelog is `docs/process/engineering-changelog.md` (dated entries, oldest first, newest at the end). Add an entry there for every significant change: what changed and why, what guards it, what is not done, and any behaviour change or risk. Do not add changelog entries to this file; it holds the rules every session must read.
+
+---
+
+## 11. Related repositories
+
+These repositories belong to one project (github.com/fuvito) and are cloned side by side in the same folder, so each is reachable as `../<name>`:
+
+- `api-workbench`: the app: desktop and `clrsig` (this repository)
+- `api-workbench-sandbox`: test targets for the app
+- `api-workbench-failure-catalog`: deliberately broken APIs, checked against the app
+- `api-workbench-enterprise`: commercial edition
+- `api-workbench-web`: website; deployed by hand, so a push does not go live
+- `clrsig-project-notes`: course material and project notes
+
+When a change in one needs a change in another, make it there too, then commit and push it in that repository.
+
+- Pull first and follow that repository's own `CLAUDE.md` or `AGENTS.md`.
+- Commit only your own changes; leave files someone else has not committed.
+
+The `clear-signal*` repositories are a different project.
