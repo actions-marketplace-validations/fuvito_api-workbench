@@ -1,6 +1,6 @@
 # macOS signing and notarization
 
-**Status:** Proposed (2026-12-07). Backlog B-035, macOS half.
+**Status:** Agreed; phase 1 written, not yet run on GitHub (2026-12-07). Backlog B-035, macOS half.
 
 ## 1. Summary
 
@@ -73,16 +73,15 @@ Keep a backup of `~/apple-signing` somewhere safe (a password manager). Never co
 **Where we are**
 
 - The Apple Developer account is enabled.
-- No key, certificate or GitHub secret has been made yet.
-- Nothing is built: no workflow, no bundle identifier change.
-- The two decisions in section 10 await the owner's answer.
+- No Developer ID certificate, API key or GitHub secret has been made yet.
+- `macos-sign.yml`, the `release.yml` change and the bundle identifier are written. A local arm64 build has the identifier and passes `codesign --verify` with an ad-hoc signature.
+- Until the five secrets exist, a release fails at the macOS job.
 
 **Next, in order**
 
 1. `git pull`, and sign in with `gh auth login`.
-2. Answer section 10.
-3. Make the certificate and secrets as below. On the Mac this replaces the Git Bash and `openssl` commands in section 5.
-4. Build phase 1 (section 6) and start it by hand.
+2. Make the certificate and secrets as below. On the Mac this replaces the Git Bash and `openssl` commands in section 5.
+3. With the workflow on `main`, start it by hand: `gh workflow run macos-sign.yml`.
 
 **Certificate on the Mac**
 
@@ -121,9 +120,9 @@ The hand-started run is the test; nothing here can run on Windows. A first launc
 
 ## 10. Open decisions
 
-1. Sign the CLI binaries too? **Recommended: yes.**
-2. Bundle identifier `com.clrsig.desktop`? **Recommended: yes**; changing it later makes macOS treat the app as a different one.
+None. See the decision log.
 
 ## 11. Decision log
 
 - 2026-12-07: owner asked for macOS signing; developer account is enabled.
+- 2026-12-07: owner decided to sign the CLI binaries too (identifier `com.clrsig.cli`) and to use `com.clrsig.desktop` for the app.

@@ -2027,3 +2027,11 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Also (owner: one path style):** recent and opened workspace paths are cleaned to the system's own separators (also in the File menu); two spellings of one folder become one entry and keep its remembered environment. Guarded by `TestRecentWorkspacePathsUseOneSpelling`.
 - **Also (owner: avoid scrolling):** recent workspaces are in three columns, and below 760 px of height the spacing, icon and buttons are tighter.
 - **Guarded by** four tests in `narrow-window.spec.ts`: no scrolling needed at 900 x 560, 700 and 900; both ends reachable at 900 x 360. Not released.
+
+## 2026-12-07: macOS downloads are signed and notarized in the release (B-035, phase 1)
+
+- **Why:** macOS blocks unsigned downloads. Design: `docs/enhancements/2026-12-07-macos-signing.md`.
+- **Changed:** `macos-sign.yml` builds, signs, notarizes and checks both desktop apps and both macOS `clrsig` binaries; `release.yml` calls it and no longer builds for darwin itself. The bundle identifier is `com.clrsig.desktop` (`build/darwin/Info.plist`); `clrsig` is signed as `com.clrsig.cli`.
+- **Behaviour change:** a release fails if a signing secret is missing. The macOS app's identifier changes from the Wails default, so macOS treats it as a new app.
+- **Guarded by** `TestMacOSDownloadsComeOnlyFromTheSigningWorkflow`; the Wails and action version tests now also read `macos-sign.yml`.
+- **Not done:** the certificate and secrets do not exist yet, so the workflow has not run; signing, notarization and a first launch of a download are unverified. The documents keep the unsigned-binary workarounds until a signed release is out. Not released.

@@ -1,0 +1,182 @@
+name: macOS signed builds
+
+# Builds the macOS downloads, signs them with the Developer ID certificate and has Apple notarize
+# them. release.yml calls it; started by hand it publishes nothing.
+on:
+  workflow_call:
+    secrets:
+      APPLE_CERTIFICATE_P12:
+        required: false
+      APPLE_CERTIFICATE_PASSWORD:
+        required: false
+      APPLE_API_KEY_P8:
+        required: false
+      APPLE_API_KEY_ID:
+        required: false
+      APPLE_API_ISSUER_ID:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build, sign and notarize
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      # A release must fail here, never publish unsigned files.
+      - name: Check that the signing secrets are set
+        env:
+          APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          missing=0
+          for name in APPLE_CERTIFICATE_P12 APPLE_CERTIFICATE_PASSWORD APPLE_API_KEY_P8 APPLE_API_KEY_ID APPLE_API_ISSUER_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not set."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          cache: true
+          cache-dependency-path: "**/go.sum"
+
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+
+      - name: Install frontend deps
+        run: pnpm install
+        working-directory: apps/desktop/frontend
+
+      - name: Build the desktop apps
+        run: |
+          for arch in arm64 amd64; do
+            (cd apps/desktop/wails && wails build -platform "darwin/$arch")
+            mkdir -p "stage/$arch"
+            mv "apps/desktop/wails/build/bin/Clear Signal.app" "stage/$arch/"
+          done
+
+      - name: Build the CLI binaries
+        env:
+          VERSION: ${{ github.ref_name }}
+          CGO_ENABLED: '0'
+        run: |
+          mkdir -p stage/cli
+          for arch in arm64 amd64; do
+            (cd apps/cli && GOOS=darwin GOARCH="$arch" \
+              go build -ldflags="-X main.version=$VERSION" -o "../../stage/cli/clrsig-darwin-$arch" ./...)
+          done
+
+      - name: Import the certificate into a temporary keychain
+        env:
+          P12_BASE64: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+        run: |
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          keychain_password="$(openssl rand -hex 24)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 21600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -k "$keychain" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" login.keychain-db
+          identity="$(security find-identity -v -p codesigning "$keychain" | awk '/Developer ID Application/ {print $2; exit}')"
+          if [ -z "$identity" ]; then
+            echo "::error::APPLE_CERTIFICATE_P12 holds no valid Developer ID Application identity."
+            exit 1
+          fi
+          echo "SIGNING_IDENTITY=$identity" >> "$GITHUB_ENV"
+
+      - name: Sign
+        run: |
+          for arch in arm64 amd64; do
+            codesign --force --options runtime --timestamp --sign "$SIGNING_IDENTITY" "stage/$arch/Clear Signal.app"
+            codesign --force --options runtime --timestamp --identifier com.clrsig.cli \
+              --sign "$SIGNING_IDENTITY" "stage/cli/clrsig-darwin-$arch"
+          done
+
+      - name: Notarize
+        env:
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
+        run: |
+          key="$RUNNER_TEMP/api-key.p8"
+          printf '%s\n' "$API_KEY_P8" > "$key"
+          auth=(--key "$key" --key-id "$API_KEY_ID" --issuer "$API_ISSUER_ID")
+          ditto -c -k --sequesterRsrc stage notarize.zip
+          # notarytool can exit 0 for a rejected submission, so the status decides.
+          xcrun notarytool submit notarize.zip "${auth[@]}" --wait --timeout 60m --output-format json > result.json || true
+          cat result.json
+          status="$(plutil -extract status raw -o - result.json || true)"
+          if [ "$status" != "Accepted" ]; then
+            id="$(plutil -extract id raw -o - result.json || true)"
+            if [ -n "$id" ]; then
+              xcrun notarytool log "$id" "${auth[@]}" || true
+            fi
+            echo "::error::Apple did not accept the submission (status: $status)."
+            exit 1
+          fi
+
+      # A bare binary cannot be stapled: macOS asks Apple about it on its first launch.
+      - name: Staple and check
+        run: |
+          for arch in arm64 amd64; do
+            app="stage/$arch/Clear Signal.app"
+            xcrun stapler staple "$app"
+            xcrun stapler validate "$app"
+            codesign --verify --strict --verbose=2 "$app"
+            spctl --assess --type execute --verbose=2 "$app"
+            codesign --verify --strict --verbose=2 "stage/cli/clrsig-darwin-$arch"
+            ditto -c -k --sequesterRsrc --keepParent "$app" "clrsig-darwin-$arch.zip"
+          done
+
+      - name: Delete the keychain and key files
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" || true
+          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/api-key.p8"
+
+      - name: Upload macOS arm64 app
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-darwin-arm64
+          path: clrsig-darwin-arm64.zip
+
+      - name: Upload macOS amd64 app
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-darwin-amd64
+          path: clrsig-darwin-amd64.zip
+
+      - name: Upload macOS arm64 CLI
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-cli-darwin-arm64
+          path: stage/cli/clrsig-darwin-arm64
+
+      - name: Upload macOS amd64 CLI
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-cli-darwin-amd64
+          path: stage/cli/clrsig-darwin-amd64

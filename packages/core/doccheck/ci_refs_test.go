@@ -97,7 +97,7 @@ var reCommonAction = regexp.MustCompile(`actions/(checkout|upload-artifact|setup
 func TestShownWorkflowsUseTheSameActionVersionsAsCI(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
 	ours := map[string]string{}
-	for _, name := range []string{"ci.yml", "release.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", "macos-sign.yml"} {
 		data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", name))
 		if err != nil {
 			t.Fatal(err)

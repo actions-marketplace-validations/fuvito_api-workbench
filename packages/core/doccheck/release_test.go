@@ -223,6 +223,25 @@ func TestTheMacOSActionSelfTestRunsOnlyWhenTheActionChangesAndOtherwiseWhenUnsur
 	}
 }
 
+// The macOS downloads are published signed or not at all. A second, unsigned darwin build in
+// release.yml would upload under the same artifact name and could be the one published.
+func TestMacOSDownloadsComeOnlyFromTheSigningWorkflow(t *testing.T) {
+	release := workflow(t, "release.yml")
+	if got := release.Jobs["release-macos"].Uses; got != "./.github/workflows/macos-sign.yml" {
+		t.Errorf("release-macos must use macos-sign.yml, it uses %q", got)
+	}
+	if strings.Contains(repoFile(t, ".github", "workflows", "release.yml"), "darwin/") ||
+		strings.Contains(repoFile(t, ".github", "workflows", "release.yml"), "goos: darwin") {
+		t.Error("release.yml must not build for darwin itself")
+	}
+	sign := repoFile(t, ".github", "workflows", "macos-sign.yml")
+	for _, want := range []string{"--options runtime --timestamp", "notarytool submit", "stapler staple", "if: always()"} {
+		if !strings.Contains(sign, want) {
+			t.Errorf("macos-sign.yml must contain %q", want)
+		}
+	}
+}
+
 // Wails is installed in CI and in the release at the version the app is built against, never at
 // latest: the bindings check compares generated files, so another version would report drift.
 func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
@@ -231,7 +250,7 @@ func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
 		t.Fatal("the Wails version was not found in go.mod")
 	}
 	found := 0
-	for _, name := range []string{"ci.yml", "release.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", "macos-sign.yml"} {
 		for _, use := range regexp.MustCompile(`wails/v2/cmd/wails@(\S+)`).FindAllStringSubmatch(repoFile(t, ".github", "workflows", name), -1) {
 			found++
 			if use[1] != m[1] {
@@ -240,7 +259,7 @@ func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
 		}
 	}
 	if found < 4 {
-		t.Errorf("found %d wails installs; ci.yml and release.yml were expected to have 4", found)
+		t.Errorf("found %d wails installs; ci.yml, release.yml and macos-sign.yml were expected to have 4", found)
 	}
 }
 
