@@ -1,6 +1,6 @@
 # Windows code signing
 
-**Status:** Proposed (2026-12-08). Backlog B-035, Windows half. Facts about Microsoft's service were read on 2026-12-08; check them again if much time has passed.
+**Status:** In progress: the workflow is written, the Azure setup is not done (2026-12-08). Backlog B-035, Windows half. Facts about Microsoft's service were read on 2026-12-08; check them again if much time has passed.
 
 ## 1. Summary
 
@@ -30,7 +30,7 @@ Windows downloads are unsigned: they show "Unknown publisher" and a SmartScreen 
 
 ## 4. Design
 
-**Workflow.** A reusable `windows-sign.yml`, like `macos-sign.yml`, that also starts by hand and then publishes nothing:
+**Workflow.** A reusable `windows-sign.yml`, like `macos-sign.yml`, that also starts by hand and then publishes nothing. It has two jobs: the build has no signing rights, so the build tools and their packages cannot request a signature.
 
 1. Build `clrsig.exe` (Wails) and the Windows CLI. The CLI build moves here from the Linux matrix, because signing runs only on Windows.
 2. Sign both.
@@ -41,7 +41,7 @@ Windows downloads are unsigned: they show "Unknown publisher" and a SmartScreen 
 
 **Timestamp is required** (`http://timestamp.acs.microsoft.com`, SHA256): the certificates live only a few days, and an untimestamped signature expires with them.
 
-**Sign-in to Azure** uses GitHub's OIDC token, so no password is stored. The job runs in a GitHub environment `signing`, limited to `main` and `v*` tags. Azure trusts only that environment. The identity may sign and do nothing else.
+**Sign-in to Azure** uses GitHub's OIDC token, so no password is stored. The signing job runs in a GitHub environment `signing`, limited to `main` and `v*` tags. Azure trusts only that environment. The identity may sign and do nothing else.
 
 **Missing settings** fail the job. It never publishes unsigned files silently.
 
@@ -112,8 +112,8 @@ Account → **Certificate profiles → Create → Public Trust**. Name: `clrsig-
 
 ### 5.7 Set up GitHub
 
-1. Repository **Settings → Environments → New environment** → `signing`.
-2. **Deployment branches and tags → Selected branches and tags:** add branch `main` and tag `v*`.
+1. Done 2026-12-08: the environment `signing` exists.
+2. Done 2026-12-08: it allows only branch `main` and tags `v*`.
 3. In a terminal. The `secret` commands ask for the value.
 
 ```bash
@@ -152,7 +152,7 @@ Download from the release page **with a browser**, then:
 
 0. **Paperwork** (owner, 5.1–5.7). Done when validation is *Completed* and the GitHub environment is filled. Start early; this is the slow part.
 1. **Build:** `windows-sign.yml`, not yet used by `release.yml`. Done when a hand-started run is green. Releases keep working while we wait for Microsoft.
-2. **Release:** `release.yml` calls it, with `id-token: write` on that job, and drops its own Windows builds. Done when 5.9 passes on a published release.
+2. **Release:** `release.yml` calls it, with `id-token: write` and `secrets: inherit` on that job, and drops its own Windows builds. Done when 5.9 passes on a published release.
 3. **Documents:** say that Windows downloads are signed and what SmartScreen may still show.
 
 ## 7. Testing
@@ -174,14 +174,13 @@ Download from the release page **with a browser**, then:
 
 ## 10. Open decisions
 
-1. Are you in the USA or Canada, signing as an individual? **Needed before anything else.**
-2. Approve the two Azure GitHub Actions as dependencies? **Recommended: yes, pinned.**
-3. Sign the CLI as well? **Recommended: yes**, as on macOS.
+None. See the decision log.
 
 ## 11. Decision log
 
 - 2026-12-08: owner asked for Windows signing as the next step, with a document of detailed steps.
 - 2026-12-08: owner chose Azure Artifact Signing.
+- 2026-12-08: owner is eligible (individual, USA or Canada), approved `azure/login` and `azure/artifact-signing-action`, and the CLI is signed too.
 
 ## Sources
 

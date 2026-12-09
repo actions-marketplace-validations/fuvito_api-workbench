@@ -242,6 +242,30 @@ func TestMacOSDownloadsComeOnlyFromTheSigningWorkflow(t *testing.T) {
 	}
 }
 
+// Only the signing job may request a signature, the installer holds the signed app, every signature is
+// timestamped (the certificates live a few days), and the actions with signing rights are pinned.
+func TestTheWindowsSigningWorkflowIsInTheRightOrder(t *testing.T) {
+	sign := repoFile(t, ".github", "workflows", "windows-sign.yml")
+	job := strings.Index(sign, "\n  sign:\n")
+	if job < 0 || strings.Contains(sign[:job], "id-token") || !strings.Contains(sign[job:], "id-token: write") {
+		t.Fatal("id-token: write must be given to the sign job only")
+	}
+	app := strings.Index(sign, "- name: Sign the app and the CLI")
+	build := strings.Index(sign, "- name: Build the installer")
+	installer := strings.Index(sign, "- name: Sign the installer")
+	if app < 0 || app > build || build > installer {
+		t.Error("the app is signed, then the installer is built, then it is signed")
+	}
+	if n := strings.Count(sign, "timestamp-rfc3161:"); n != strings.Count(sign, "uses: azure/artifact-signing-action@") {
+		t.Errorf("every signing step needs a timestamp, found %d", n)
+	}
+	for _, use := range regexp.MustCompile(`uses: azure/[a-z-]+@(\S+)`).FindAllStringSubmatch(sign, -1) {
+		if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(use[1]) {
+			t.Errorf("an Azure action is used at %q, not at a commit", use[1])
+		}
+	}
+}
+
 // Wails is installed in CI and in the release at the version the app is built against, never at
 // latest: the bindings check compares generated files, so another version would report drift.
 func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
@@ -250,7 +274,7 @@ func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
 		t.Fatal("the Wails version was not found in go.mod")
 	}
 	found := 0
-	for _, name := range []string{"ci.yml", "release.yml", "macos-sign.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", "macos-sign.yml", "windows-sign.yml"} {
 		for _, use := range regexp.MustCompile(`wails/v2/cmd/wails@(\S+)`).FindAllStringSubmatch(repoFile(t, ".github", "workflows", name), -1) {
 			found++
 			if use[1] != m[1] {
@@ -259,7 +283,7 @@ func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
 		}
 	}
 	if found < 4 {
-		t.Errorf("found %d wails installs; ci.yml, release.yml and macos-sign.yml were expected to have 4", found)
+		t.Errorf("found %d wails installs; the workflows were expected to have 4", found)
 	}
 }
 

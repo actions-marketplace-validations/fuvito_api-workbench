@@ -2061,3 +2061,10 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Changed:** the nearest existing folder is resolved. **Guarded by** `TestWithin_AMissingFileUnderALinkedFolder`.
 - **Also:** `clrsig diff --against` and `conform --changed-against` failed under a linked folder, comparing git's real top folder with the linked path. They now ask git for the folder inside the repository (`rev-parse --show-prefix`). Guarded by `TestDiff_AgainstThroughALinkedFolder`.
 - **Also:** the app's `pathInside` had the same fault, so a new baseline could not be recorded under a linked folder; it now uses `workspaceinfo.Within`, which also judges a new file behind an outward link as outside. The sandbox runner now removes the real form of its temporary folder from the output too.
+
+## 2026-12-08: Windows signing workflow written, not yet used (B-035)
+
+- **Why:** the owner chose Azure Artifact Signing. Design: `docs/enhancements/2026-12-08-windows-signing.md`.
+- **Changed:** `windows-sign.yml` builds in one job and signs, packages and checks in another that alone has `id-token: write` and runs in the `signing` environment. New actions, approved by the owner and pinned to commits: `azure/login`, `azure/artifact-signing-action`.
+- **Guarded by** `TestTheWindowsSigningWorkflowIsInTheRightOrder`.
+- **Not done:** the Azure account, identity validation and settings do not exist, so the workflow has not run. `release.yml` still publishes unsigned Windows files.

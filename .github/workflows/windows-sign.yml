@@ -1,0 +1,176 @@
+name: Windows signed builds
+
+# Builds the Windows downloads and signs them with Azure Artifact Signing. Not yet part of the release;
+# started by hand it publishes nothing. See docs/enhancements/2026-12-08-windows-signing.md.
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # No signing rights here: this job runs the build tools and their packages.
+  build:
+    name: Build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          cache: true
+          cache-dependency-path: "**/go.sum"
+
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
+
+      - name: Install frontend deps
+        run: pnpm install
+        working-directory: apps/desktop/frontend
+
+      - name: Build the desktop app
+        run: wails build -platform windows/amd64
+        working-directory: apps/desktop/wails
+
+      - name: Build the CLI
+        shell: bash
+        env:
+          VERSION: ${{ github.ref_name }}
+          CGO_ENABLED: '0'
+        run: |
+          mkdir -p unsigned/cli unsigned/desktop
+          (cd apps/cli && go build -ldflags="-X main.version=$VERSION" -o ../../unsigned/cli/clrsig-windows-amd64.exe ./...)
+          cp apps/desktop/wails/build/bin/clrsig.exe unsigned/desktop/clrsig.exe
+
+      # not named clrsig-*: the release publishes every artifact of that name
+      - uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-windows
+          path: unsigned
+          retention-days: 1
+
+  sign:
+    name: Sign and package
+    needs: [build]
+    runs-on: windows-latest
+    # Azure trusts only jobs of this environment, which is limited to main and v* tags.
+    environment: signing
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      # A release must fail here, never publish unsigned files.
+      - name: Check that the signing settings are set
+        shell: bash
+        env:
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_SUBSCRIPTION_ID: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+          AZURE_SIGNING_ENDPOINT: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          AZURE_SIGNING_ACCOUNT: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          AZURE_SIGNING_PROFILE: ${{ vars.AZURE_SIGNING_PROFILE }}
+        run: |
+          missing=0
+          for name in AZURE_CLIENT_ID AZURE_TENANT_ID AZURE_SUBSCRIPTION_ID AZURE_SIGNING_ENDPOINT AZURE_SIGNING_ACCOUNT AZURE_SIGNING_PROFILE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set in the signing environment."
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: unsigned-windows
+          path: unsigned
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      # pinned to commits: these two run with signing rights
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Sign the app and the CLI
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: |
+            ${{ github.workspace }}\unsigned\desktop\clrsig.exe
+            ${{ github.workspace }}\unsigned\cli\clrsig-windows-amd64.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      # after signing, so that the installer holds the signed app
+      - name: Build the installer
+        shell: pwsh
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: |
+          New-Item -ItemType Directory -Force apps/desktop/wails/build/bin | Out-Null
+          Copy-Item unsigned/desktop/clrsig.exe apps/desktop/wails/build/bin/clrsig.exe
+          Set-Location apps/desktop/wails
+          iscc "/DMyAppVersion=$env:VERSION" installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Sign the installer
+        uses: azure/artifact-signing-action@c7ab2a863ab5f9a846ddb8265964877ef296ee82 # v2.0.0
+        with:
+          endpoint: ${{ vars.AZURE_SIGNING_ENDPOINT }}
+          signing-account-name: ${{ vars.AZURE_SIGNING_ACCOUNT }}
+          certificate-profile-name: ${{ vars.AZURE_SIGNING_PROFILE }}
+          files: ${{ github.workspace }}\apps\desktop\wails\build\bin\clrsig-windows-amd64-setup.exe
+          file-digest: SHA256
+          timestamp-rfc3161: http://timestamp.acs.microsoft.com
+          timestamp-digest: SHA256
+
+      - name: Check the signatures
+        shell: pwsh
+        run: |
+          $bad = 0
+          foreach ($file in 'unsigned/desktop/clrsig.exe', 'unsigned/cli/clrsig-windows-amd64.exe', 'apps/desktop/wails/build/bin/clrsig-windows-amd64-setup.exe') {
+            $s = Get-AuthenticodeSignature $file
+            "$file`: $($s.Status), $($s.SignerCertificate.Subject)"
+            # without a timestamp the signature expires with the certificate, within days
+            if ($s.Status -ne 'Valid' -or -not $s.TimeStamperCertificate) {
+              "::error::$file is not validly signed and timestamped"
+              $bad = 1
+            }
+          }
+          exit $bad
+
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-windows-amd64-installer
+          path: apps/desktop/wails/build/bin/clrsig-windows-amd64-setup.exe
+
+      - name: Upload Windows portable app
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-windows-amd64-portable
+          path: unsigned/desktop/clrsig.exe
+
+      - name: Upload Windows CLI
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-cli-windows-amd64
+          path: unsigned/cli/clrsig-windows-amd64.exe
