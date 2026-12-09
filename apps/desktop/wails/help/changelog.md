@@ -3,6 +3,10 @@
 What changed in each release, newest first. The About dialog shows this file (Release notes), and its first
 entry is the version the app reports. One `## <version> — <date>` heading per release, one `- ` line per change.
 
+## 0.28.8-rc.1 — 2026-12-09
+
+- Pre-release, to try the signed Windows downloads: the installer, the portable app and the clrsig.exe are signed with a publisher certificate (Azure Artifact Signing), so Windows shows the publisher's name and not "Unknown publisher". SmartScreen may still warn about a new, little-downloaded file for a while
+
 ## 0.28.7 — 2026-12-08
 
 - New, on macOS: the desktop app and the clrsig downloads are signed and notarized by Apple, so macOS no longer blocks them as from an unidentified developer. A clrsig downloaded with a browser asks once for confirmation on its first start
