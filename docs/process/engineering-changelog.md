@@ -2073,3 +2073,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 
 - **Done:** Pay-As-You-Go subscription (billing account Individual), `Microsoft.CodeSigning` registered, resource group `clrsig-signing`, Basic account `clrsigsigning` (West US 2; billing started), role `Artifact Signing Identity Verifier` to the owner and `Artifact Signing Certificate Profile Signer` to app `clrsig-github-signing`, whose only credential is the federated one for environment `signing`. The three IDs are secrets and the endpoint, account and profile name are variables of that environment.
 - **Not done:** identity validation (owner, in the browser), the certificate profile `clrsig-public`, the first signing run, and wiring `release.yml`.
+
+## 2026-12-09: Windows signing works on a hand-started run (B-035)
+
+- **Done:** identity validated (Individual, Public), certificate profile `clrsig-public` created, `windows-sign.yml` run 48251964389 produced an installer, a portable app and a CLI, all `Valid` with a timestamp, subject `CN=Fuat Yazar`. Downloaded files: `unsigned-windows` is also uploaded by design.
+- **Changed:** the login step uses `allow-no-subscriptions` and no subscription id (the app's role is on the account only); the `AZURE_SUBSCRIPTION_ID` secret is removed. A signing 403 was a missing role assignment, re-created.
+- **Not done:** `release.yml` still builds unsigned Windows files; check on a real Windows PC (5.9); the SmartScreen reputation builds slowly.

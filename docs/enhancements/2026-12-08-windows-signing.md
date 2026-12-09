@@ -1,6 +1,6 @@
 # Windows code signing
 
-**Status:** In progress: the workflow is written; the Azure account, roles, identity and GitHub settings exist (2026-12-08); waiting for identity validation, then the certificate profile (5.5) and the test (5.8). Backlog B-035, Windows half. Facts about Microsoft's service were read on 2026-12-08; check them again if much time has passed.
+**Status:** Phases 0 and 1 done (2026-12-09): Azure is set up, identity validated, and a hand-started `windows-sign.yml` run produced signed, timestamped files. Phase 2 (wire into `release.yml`) is next. Backlog B-035, Windows half. Facts about Microsoft's service were read on 2026-12-08; check them again if much time has passed.
 
 ## 1. Summary
 
@@ -81,12 +81,15 @@ Everything is done in a browser and a terminal; a Mac is fine. Keep the names in
 
 ### 5.4 Prove your identity
 
+Done 2026-12-09. What worked, and what went wrong the first times:
+
 1. Open the account → **Access control (IAM) → Add role assignment → Artifact Signing Identity Verifier →** assign it to yourself. Owners need it too.
-2. Account → **Identity validations**. Choose **Individual** in the dropdown (it starts at Organization) → **New identity → Public**.
-3. Pick the billing account. The form fills itself; check name and address against your ID.
-4. Submit, then follow **Get verified here** to the ID checker (AU10TIX). Have ready: a passport or driving licence, a phone with **Microsoft Authenticator**, and possibly a utility bill or bank statement from the last three months.
-5. In Authenticator: add the Verified ID, then present and share it.
-6. Wait for **Completed**. Microsoft says 1 to 30 business days.
+2. Account → **Objects → Identity validations**. The dropdown at the top starts at **Organization**: change it to **Individual** **before** you choose **New identity**, then **Public**. Never choose **Private** (not trusted by Windows). Starting from Organization gave an organization request that asked for incorporation or tax records; a Private one showed the tenant domain as its name.
+3. The form must have **First name** and **Last name**, no organization fields. Check the **Certificate subject preview** against your ID, then **Create**. Status: **In Progress**.
+4. When it becomes **Action Required** (not before), select your name and follow the link "Please complete your verification here". Sign in with the email on the request.
+5. **Get verified here through our trusted ID-verifiers → Let's Begin** (AU10TIX): email PIN, phone number, QR code for the ID check on the phone, then **Open Authenticator** and add the Verified ID, then present it (**Verifiable Credential → Share**). Have a passport or driving licence ready.
+6. **Verification Successful** appears in the browser; the portal takes some minutes to show **Completed**. If a "request is blocked" page appears, retry without a VPN or browser extensions.
+7. Copy the **identity validation ID** of the completed request; 5.5 needs it. The CLI cannot show validations.
 
 ### 5.5 Create the certificate profile
 
@@ -112,7 +115,7 @@ Account → **Certificate profiles → Create → Public Trust**. Name: `clrsig-
 
 ### 5.7 Set up GitHub
 
-Done 2026-12-08, apart from the first step of the Azure setup that waits for validation: subscription (Pay-As-You-Go, Individual), provider, account `clrsigsigning` (West US 2, Basic), both roles, app `clrsig-github-signing` with its federated credential, the three secrets and three variables.
+Done 2026-12-09: subscription (Pay-As-You-Go, Individual), provider, account `clrsigsigning` (West US 2, Basic), both roles, certificate profile `clrsig-public`, app `clrsig-github-signing` with its federated credential, secrets `AZURE_CLIENT_ID` and `AZURE_TENANT_ID`, three variables. The app's only role is on the account, so the login step uses `allow-no-subscriptions` and no subscription id; the role assignment must name the app's service principal object id (it was found missing once and re-created).
 
 1. Done 2026-12-08: the environment `signing` exists.
 2. Done 2026-12-08: it allows only branch `main` and tags `v*`.
