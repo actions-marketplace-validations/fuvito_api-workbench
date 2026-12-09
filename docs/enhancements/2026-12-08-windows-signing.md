@@ -1,6 +1,6 @@
 # Windows code signing
 
-**Status:** In progress: the workflow is written, the Azure setup is not done (2026-12-08). Backlog B-035, Windows half. Facts about Microsoft's service were read on 2026-12-08; check them again if much time has passed.
+**Status:** In progress: the workflow is written; the Azure account, roles, identity and GitHub settings exist (2026-12-08); waiting for identity validation, then the certificate profile (5.5) and the test (5.8). Backlog B-035, Windows half. Facts about Microsoft's service were read on 2026-12-08; check them again if much time has passed.
 
 ## 1. Summary
 
@@ -111,6 +111,8 @@ Account → **Certificate profiles → Create → Public Trust**. Name: `clrsig-
 5. Note the **Subscription ID** (Subscriptions page).
 
 ### 5.7 Set up GitHub
+
+Done 2026-12-08, apart from the first step of the Azure setup that waits for validation: subscription (Pay-As-You-Go, Individual), provider, account `clrsigsigning` (West US 2, Basic), both roles, app `clrsig-github-signing` with its federated credential, the three secrets and three variables.
 
 1. Done 2026-12-08: the environment `signing` exists.
 2. Done 2026-12-08: it allows only branch `main` and tags `v*`.

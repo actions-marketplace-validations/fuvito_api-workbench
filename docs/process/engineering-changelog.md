@@ -2068,3 +2068,8 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Changed:** `windows-sign.yml` builds in one job and signs, packages and checks in another that alone has `id-token: write` and runs in the `signing` environment. New actions, approved by the owner and pinned to commits: `azure/login`, `azure/artifact-signing-action`.
 - **Guarded by** `TestTheWindowsSigningWorkflowIsInTheRightOrder`.
 - **Not done:** the Azure account, identity validation and settings do not exist, so the workflow has not run. `release.yml` still publishes unsigned Windows files.
+
+## 2026-12-08: Azure side of Windows signing set up (B-035)
+
+- **Done:** Pay-As-You-Go subscription (billing account Individual), `Microsoft.CodeSigning` registered, resource group `clrsig-signing`, Basic account `clrsigsigning` (West US 2; billing started), role `Artifact Signing Identity Verifier` to the owner and `Artifact Signing Certificate Profile Signer` to app `clrsig-github-signing`, whose only credential is the federated one for environment `signing`. The three IDs are secrets and the endpoint, account and profile name are variables of that environment.
+- **Not done:** identity validation (owner, in the browser), the certificate profile `clrsig-public`, the first signing run, and wiring `release.yml`.
