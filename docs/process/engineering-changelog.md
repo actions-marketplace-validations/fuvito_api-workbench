@@ -2079,3 +2079,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Done:** identity validated (Individual, Public), certificate profile `clrsig-public` created, `windows-sign.yml` run 48251964389 produced an installer, a portable app and a CLI, all `Valid` with a timestamp, subject `CN=Fuat Yazar`. Downloaded files: `unsigned-windows` is also uploaded by design.
 - **Changed:** the login step uses `allow-no-subscriptions` and no subscription id (the app's role is on the account only); the `AZURE_SUBSCRIPTION_ID` secret is removed. A signing 403 was a missing role assignment, re-created.
 - **Not done:** `release.yml` still builds unsigned Windows files; check on a real Windows PC (5.9); the SmartScreen reputation builds slowly.
+
+## 2026-12-09: the release publishes only signed Windows files (B-035)
+
+- **Changed:** `release.yml` job `release-windows` now calls `windows-sign.yml` (with `id-token: write` on that job only and `secrets: inherit`); its own Windows desktop build, installer and the Windows entry of the CLI matrix are gone. `publish` still waits for it and takes the same artifact names. A signing failure fails the release; nothing unsigned can be published.
+- **Guarded by** `TestWindowsDownloadsComeOnlyFromTheSigningWorkflow`.
+- **Not proved:** a reusable workflow cannot be started by hand from a tag, so the permissions and the `signing` environment on a tag run are first exercised by the next release (the environment allows tags `v*`). Not done: documents and the check on a Windows PC (phase 3).

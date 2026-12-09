@@ -1,6 +1,6 @@
 # Windows code signing
 
-**Status:** Phases 0 and 1 done (2026-12-09): Azure is set up, identity validated, and a hand-started `windows-sign.yml` run produced signed, timestamped files. Phase 2 (wire into `release.yml`) is next. Backlog B-035, Windows half. Facts about Microsoft's service were read on 2026-12-08; check them again if much time has passed.
+**Status:** Phases 0 and 1 done (2026-12-09): Azure is set up, identity validated, and a hand-started `windows-sign.yml` run produced signed, timestamped files. Phase 2 is written (2026-12-09): `release.yml` calls `windows-sign.yml`; it is proved only by the next release tag. Backlog B-035, Windows half. Facts about Microsoft's service were read on 2026-12-08; check them again if much time has passed.
 
 ## 1. Summary
 

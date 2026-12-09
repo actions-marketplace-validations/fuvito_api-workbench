@@ -242,6 +242,30 @@ func TestMacOSDownloadsComeOnlyFromTheSigningWorkflow(t *testing.T) {
 	}
 }
 
+// The Windows downloads are published signed or not at all, like the macOS ones: release.yml must not
+// build them itself, and the job that calls the signing workflow is the only one with id-token.
+func TestWindowsDownloadsComeOnlyFromTheSigningWorkflow(t *testing.T) {
+	text := repoFile(t, ".github", "workflows", "release.yml")
+	release := workflow(t, "release.yml")
+	if got := release.Jobs["release-windows"].Uses; got != "./.github/workflows/windows-sign.yml" {
+		t.Errorf("release-windows must use windows-sign.yml, it uses %q", got)
+	}
+	for _, bad := range []string{"windows/amd64", "goos: windows", "iscc", "innosetup"} {
+		if strings.Contains(text, bad) {
+			t.Errorf("release.yml must not build for Windows itself, it contains %q", bad)
+		}
+	}
+	if n := strings.Count(text, "id-token: write"); n != 1 {
+		t.Errorf("only the release-windows job may have id-token: write, found %d", n)
+	}
+	if !strings.Contains(text, "secrets: inherit") {
+		t.Error("release-windows needs secrets: inherit, the environment secrets are read by the called workflow")
+	}
+	if !strings.Contains(text, "needs: [release-windows, release-macos,") {
+		t.Error("publish must wait for release-windows")
+	}
+}
+
 // Only the signing job may request a signature, the installer holds the signed app, every signature is
 // timestamped (the certificates live a few days), and the actions with signing rights are pinned.
 func TestTheWindowsSigningWorkflowIsInTheRightOrder(t *testing.T) {

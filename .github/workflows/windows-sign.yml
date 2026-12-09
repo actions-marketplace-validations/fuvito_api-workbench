@@ -1,7 +1,8 @@
 name: Windows signed builds
 
-# Builds the Windows downloads and signs them with Azure Artifact Signing. Not yet part of the release;
-# started by hand it publishes nothing. See docs/enhancements/2026-12-08-windows-signing.md.
+# Builds the Windows downloads and signs them with Azure Artifact Signing. release.yml calls it and
+# publishes what it uploads; started by hand it publishes nothing.
+# See docs/enhancements/2026-12-08-windows-signing.md.
 on:
   workflow_call:
   workflow_dispatch:

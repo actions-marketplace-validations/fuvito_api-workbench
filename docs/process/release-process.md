@@ -127,10 +127,10 @@ git push origin v0.2.0
 
 This triggers `release.yml`. Its first job, `check-notes`, compares the tag with the release notes, the user guide and `wails.json`; the others wait for it:
 
-1. `release-windows` — builds desktop app for Windows
+1. `release-windows` — calls `windows-sign.yml`: builds the desktop app and the CLI for Windows, signs them with Azure Artifact Signing (timestamped), builds and signs the installer; a failed signing fails the release
 2. `release-macos` — builds desktop app for macOS (arm64 + amd64)
 3. `release-linux` — builds desktop app for Linux
-4. `cli-binaries` — cross-compiles CLI for all platforms
+4. `cli-binaries` — cross-compiles the Linux CLI (the macOS and Windows CLIs come from the signing workflows)
 5. `package-linux` — builds `clear-signal_<version>_amd64.deb` and `clear-signal-linux-amd64.tar.gz` from the Linux desktop app and the Linux CLI with `scripts/package-linux.sh` (a tag with `-` gives the `.deb` the version `x.y.z~rc.n`)
 6. `docker` — builds and pushes to GHCR
 7. `publish` — downloads all artifacts, generates SHA256 sidecars, creates GitHub Release

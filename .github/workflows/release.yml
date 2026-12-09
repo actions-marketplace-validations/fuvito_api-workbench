@@ -22,56 +22,17 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: python3 scripts/check_release_notes.py "$TAG"
 
+  # The Windows downloads (installer, portable app and CLI) come only from the signing workflow;
+  # a failed signing fails the release, it never publishes unsigned files. The job names the
+  # permissions the reusable workflow may ask for.
   release-windows:
-    name: Desktop — Windows
+    name: Windows — signed app, installer and CLI
     needs: [check-notes]
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.26'
-          cache: true
-          cache-dependency-path: "**/go.sum"
-
-      - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
-
-      - name: Install frontend deps
-        run: pnpm install
-        working-directory: apps/desktop/frontend
-
-      - name: Build desktop (Windows)
-        run: wails build -platform windows/amd64
-        working-directory: apps/desktop/wails
-
-      - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
-
-      - name: Build Windows installer
-        run: iscc /DMyAppVersion=${{ github.ref_name }} installer.iss
-        working-directory: apps/desktop/wails
-
-      - name: Upload Windows installer artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: clrsig-windows-amd64-installer
-          path: apps/desktop/wails/build/bin/clrsig-windows-amd64-setup.exe
-
-      - name: Upload Windows portable artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: clrsig-windows-amd64-portable
-          path: apps/desktop/wails/build/bin/clrsig.exe
+    uses: ./.github/workflows/windows-sign.yml
+    permissions:
+      contents: read
+      id-token: write
+    secrets: inherit
 
   release-macos:
     name: macOS — signed apps and CLI
@@ -128,15 +89,12 @@ jobs:
           path: apps/desktop/wails/build/bin/clrsig
 
   cli-binaries:
-    name: CLI — Windows and Linux
+    name: CLI — Linux
     needs: [check-notes]
     runs-on: ubuntu-latest
     strategy:
       matrix:
         include:
-          - goos: windows
-            goarch: amd64
-            suffix: .exe
           - goos: linux
             goarch: amd64
             suffix: ''
