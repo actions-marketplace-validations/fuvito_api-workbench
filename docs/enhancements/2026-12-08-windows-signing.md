@@ -122,7 +122,6 @@ Done 2026-12-08, apart from the first step of the Azure setup that waits for val
 R=fuvito/api-workbench
 gh secret set AZURE_CLIENT_ID       --env signing -R $R
 gh secret set AZURE_TENANT_ID       --env signing -R $R
-gh secret set AZURE_SUBSCRIPTION_ID --env signing -R $R
 gh variable set AZURE_SIGNING_ENDPOINT --env signing -R $R --body "https://wus2.codesigning.azure.net"
 gh variable set AZURE_SIGNING_ACCOUNT  --env signing -R $R --body "clrsigsigning"
 gh variable set AZURE_SIGNING_PROFILE  --env signing -R $R --body "clrsig-public"
