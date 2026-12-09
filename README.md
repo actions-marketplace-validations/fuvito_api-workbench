@@ -218,7 +218,7 @@ Download the latest release for your platform from [GitHub Releases](https://git
 
 > **Linux:** `sudo apt install ./clear-signal_<version>_amd64.deb` installs the app as `clear-signal` with the libraries it needs, adds it to the application launcher, and installs the command-line program `clrsig`; `sudo apt remove clear-signal` removes it. For other distributions, unpack `clear-signal-linux-amd64.tar.gz` and run `sh install.sh` (for you only, under `~/.local`, no `sudo`; `sh uninstall.sh` removes it). The plain executable is the file named `clrsig` in the release (`clrsig-linux-amd64` is the command-line program, see below): `chmod +x clrsig`, and install `libwebkit2gtk-4.1-0` first. Ubuntu 20.04 and older are not supported. The packages are not signed: check each against its `.sha256` file.
 
-> **Signed downloads:** from v0.28.7 the macOS app and `clrsig` are signed and notarized by Apple, and from v0.28.8-rc.1 the Windows installer, the portable app and `clrsig.exe` are signed (publisher *Fuat Yazar*). Older releases are not signed. macOS asks once for confirmation when a `clrsig` downloaded with a browser first starts. Windows SmartScreen may still warn about a file few people have downloaded yet: it shows the publisher, and **More info → Run anyway** continues.
+> **Signed downloads:** from v0.28.7 the macOS app and `clrsig` are signed and notarized by Apple, and from v0.28.8 the Windows installer, the portable app and `clrsig.exe` are signed (publisher *Fuat Yazar*). Older releases are not signed. macOS asks once for confirmation when a `clrsig` downloaded with a browser first starts. Windows SmartScreen may still warn about a file few people have downloaded yet: it shows the publisher, and **More info → Run anyway** continues.
 
 ### CLI only
 
@@ -241,7 +241,7 @@ docker run --rm -v "$PWD:/workspace" ghcr.io/fuvito/api-workbench:latest \
 ### GitHub Actions
 
 ```yaml
-- uses: fuvito/api-workbench@v0.28.7
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: openapi.yaml

@@ -42,7 +42,7 @@ Download the latest release from [GitHub Releases](https://github.com/fuvito/api
 | Windows — installer | `clrsig-windows-amd64-setup.exe` — installs to Program Files, creates Start Menu and Desktop shortcuts |
 | Windows — portable | `clrsig.exe` — run anywhere without installing |
 
-> **Signing:** the macOS downloads are signed with a Developer ID certificate and notarized by Apple (from v0.28.7), and the Windows downloads are signed with Azure Artifact Signing (from v0.28.8-rc.1); both workflows fail the release rather than publish unsigned files. A `clrsig` downloaded with a browser still asks once on macOS. Windows SmartScreen may warn until the file has a download history. Older releases are unsigned (`xattr -d com.apple.quarantine <file>` lifts the macOS block). How it is set up: `docs/enhancements/2026-12-07-macos-signing.md` and `docs/enhancements/2026-12-08-windows-signing.md`.
+> **Signing:** the macOS downloads are signed with a Developer ID certificate and notarized by Apple (from v0.28.7), and the Windows downloads are signed with Azure Artifact Signing (from v0.28.8); both workflows fail the release rather than publish unsigned files. A `clrsig` downloaded with a browser still asks once on macOS. Windows SmartScreen may warn until the file has a download history. Older releases are unsigned (`xattr -d com.apple.quarantine <file>` lifts the macOS block). How it is set up: `docs/enhancements/2026-12-07-macos-signing.md` and `docs/enhancements/2026-12-08-windows-signing.md`.
 
 ### Docker
 
@@ -56,7 +56,7 @@ docker run --rm \
 ### GitHub Actions
 
 ```yaml
-- uses: fuvito/api-workbench@v0.28.7
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: openapi.yaml

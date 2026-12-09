@@ -2091,3 +2091,7 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Why:** macOS signing shipped in v0.28.7 and Windows signing in the pre-release v0.28.8-rc.1 (checked: the installer shows the publisher Fuat Yazar).
 - **Changed:** `README.md`, `README-DEVELOPER.md` and `docs/guides/cli/getting-started.md` no longer send readers to `xattr` or right-click; they say which releases are signed, that macOS asks once for a browser-downloaded `clrsig`, and that SmartScreen may still warn about a little-downloaded file. `docs/process/manual-steps.md`, `path-to-1.0.md`, `new-user-test.md`, the backlog and the macOS proposal's status follow.
 - **Not done:** the stable v0.28.8 (until then the latest stable Windows files are unsigned, and the README names the versions); the check of the Windows reputation over time; the website (`api-workbench-web`) was not looked at.
+
+## 2026-12-09: release 0.28.8 prepared, the first with signed Windows downloads (B-035)
+
+- **Changed:** release notes, user guide and `uses:` references name 0.28.8; the signing notes in the documents say 0.28.8 instead of the pre-release. `v0.28.8-rc.1` proved the signing on a tag; the installer shows the publisher on a Windows PC.
