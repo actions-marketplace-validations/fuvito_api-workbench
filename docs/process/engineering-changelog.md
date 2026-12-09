@@ -2085,3 +2085,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Changed:** `release.yml` job `release-windows` now calls `windows-sign.yml` (with `id-token: write` on that job only and `secrets: inherit`); its own Windows desktop build, installer and the Windows entry of the CLI matrix are gone. `publish` still waits for it and takes the same artifact names. A signing failure fails the release; nothing unsigned can be published.
 - **Guarded by** `TestWindowsDownloadsComeOnlyFromTheSigningWorkflow`.
 - **Not proved:** a reusable workflow cannot be started by hand from a tag, so the permissions and the `signing` environment on a tag run are first exercised by the next release (the environment allows tags `v*`). Not done: documents and the check on a Windows PC (phase 3).
+
+## 2026-12-09: documents say the downloads are signed (B-035)
+
+- **Why:** macOS signing shipped in v0.28.7 and Windows signing in the pre-release v0.28.8-rc.1 (checked: the installer shows the publisher Fuat Yazar).
+- **Changed:** `README.md`, `README-DEVELOPER.md` and `docs/guides/cli/getting-started.md` no longer send readers to `xattr` or right-click; they say which releases are signed, that macOS asks once for a browser-downloaded `clrsig`, and that SmartScreen may still warn about a little-downloaded file. `docs/process/manual-steps.md`, `path-to-1.0.md`, `new-user-test.md`, the backlog and the macOS proposal's status follow.
+- **Not done:** the stable v0.28.8 (until then the latest stable Windows files are unsigned, and the README names the versions); the check of the Windows reputation over time; the website (`api-workbench-web`) was not looked at.

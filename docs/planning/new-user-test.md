@@ -4,7 +4,7 @@
 
 ## Who
 
-Developers who work on an HTTP API that has an OpenAPI spec, and are not involved in this project. Note their operating system. At least two on Windows: the program is unsigned.
+Developers who work on an HTTP API that has an OpenAPI spec, and are not involved in this project. Note their operating system. At least two on Windows: the program is signed, but a new certificate has little reputation, so SmartScreen may still warn (note what the person does).
 
 ## Before
 

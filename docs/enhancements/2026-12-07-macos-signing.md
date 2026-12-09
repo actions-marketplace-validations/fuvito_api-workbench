@@ -1,6 +1,6 @@
 # macOS signing and notarization
 
-**Status:** Agreed; phase 1 done (2026-12-08), phase 2 is the next release. Backlog B-035, macOS half.
+**Status:** Done (2026-12-08): released in v0.28.7 and the downloads checked on a Mac; the documents no longer tell people to remove the quarantine flag. Backlog B-035, macOS half.
 
 ## 1. Summary
 
