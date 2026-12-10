@@ -73,6 +73,28 @@ jobs:
         run: go test -v ./...
         working-directory: packages/core
 
+  # The released clrsig.exe and the desktop app run on Windows, so the Go tests that are not about the
+  # desktop window run there too. macOS is left out: its runners are scarce (see `changes`).
+  windows-tests:
+    name: Windows — core and CLI tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          cache: true
+          cache-dependency-path: "**/go.sum"
+
+      - name: Test core
+        run: go test -count=1 ./...
+        working-directory: packages/core
+
+      - name: Test CLI
+        run: go test -count=1 ./...
+        working-directory: apps/cli
+
   cli-build:
     name: CLI — build and test
     runs-on: ubuntu-latest
