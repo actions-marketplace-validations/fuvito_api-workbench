@@ -104,17 +104,17 @@ git commit -m "chore: prepare v0.x.0 release"
 git push origin main
 ```
 
-**CI does not start by itself since 2026-12-02** (no users yet, and waiting for a macOS runner made green changes red; backlog B-210 turns it back on). Before tagging:
+**CI starts by itself again since 2026-12-09** (backlog B-210) on a push to `main` and on pull requests; start it by hand only to repeat a run. Before tagging:
 
-1. Run the full local check: `python scripts/test_changed.py --all` (the Go, frontend, browser, document, script and package tests; not the screenshots and not the sandbox).
-2. Push, then start the checks by hand on that commit: `gh workflow run CI --ref main` and `gh workflow run "Vulnerability scan" --ref main`, and wait for both (`gh run list --branch main`). The macOS leg of the Action self-test only runs when the Action's files changed.
-3. Tag **the commit they passed on** (`git tag v0.x.0 <sha>`), not whatever is at the top: a bot can commit to `main` after a push (after a release, the tap bump; the demo GIF job only runs when started). If a push is rejected because a bot got there first, `git pull --rebase` and push again.
+1. Run the full local check: `python3 scripts/test_changed.py --all` (the Go, frontend, browser, document, script and package tests; not the screenshots and not the sandbox).
+2. Push, then wait for the CI and the *Vulnerability scan* runs that the push started on that commit (`gh run list --branch main`); if one is missing, start it by hand (`gh workflow run CI --ref main`, `gh workflow run "Vulnerability scan" --ref main`). The macOS leg of the Action self-test only runs when the Action's files changed.
+3. Tag **the commit they passed on** (`git tag v0.x.0 <sha>`), not whatever is at the top: a bot can commit to `main` after a push (after a release, the tap bump; the demo GIF job only runs when started, and `[skip ci]` commits start no CI). If a push is rejected because a bot got there first, `git pull --rebase` and push again.
 
 The release workflow itself still starts from the tag, and still needs a macOS runner for the macOS app: if that job is cancelled while it waits, re-run the failed jobs (`gh run rerun <id> --failed`), and check the clock before cancelling anything.
 
 - [ ] The full local check passed (`python scripts/test_changed.py --all`)
-- [ ] CI was started on the commit you tag, and is green
-- [ ] The *Vulnerability scan* was started on the same commit, and is green
+- [ ] CI ran on the commit you tag, and is green
+- [ ] The *Vulnerability scan* ran on the same commit, and is green
 
 ---
 

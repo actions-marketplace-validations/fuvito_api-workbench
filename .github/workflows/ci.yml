@@ -1,11 +1,19 @@
 name: CI
 
-# Automatic runs are off (2026-12-02): there are no users yet, and waiting for a macOS runner turned
-# green changes red. This workflow starts only when asked:  gh workflow run "CI" --ref main
-# Before a release run the full local check (python scripts/test_changed.py --all) and start this
-# workflow once. To turn automatic runs back on, restore the triggers (backlog B-210).
+# Automatic again (2026-12-09, backlog B-210; it was off from 2026-12-02 to this date). The macOS leg of
+# the Action self-test is what made green changes red while it waited for a runner, so it runs only when
+# the Action's files change (job `changes`); everything else runs on Linux. Also:  gh workflow run CI --ref main
 on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
+
+# a newer push to the same branch makes the older run pointless
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   # Which systems the Action self-test needs. macOS runners are scarce: a job has waited 15 minutes

@@ -68,7 +68,8 @@ def _is_go(path: str) -> bool:
 def plan_for(paths: list[str], base: str = "origin/main", run_all: bool = False, have: dict[str, bool] | None = None) -> Plan:
     """The steps the paths call for. `have` says which tools exist (for tests); by default, which are on PATH."""
     if have is None:
-        have = {tool: shutil.which(tool) is not None for tool in ("go", "npx", "python", "dpkg-deb", "desktop-file-validate")}
+        have = {tool: shutil.which(tool) is not None for tool in ("go", "npx", "dpkg-deb", "desktop-file-validate")}
+        have["python"] = True  # this script is running in it; some systems only have python3
     plan = Plan()
     paths = [p.replace("\\", "/") for p in paths if p]
 
@@ -93,9 +94,9 @@ def plan_for(paths: list[str], base: str = "origin/main", run_all: bool = False,
 
     def script_steps(bindings: bool, unit: bool) -> None:
         if bindings:
-            plan.add(Step("Bindings check", ".", ["python", "scripts/check_bindings.py"], "a Go type or a TypeScript type of the bridge changed"))
+            plan.add(Step("Bindings check", ".", [sys.executable, "scripts/check_bindings.py"], "a Go type or a TypeScript type of the bridge changed"))
         if unit:
-            plan.add(Step("Script tests", ".", ["python", "-m", "unittest", "discover", "-s", "scripts"], "a script changed"))
+            plan.add(Step("Script tests", ".", [sys.executable, "-m", "unittest", "discover", "-s", "scripts"], "a script changed"))
 
     def packaging_step() -> None:
         if have.get("dpkg-deb") and have.get("desktop-file-validate"):

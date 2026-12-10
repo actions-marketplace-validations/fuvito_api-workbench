@@ -2095,3 +2095,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 ## 2026-12-09: release 0.28.8 prepared, the first with signed Windows downloads (B-035)
 
 - **Changed:** release notes, user guide and `uses:` references name 0.28.8; the signing notes in the documents say 0.28.8 instead of the pre-release. `v0.28.8-rc.1` proved the signing on a tag; the installer shows the publisher on a Windows PC.
+
+## 2026-12-09: automatic CI is back on (B-210)
+
+- **Why:** with signed builds the next risk is a release built from an unchecked commit; the owner asked to proceed with the engineering items. The reason it was off (a macOS runner queue turning green changes red) is already handled: the macOS leg only runs when the Action's files change.
+- **Changed:** `ci.yml` runs on push to `main` and on pull requests, with a concurrency group that cancels a superseded run; `vuln.yml` on push, pull requests and weekly. `demo.yml` stays manual (it commits a file), and so does the sandbox's CI (another repository). `scripts/test_changed.py` runs its steps with the Python that runs it, since this Mac and some systems have only `python3`.
+- **Risk:** the push that changes `ci.yml` starts the macOS leg once. A run that waits long for a macOS runner can be cancelled, but a cancelled required job reads as red.
