@@ -2107,3 +2107,8 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Why:** path 1.0 item 9; the released `clrsig.exe` is a Windows program that was only ever tested on Linux. Tried on a branch first (a failure would turn `main` red); all passed.
 - **Changed:** job `windows-tests` in `ci.yml` (`go test ./...` in `packages/core` and `apps/cli`, on every push and pull request).
 - **Not done:** macOS (scarce runners) and a test of the installed desktop app.
+
+## 2026-12-09: proposal for a frozen command-line surface and JSON reports
+
+- **Why:** 1.0 criteria 2, 3 and 5 are promises nothing tests. `docs/enhancements/2026-12-09-frozen-cli-surface.md`: a snapshot of the command tree and of each JSON report's shape, with `-update`, exit codes tied to the reference, and the new-check-at-warning rule.
+- **Not done:** nothing is built; waiting for the owner to accept the proposal and answer its three open decisions.
