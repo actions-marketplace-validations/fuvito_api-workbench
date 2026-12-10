@@ -2101,3 +2101,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Why:** with signed builds the next risk is a release built from an unchecked commit; the owner asked to proceed with the engineering items. The reason it was off (a macOS runner queue turning green changes red) is already handled: the macOS leg only runs when the Action's files change.
 - **Changed:** `ci.yml` runs on push to `main` and on pull requests, with a concurrency group that cancels a superseded run; `vuln.yml` on push, pull requests and weekly. `demo.yml` stays manual (it commits a file), and so does the sandbox's CI (another repository). `scripts/test_changed.py` runs its steps with the Python that runs it, since this Mac and some systems have only `python3`.
 - **Risk:** the push that changes `ci.yml` starts the macOS leg once. A run that waits long for a macOS runner can be cancelled, but a cancelled required job reads as red.
+
+## 2026-12-09: the core and CLI Go tests run on Windows in CI
+
+- **Why:** path 1.0 item 9; the released `clrsig.exe` is a Windows program that was only ever tested on Linux. Tried on a branch first (a failure would turn `main` red); all passed.
+- **Changed:** job `windows-tests` in `ci.yml` (`go test ./...` in `packages/core` and `apps/cli`, on every push and pull request).
+- **Not done:** macOS (scarce runners) and a test of the installed desktop app.
