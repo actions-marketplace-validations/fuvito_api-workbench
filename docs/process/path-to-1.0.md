@@ -25,7 +25,7 @@ Status: **Proposed criteria, for the owner to accept or change** (backlog B-037,
 | 8 | **Documentation is complete and checked**: user guide, format spec, catalog, CI guide | Guard tests for the format spec, the catalog, the versions and the Markdown links | Screenshots in the guide (B-013); a docs pass by someone who has not built it |
 | 9 | **Cross-platform confidence**: CI runs on the three desktop platforms | CI runs the Go and frontend tests on Linux, and since 2026-12-09 the core and CLI Go tests on Windows too; release builds run on all three, and the post-release smoke runs the Action on Linux, macOS and Windows | The CLI tests on a macOS runner (scarce, so only before a release), and a smoke test of the installed desktop app |
 | 10 | **Evidence of use**: people other than the author run it in a pipeline and report findings | The sandbox repository and the failure catalog exist; no outside reports tracked yet | A few real users; issues with check IDs from outside (the new templates ask for them) |
-| 11 | **Known gaps are listed, not hidden** | `what-we-check.md` section 3, kept up to date by rule | Review it for anything a 1.0 user would be surprised by |
+| 11 | **Known gaps are listed, not hidden** | Done (2026-12-11): `what-we-check.md` section 3 reviewed; added CS-GAP-020 (specs of several files), CS-GAP-021 (APIs that are not HTTP request and response) and CS-GAP-022 (unsigned Linux packages); the README names the scope | Review again before 1.0 for anything new |
 
 ## The compatibility rule proposed for 1.x
 

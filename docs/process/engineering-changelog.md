@@ -2127,3 +2127,8 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Decided:** the schema migration policy is accepted as written (criterion 1); a retired check is removed from the catalog and its ID is never reused, a baseline naming it shows it as fixed (criterion 4); the frozen report shapes stay as they are (criterion 3); the moving `v1` tag for the GitHub Action is published at 1.0, not before (criterion 7).
 - **Changed:** documents only: `path-to-1.0.md` (criteria 1, 3, 4, 7 and the retired-check rule), `schema-migration-policy.md` status.
 - **Not done:** nothing is built for retired checks; the rule is written, and the next retirement should add a test that a baseline naming a removed ID loads and reports it as fixed.
+
+## 2026-12-11: known-gaps review for 1.0 (criterion 11)
+
+- **Changed:** `what-we-check.md` section 3 gains CS-GAP-020 (a spec of several files is refused), CS-GAP-021 (GraphQL, WebSocket and gRPC are not covered; OpenAPI 3.0 and 3.1 only) and CS-GAP-022 (unsigned Linux packages); the README says which APIs it is for. The other 14 gaps were checked against their tests and stand.
+- **Not done:** pagination and Swagger 2.0 coverage are not stated anywhere and were left out on purpose; the three new gaps have no test (they are not checks), so they cite "no check exists".
