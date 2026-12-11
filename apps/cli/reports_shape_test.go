@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 // shapeOf reduces a JSON document to its shape: every key path with the JSON types seen there.
@@ -90,9 +91,23 @@ func checkShape(t *testing.T, name string, docs ...[]byte) {
 	compareSnapshot(t, filepath.Join("testdata", "reports", name+".shape.json"), shapeFile(into))
 }
 
+// slowServer answers after a few milliseconds so that a step's durationMs, which is left out
+// when it rounds to zero, is present on every platform.
+func slowServer(t *testing.T) *httptest.Server {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		time.Sleep(15 * time.Millisecond)
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"status":"ok"}`)
+	}))
+	t.Cleanup(srv.Close)
+	return srv
+}
+
 func failingServer(t *testing.T) *httptest.Server {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		time.Sleep(15 * time.Millisecond)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(500)
 		fmt.Fprint(w, `{"error":"boom"}`)
@@ -108,7 +123,7 @@ func failingServer(t *testing.T) *httptest.Server {
 func TestReportShape_Conform(t *testing.T) {
 	spec := writeTempFile(t, "api.yaml", minimalSpec)
 	checkShape(t, "conform",
-		runReport(t, "conform", "--base-url", pingServer(t).URL, "--format", "json", spec),
+		runReport(t, "conform", "--base-url", slowServer(t).URL, "--format", "json", spec),
 		runReport(t, "conform", "--base-url", failingServer(t).URL, "--format", "json", spec))
 }
 
@@ -122,8 +137,8 @@ func TestReportShape_ConformList(t *testing.T) {
 
 func TestReportShape_Run(t *testing.T) {
 	checkShape(t, "run",
-		runReport(t, "run", "--format", "json", writeTempFile(t, "s.yaml", scenarioExpecting("ok", pingServer(t).URL, 200))),
-		runReport(t, "run", "--format", "json", writeTempFile(t, "s.yaml", scenarioExpecting("bad", pingServer(t).URL, 201))))
+		runReport(t, "run", "--format", "json", writeTempFile(t, "s.yaml", scenarioExpecting("ok", slowServer(t).URL, 200))),
+		runReport(t, "run", "--format", "json", writeTempFile(t, "s.yaml", scenarioExpecting("bad", slowServer(t).URL, 201))))
 }
 
 func TestReportShape_Validate(t *testing.T) {
@@ -154,7 +169,7 @@ func TestReportShape_Impact(t *testing.T) {
 }
 
 func TestReportShape_Coverage(t *testing.T) {
-	srv := pingServer(t)
+	srv := slowServer(t)
 	ws := t.TempDir()
 	spec := writeTempFile(t, "api.yaml", minimalSpec)
 	empty := runReport(t, "coverage", "list", "--format", "json", "--workspace", t.TempDir())
@@ -178,7 +193,7 @@ func TestReportShape_Generate(t *testing.T) {
 
 func TestReportShape_Request(t *testing.T) {
 	checkShape(t, "request",
-		runReport(t, "request", "--format", "json", writeTempFile(t, "r.yaml", requestFileYAML(pingServer(t).URL))))
+		runReport(t, "request", "--format", "json", writeTempFile(t, "r.yaml", requestFileYAML(slowServer(t).URL))))
 }
 
 func TestReportShape_Import(t *testing.T) {
@@ -189,8 +204,8 @@ func TestReportShape_Import(t *testing.T) {
 }
 
 func TestReportShape_BundleRun(t *testing.T) {
-	good := strings.Replace(bundleFor(pingServer(t).URL), "expected: 404", "expected: 200", 1)
-	bad := bundleFor(pingServer(t).URL)
+	good := strings.Replace(bundleFor(slowServer(t).URL), "expected: 404", "expected: 200", 1)
+	bad := bundleFor(slowServer(t).URL)
 	checkShape(t, "bundle-run",
 		runReport(t, "bundle", "run", "--format", "json", writeTempFile(t, "b.yaml", good)),
 		runReport(t, "bundle", "run", "--format", "json", writeTempFile(t, "b.yaml", bad)))

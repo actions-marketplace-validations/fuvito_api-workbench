@@ -113,6 +113,9 @@
   "$.scenarios[].steps[].assertions[].type": [
     "string"
   ],
+  "$.scenarios[].steps[].durationMs": [
+    "number"
+  ],
   "$.scenarios[].steps[].name": [
     "string"
   ],
