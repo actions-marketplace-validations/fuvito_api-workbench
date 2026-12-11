@@ -9,7 +9,7 @@ You depend on APIs, or you serve them to others. Two questions decide whether a 
 - **Contract Validation:** can I still use these endpoints as I did before, and will my change break a consumer? You do not need a spec: write what you rely on as scenarios, and run them against a non-production environment.
 - **Spec Conformance:** does the implementation behave as the OpenAPI spec says, with no drift? Not just HTTP 200, but the declared body, status codes and required fields.
 
-Clear Signal answers both. A check is evidence about the calls it made, not proof that an API is correct.
+Clear Signal answers both, for HTTP APIs (request and response), described by OpenAPI 3.0 or 3.1 where a spec is used. GraphQL, WebSocket and gRPC are not covered. A check is evidence about the calls it made, not proof that an API is correct.
 
 ---
 

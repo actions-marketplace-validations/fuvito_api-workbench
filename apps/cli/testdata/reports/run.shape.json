@@ -1,0 +1,86 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.clrsigVersion": [
+    "string"
+  ],
+  "$.counts": [
+    "object"
+  ],
+  "$.counts.failed": [
+    "number"
+  ],
+  "$.counts.notCompared": [
+    "number"
+  ],
+  "$.counts.passed": [
+    "number"
+  ],
+  "$.counts.skipped": [
+    "number"
+  ],
+  "$.counts.total": [
+    "number"
+  ],
+  "$.durationMs": [
+    "number"
+  ],
+  "$.outcome": [
+    "string"
+  ],
+  "$.passed": [
+    "boolean"
+  ],
+  "$.reportVersion": [
+    "string"
+  ],
+  "$.scenario": [
+    "string"
+  ],
+  "$.specUsed": [
+    "boolean"
+  ],
+  "$.steps": [
+    "array"
+  ],
+  "$.steps[]": [
+    "object"
+  ],
+  "$.steps[].assertions": [
+    "array"
+  ],
+  "$.steps[].assertions[]": [
+    "object"
+  ],
+  "$.steps[].assertions[].actual": [
+    "string"
+  ],
+  "$.steps[].assertions[].expected": [
+    "string"
+  ],
+  "$.steps[].assertions[].message": [
+    "string"
+  ],
+  "$.steps[].assertions[].operator": [
+    "string"
+  ],
+  "$.steps[].assertions[].passed": [
+    "boolean"
+  ],
+  "$.steps[].assertions[].type": [
+    "string"
+  ],
+  "$.steps[].durationMs": [
+    "number"
+  ],
+  "$.steps[].name": [
+    "string"
+  ],
+  "$.steps[].passed": [
+    "boolean"
+  ],
+  "$.steps[].statusCode": [
+    "number"
+  ]
+}

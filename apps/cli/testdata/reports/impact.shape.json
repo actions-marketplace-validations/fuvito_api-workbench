@@ -1,0 +1,54 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.affectedScenarios": [
+    "number"
+  ],
+  "$.breakingChanges": [
+    "number"
+  ],
+  "$.scenarios": [
+    "array",
+    "null"
+  ],
+  "$.scenarios[]": [
+    "object"
+  ],
+  "$.scenarios[].path": [
+    "string"
+  ],
+  "$.scenarios[].steps": [
+    "array"
+  ],
+  "$.scenarios[].steps[]": [
+    "object"
+  ],
+  "$.scenarios[].steps[].changes": [
+    "array"
+  ],
+  "$.scenarios[].steps[].changes[]": [
+    "object"
+  ],
+  "$.scenarios[].steps[].changes[].id": [
+    "string"
+  ],
+  "$.scenarios[].steps[].changes[].text": [
+    "string"
+  ],
+  "$.scenarios[].steps[].label": [
+    "string"
+  ],
+  "$.scenarios[].steps[].method": [
+    "string"
+  ],
+  "$.scenarios[].steps[].stepIndex": [
+    "number"
+  ],
+  "$.scenarios[].steps[].url": [
+    "string"
+  ],
+  "$.scenarios[].title": [
+    "string"
+  ]
+}

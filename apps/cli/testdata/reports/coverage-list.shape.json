@@ -1,0 +1,50 @@
+{
+  "$": [
+    "array"
+  ],
+  "$[]": [
+    "object"
+  ],
+  "$[].covered": [
+    "number"
+  ],
+  "$[].exercised": [
+    "array"
+  ],
+  "$[].exercised[]": [
+    "string"
+  ],
+  "$[].failedRuns": [
+    "number"
+  ],
+  "$[].failing": [
+    "number"
+  ],
+  "$[].lastRunAt": [
+    "string"
+  ],
+  "$[].noResult": [
+    "number"
+  ],
+  "$[].notCovered": [
+    "number"
+  ],
+  "$[].passedRuns": [
+    "number"
+  ],
+  "$[].passing": [
+    "number"
+  ],
+  "$[].percent": [
+    "number"
+  ],
+  "$[].specFile": [
+    "string"
+  ],
+  "$[].total": [
+    "number"
+  ],
+  "$[].totalRuns": [
+    "number"
+  ]
+}

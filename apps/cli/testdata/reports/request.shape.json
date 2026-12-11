@@ -1,0 +1,44 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.body": [
+    "string"
+  ],
+  "$.durationMs": [
+    "number"
+  ],
+  "$.error": [
+    "string"
+  ],
+  "$.headers": [
+    "array"
+  ],
+  "$.headers[]": [
+    "object"
+  ],
+  "$.headers[].Extensions": [
+    "string"
+  ],
+  "$.headers[].Name": [
+    "string"
+  ],
+  "$.headers[].Value": [
+    "string"
+  ],
+  "$.method": [
+    "string"
+  ],
+  "$.sizeBytes": [
+    "number"
+  ],
+  "$.status": [
+    "string"
+  ],
+  "$.statusCode": [
+    "number"
+  ],
+  "$.url": [
+    "string"
+  ]
+}

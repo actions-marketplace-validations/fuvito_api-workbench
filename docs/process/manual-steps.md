@@ -95,6 +95,7 @@ macOS (from v0.28.7) and Windows (from v0.28.8) downloads are signed by the rele
 
 - [x] macOS binaries signed and notarized
 - [x] Windows binaries signed
+- [x] Signed Windows app checked on a real Windows PC (2026-12-11): fine
 
 ---
 
