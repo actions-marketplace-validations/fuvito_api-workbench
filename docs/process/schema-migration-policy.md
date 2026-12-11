@@ -1,6 +1,6 @@
 # Schema versioning and migration policy
 
-Status: **Draft for owner review** (the machine-written files clause in section 5 was added while building baseline v2) (decision D3 of `docs/reports/check-2026-11-24-improvement-ideas.md`, 2026-11-24). Required by `CLAUDE.md` section 8 ("documented migration rules for future schema versions"). It applies to every persisted file: request, scenario, environment, bundle, conformance baseline, and any new one (project config, scenario tags, data files).
+Status: **Accepted by the owner (2026-12-11)**; originally a draft for owner review (the machine-written files clause in section 5 was added while building baseline v2) (decision D3 of `docs/reports/check-2026-11-24-improvement-ideas.md`, 2026-11-24). Required by `CLAUDE.md` section 8 ("documented migration rules for future schema versions"). It applies to every persisted file: request, scenario, environment, bundle, conformance baseline, and any new one (project config, scenario tags, data files).
 
 ## 1. What is versioned
 

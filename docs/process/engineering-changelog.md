@@ -2121,3 +2121,9 @@ Reorganised only; no behaviour change intended. One commit per file.
 - **Not done:** a deprecation warning in the CLI (built with the first deprecation); `bundle validate` has no JSON report, so none is frozen; the shapes are the first ones and are to be reviewed with the owner before 1.0 for fields that should not be promised. Shapes only hold for fixtures: a field that appears for an input no fixture has is not frozen until one is added.
 - **Also:** the owner checked the signed app on a real Windows PC: fine (path 1.0 criterion 6, manual steps).
 - **Local note:** Go was not installed on this Mac; it was installed with Homebrew (1.27.5) to run these tests.
+
+## 2026-12-11: owner decisions on the path to 1.0
+
+- **Decided:** the schema migration policy is accepted as written (criterion 1); a retired check is removed from the catalog and its ID is never reused, a baseline naming it shows it as fixed (criterion 4); the frozen report shapes stay as they are (criterion 3); the moving `v1` tag for the GitHub Action is published at 1.0, not before (criterion 7).
+- **Changed:** documents only: `path-to-1.0.md` (criteria 1, 3, 4, 7 and the retired-check rule), `schema-migration-policy.md` status.
+- **Not done:** nothing is built for retired checks; the rule is written, and the next retirement should add a test that a baseline naming a removed ID loads and reports it as fixed.
