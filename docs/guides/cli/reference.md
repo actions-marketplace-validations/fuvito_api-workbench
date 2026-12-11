@@ -24,6 +24,36 @@
 | `bundle import` | Done | | The bundle is invalid or unreadable |
 | `config show`, `init` | Done | | It could not be done |
 
+## Stable in 1.x
+
+From 1.0 a script that works keeps working through every 1.x release. What that covers, and what it does not:
+
+- **Frozen:** the commands and flags listed below, their types and defaults, the exit codes in the table above, and the fields of the JSON reports below. A 1.x release may **add** commands, flags and report fields; it does not remove, rename or retype one. A removal is announced by a deprecation first and happens only in a major release.
+- **Not frozen:** the text, `markdown` and `html` output, the messages on stderr, the order of items in a list, and the *values* of a field (a message may be reworded).
+- **Not promised in 1.0:** `mcp`, `telemetry`, `config show`, and anything marked experimental.
+- A new check, or a stricter existing one, starts at warning level in its first minor release; the release notes say how to adopt it (`--baseline`, `--fail-on warning`).
+
+The frozen commands and flags are the snapshot `apps/cli/testdata/surface.json`; the report shapes are `apps/cli/testdata/reports/`. CI fails when either differs from the program. Frozen commands: `conform`, `run`, `validate`, `diff`, `impact`, `coverage`, `generate`, `request`, `bundle`, `import`, `init`.
+
+<!-- stable-fields:start -->
+| Report (`--format json`) | Top level | Fields (frozen) |
+|---|---|---|
+| `bundle run` | object | `bundle`, `clrsigVersion`, `counts`, `durationMs`, `outcome`, `passed`, `reportVersion`, `scenarios` |
+| `conform list` | object | `operations`, `specTitle`, `specVersion`, `values` |
+| `conform` | object | `baseURL`, `clrsigVersion`, `counts`, `durationMs`, `operations`, `outcome`, `passed`, `reportVersion`, `specTitle`, `specVersion` |
+| `coverage list` | array of objects | `covered`, `exercised`, `failedRuns`, `failing`, `lastRunAt`, `noResult`, `notCovered`, `passedRuns`, `passing`, `percent`, `specFile`, `totalRuns`, `total` |
+| `coverage quality` | object | `errorsNeverTriggered`, `happyPathOnly`, `hasGaps`, `neverExercised`, `securedNeverAuthed`, `specTitle`, `specVersion`, `totalRuns`, `totals`, `workspace` |
+| `diff` | object | `changes`, `failOn`, `failed`, `hasBreaking` |
+| `generate` | object | `dryRun`, `generated`, `outputDir`, `skipped`, `specTitle`, `specVersion` |
+| `impact` | object | `affectedScenarios`, `breakingChanges`, `scenarios` |
+| `import` | object | `collection`, `dryRun`, `files`, `skipped` |
+| `request` | object | `body`, `durationMs`, `error`, `headers`, `method`, `sizeBytes`, `statusCode`, `status`, `url` |
+| `run` | object | `clrsigVersion`, `counts`, `durationMs`, `outcome`, `passed`, `reportVersion`, `scenario`, `specUsed`, `steps` |
+| `validate` | array of objects | `error`, `issues`, `path`, `valid` |
+<!-- stable-fields:end -->
+
+A field is listed by name under its report; its nested fields are in the shape file of that report. A field that appears only for some inputs (for example an error) is listed too.
+
 ## Reports
 
 | Command | `--format` values | `--report` (extra files) | `--output` |

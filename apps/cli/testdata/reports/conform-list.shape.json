@@ -1,0 +1,59 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.operations": [
+    "array"
+  ],
+  "$.operations[]": [
+    "object"
+  ],
+  "$.operations[].blocked": [
+    "string"
+  ],
+  "$.operations[].method": [
+    "string"
+  ],
+  "$.operations[].missing": [
+    "array"
+  ],
+  "$.operations[].missing[]": [
+    "string"
+  ],
+  "$.operations[].needs": [
+    "array"
+  ],
+  "$.operations[].needs[]": [
+    "string"
+  ],
+  "$.operations[].operationId": [
+    "string"
+  ],
+  "$.operations[].path": [
+    "string"
+  ],
+  "$.operations[].specPath": [
+    "string"
+  ],
+  "$.specTitle": [
+    "string"
+  ],
+  "$.specVersion": [
+    "string"
+  ],
+  "$.values": [
+    "array"
+  ],
+  "$.values[]": [
+    "object"
+  ],
+  "$.values[].credential": [
+    "boolean"
+  ],
+  "$.values[].missing": [
+    "boolean"
+  ],
+  "$.values[].name": [
+    "string"
+  ]
+}

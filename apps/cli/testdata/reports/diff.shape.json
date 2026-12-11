@@ -1,0 +1,39 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.changes": [
+    "array",
+    "null"
+  ],
+  "$.changes[]": [
+    "object"
+  ],
+  "$.changes[].breaking": [
+    "boolean"
+  ],
+  "$.changes[].id": [
+    "string"
+  ],
+  "$.changes[].level": [
+    "string"
+  ],
+  "$.changes[].method": [
+    "string"
+  ],
+  "$.changes[].path": [
+    "string"
+  ],
+  "$.changes[].text": [
+    "string"
+  ],
+  "$.failOn": [
+    "string"
+  ],
+  "$.failed": [
+    "boolean"
+  ],
+  "$.hasBreaking": [
+    "boolean"
+  ]
+}

@@ -2112,3 +2112,12 @@ Reorganised only; no behaviour change intended. One commit per file.
 
 - **Why:** 1.0 criteria 2, 3 and 5 are promises nothing tests. `docs/enhancements/2026-12-09-frozen-cli-surface.md`: a snapshot of the command tree and of each JSON report's shape, with `-update`, exit codes tied to the reference, and the new-check-at-warning rule.
 - **Not done:** nothing is built; waiting for the owner to accept the proposal and answer its three open decisions.
+
+## 2026-12-11: the command-line surface and the JSON reports are frozen by tests (1.0 criteria 2, 3, 5)
+
+- **Why:** the 1.0 promise (a script that works keeps working) was a sentence nothing tested. Proposal `docs/enhancements/2026-12-09-frozen-cli-surface.md`, accepted by the owner with its recommended answers.
+- **Changed:** `TestSurface` compares the Cobra tree (every command, flag, shorthand, type, default) with `apps/cli/testdata/surface.json`; `TestExitCodeTableMatchesTheTest` ties the exit-code table in `reference.md` to a table in the test; `TestReportShape_*` reduce each JSON report (`conform`, `conform --list`, `run`, `validate`, `diff`, `impact`, `coverage list`, `coverage quality`, `generate`, `import`, `request`, `bundle run`) to key paths and types, over a passing and a failing fixture, and compare with `apps/cli/testdata/reports/*.shape.json`; `TestStableFieldsTableMatchesShapes` keeps the table in the new "Stable in 1.x" section of `reference.md` equal to the shapes. `go test -update`, in `apps/cli`, rewrites the snapshots. `release-process.md` has the checklist lines (a snapshot diff is read; a new check ships at warning level first).
+- **Behaviour change:** none; tests and documents only.
+- **Not done:** a deprecation warning in the CLI (built with the first deprecation); `bundle validate` has no JSON report, so none is frozen; the shapes are the first ones and are to be reviewed with the owner before 1.0 for fields that should not be promised. Shapes only hold for fixtures: a field that appears for an input no fixture has is not frozen until one is added.
+- **Also:** the owner checked the signed app on a real Windows PC: fine (path 1.0 criterion 6, manual steps).
+- **Local note:** Go was not installed on this Mac; it was installed with Homebrew (1.27.5) to run these tests.

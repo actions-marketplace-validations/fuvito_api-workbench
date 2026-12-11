@@ -1,0 +1,41 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.dryRun": [
+    "boolean"
+  ],
+  "$.generated": [
+    "array"
+  ],
+  "$.generated[]": [
+    "object"
+  ],
+  "$.generated[].method": [
+    "string"
+  ],
+  "$.generated[].operationId": [
+    "string"
+  ],
+  "$.generated[].path": [
+    "string"
+  ],
+  "$.generated[].state": [
+    "string"
+  ],
+  "$.generated[].url": [
+    "string"
+  ],
+  "$.outputDir": [
+    "string"
+  ],
+  "$.skipped": [
+    "number"
+  ],
+  "$.specTitle": [
+    "string"
+  ],
+  "$.specVersion": [
+    "string"
+  ]
+}

@@ -1,0 +1,125 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.bundle": [
+    "string"
+  ],
+  "$.clrsigVersion": [
+    "string"
+  ],
+  "$.counts": [
+    "object"
+  ],
+  "$.counts.failed": [
+    "number"
+  ],
+  "$.counts.nothingChecked": [
+    "number"
+  ],
+  "$.counts.passed": [
+    "number"
+  ],
+  "$.counts.total": [
+    "number"
+  ],
+  "$.durationMs": [
+    "number"
+  ],
+  "$.outcome": [
+    "string"
+  ],
+  "$.passed": [
+    "boolean"
+  ],
+  "$.reportVersion": [
+    "string"
+  ],
+  "$.scenarios": [
+    "array"
+  ],
+  "$.scenarios[]": [
+    "object"
+  ],
+  "$.scenarios[].clrsigVersion": [
+    "string"
+  ],
+  "$.scenarios[].counts": [
+    "object"
+  ],
+  "$.scenarios[].counts.failed": [
+    "number"
+  ],
+  "$.scenarios[].counts.notCompared": [
+    "number"
+  ],
+  "$.scenarios[].counts.passed": [
+    "number"
+  ],
+  "$.scenarios[].counts.skipped": [
+    "number"
+  ],
+  "$.scenarios[].counts.total": [
+    "number"
+  ],
+  "$.scenarios[].durationMs": [
+    "number"
+  ],
+  "$.scenarios[].outcome": [
+    "string"
+  ],
+  "$.scenarios[].passed": [
+    "boolean"
+  ],
+  "$.scenarios[].reportVersion": [
+    "string"
+  ],
+  "$.scenarios[].scenario": [
+    "string"
+  ],
+  "$.scenarios[].specUsed": [
+    "boolean"
+  ],
+  "$.scenarios[].steps": [
+    "array"
+  ],
+  "$.scenarios[].steps[]": [
+    "object"
+  ],
+  "$.scenarios[].steps[].assertions": [
+    "array"
+  ],
+  "$.scenarios[].steps[].assertions[]": [
+    "object"
+  ],
+  "$.scenarios[].steps[].assertions[].actual": [
+    "string"
+  ],
+  "$.scenarios[].steps[].assertions[].expected": [
+    "string"
+  ],
+  "$.scenarios[].steps[].assertions[].message": [
+    "string"
+  ],
+  "$.scenarios[].steps[].assertions[].operator": [
+    "string"
+  ],
+  "$.scenarios[].steps[].assertions[].passed": [
+    "boolean"
+  ],
+  "$.scenarios[].steps[].assertions[].path": [
+    "string"
+  ],
+  "$.scenarios[].steps[].assertions[].type": [
+    "string"
+  ],
+  "$.scenarios[].steps[].name": [
+    "string"
+  ],
+  "$.scenarios[].steps[].passed": [
+    "boolean"
+  ],
+  "$.scenarios[].steps[].statusCode": [
+    "number"
+  ]
+}

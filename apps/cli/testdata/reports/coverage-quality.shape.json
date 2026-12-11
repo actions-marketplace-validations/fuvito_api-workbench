@@ -1,0 +1,78 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.errorsNeverTriggered": [
+    "array",
+    "null"
+  ],
+  "$.errorsNeverTriggered[]": [
+    "object"
+  ],
+  "$.errorsNeverTriggered[].missing": [
+    "array"
+  ],
+  "$.errorsNeverTriggered[].missing[]": [
+    "number"
+  ],
+  "$.errorsNeverTriggered[].operation": [
+    "string"
+  ],
+  "$.happyPathOnly": [
+    "array",
+    "null"
+  ],
+  "$.happyPathOnly[]": [
+    "string"
+  ],
+  "$.hasGaps": [
+    "boolean"
+  ],
+  "$.neverExercised": [
+    "array",
+    "null"
+  ],
+  "$.neverExercised[]": [
+    "string"
+  ],
+  "$.securedNeverAuthed": [
+    "array",
+    "null"
+  ],
+  "$.securedNeverAuthed[]": [
+    "string"
+  ],
+  "$.specTitle": [
+    "string"
+  ],
+  "$.specVersion": [
+    "string"
+  ],
+  "$.totalRuns": [
+    "number"
+  ],
+  "$.totals": [
+    "object"
+  ],
+  "$.totals.covered": [
+    "number"
+  ],
+  "$.totals.failing": [
+    "number"
+  ],
+  "$.totals.noResult": [
+    "number"
+  ],
+  "$.totals.notCovered": [
+    "number"
+  ],
+  "$.totals.passing": [
+    "number"
+  ],
+  "$.totals.total": [
+    "number"
+  ],
+  "$.workspace": [
+    "string"
+  ]
+}

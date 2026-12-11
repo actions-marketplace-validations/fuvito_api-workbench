@@ -1,0 +1,32 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.collection": [
+    "string"
+  ],
+  "$.dryRun": [
+    "boolean"
+  ],
+  "$.files": [
+    "array"
+  ],
+  "$.files[]": [
+    "object"
+  ],
+  "$.files[].method": [
+    "string"
+  ],
+  "$.files[].path": [
+    "string"
+  ],
+  "$.files[].title": [
+    "string"
+  ],
+  "$.files[].url": [
+    "string"
+  ],
+  "$.skipped": [
+    "number"
+  ]
+}

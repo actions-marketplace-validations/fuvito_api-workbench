@@ -1,0 +1,116 @@
+{
+  "$": [
+    "object"
+  ],
+  "$.baseURL": [
+    "string"
+  ],
+  "$.clrsigVersion": [
+    "string"
+  ],
+  "$.counts": [
+    "object"
+  ],
+  "$.counts.failed": [
+    "number"
+  ],
+  "$.counts.notSent": [
+    "number"
+  ],
+  "$.counts.passed": [
+    "number"
+  ],
+  "$.counts.skipped": [
+    "number"
+  ],
+  "$.counts.total": [
+    "number"
+  ],
+  "$.durationMs": [
+    "number"
+  ],
+  "$.operations": [
+    "array"
+  ],
+  "$.operations[]": [
+    "object"
+  ],
+  "$.operations[].findings": [
+    "array"
+  ],
+  "$.operations[].findings[]": [
+    "object"
+  ],
+  "$.operations[].findings[].checkId": [
+    "string"
+  ],
+  "$.operations[].findings[].expected": [
+    "string"
+  ],
+  "$.operations[].findings[].fix": [
+    "string"
+  ],
+  "$.operations[].findings[].got": [
+    "string"
+  ],
+  "$.operations[].findings[].kind": [
+    "string"
+  ],
+  "$.operations[].findings[].part": [
+    "string"
+  ],
+  "$.operations[].findings[].severity": [
+    "string"
+  ],
+  "$.operations[].findings[].spec": [
+    "string"
+  ],
+  "$.operations[].findings[].summary": [
+    "string"
+  ],
+  "$.operations[].findings[].where": [
+    "string"
+  ],
+  "$.operations[].findings[].why": [
+    "string"
+  ],
+  "$.operations[].method": [
+    "string"
+  ],
+  "$.operations[].operationId": [
+    "string"
+  ],
+  "$.operations[].passed": [
+    "boolean"
+  ],
+  "$.operations[].path": [
+    "string"
+  ],
+  "$.operations[].specPath": [
+    "string"
+  ],
+  "$.operations[].statusCode": [
+    "number"
+  ],
+  "$.operations[].violations": [
+    "array"
+  ],
+  "$.operations[].violations[]": [
+    "string"
+  ],
+  "$.outcome": [
+    "string"
+  ],
+  "$.passed": [
+    "boolean"
+  ],
+  "$.reportVersion": [
+    "string"
+  ],
+  "$.specTitle": [
+    "string"
+  ],
+  "$.specVersion": [
+    "string"
+  ]
+}

@@ -1,0 +1,658 @@
+[
+  {
+    "path": "clrsig",
+    "flags": []
+  },
+  {
+    "path": "clrsig bundle",
+    "flags": []
+  },
+  {
+    "path": "clrsig bundle export",
+    "flags": [
+      {
+        "name": "keep-secrets",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig bundle import",
+    "flags": [
+      {
+        "name": "dry-run",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "on-conflict",
+        "type": "string",
+        "default": "rename"
+      },
+      {
+        "name": "spec-file",
+        "shorthand": "s",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig bundle run",
+    "flags": [
+      {
+        "name": "env",
+        "shorthand": "e",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "env-file",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "report",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "scenario",
+        "type": "stringSlice",
+        "default": "[]"
+      },
+      {
+        "name": "seed",
+        "type": "int64",
+        "default": "0"
+      },
+      {
+        "name": "show-extracted",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "spec",
+        "shorthand": "s",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "var",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig bundle validate",
+    "flags": [
+      {
+        "name": "spec",
+        "shorthand": "s",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig config",
+    "flags": []
+  },
+  {
+    "path": "clrsig config show",
+    "flags": []
+  },
+  {
+    "path": "clrsig conform",
+    "flags": [
+      {
+        "name": "base-url",
+        "shorthand": "b",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "baseline",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "changed-against",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "coverage",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "env",
+        "shorthand": "e",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "explain",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "fail-fast",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "fail-on",
+        "type": "string",
+        "default": "failure"
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "list",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "max-response-time",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "max-response-time-for",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "negative",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "paths",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "read-only",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "report",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "request-timeout",
+        "type": "int",
+        "default": "10000"
+      },
+      {
+        "name": "setup",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "tags",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "var",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "write-baseline",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig coverage",
+    "flags": []
+  },
+  {
+    "path": "clrsig coverage list",
+    "flags": [
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig coverage quality",
+    "flags": [
+      {
+        "name": "fail-on-gaps",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig coverage reset",
+    "flags": [
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig diff",
+    "flags": [
+      {
+        "name": "against",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "breaking-only",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "fail-on",
+        "type": "string",
+        "default": "breaking"
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "report",
+        "type": "stringArray",
+        "default": "[]"
+      }
+    ]
+  },
+  {
+    "path": "clrsig generate",
+    "flags": [
+      {
+        "name": "base-url",
+        "shorthand": "b",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "dry-run",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "force",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig impact",
+    "flags": [
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "no-recursive",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig import",
+    "flags": [
+      {
+        "name": "dry-run",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": "requests"
+      }
+    ]
+  },
+  {
+    "path": "clrsig init",
+    "flags": [
+      {
+        "name": "base-url",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "dry-run",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "smoke",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "spec",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig init github-actions",
+    "flags": [
+      {
+        "name": "output",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "write",
+        "type": "bool",
+        "default": "false"
+      }
+    ]
+  },
+  {
+    "path": "clrsig mcp",
+    "flags": [
+      {
+        "name": "allow-env",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "allow-host",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "allow-writes",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "root",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig request",
+    "flags": [
+      {
+        "name": "env",
+        "shorthand": "e",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "timeout",
+        "type": "int",
+        "default": "0"
+      }
+    ]
+  },
+  {
+    "path": "clrsig run",
+    "flags": [
+      {
+        "name": "coverage",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "env",
+        "shorthand": "e",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "fail-fast",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "no-recursive",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "report",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "seed",
+        "type": "int64",
+        "default": "0"
+      },
+      {
+        "name": "show-extracted",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "spec",
+        "shorthand": "s",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "timeout",
+        "type": "int",
+        "default": "0"
+      },
+      {
+        "name": "var",
+        "type": "stringArray",
+        "default": "[]"
+      },
+      {
+        "name": "workspace",
+        "shorthand": "w",
+        "type": "string",
+        "default": ""
+      }
+    ]
+  },
+  {
+    "path": "clrsig telemetry",
+    "flags": []
+  },
+  {
+    "path": "clrsig telemetry disable",
+    "flags": []
+  },
+  {
+    "path": "clrsig telemetry enable",
+    "flags": []
+  },
+  {
+    "path": "clrsig telemetry status",
+    "flags": []
+  },
+  {
+    "path": "clrsig validate",
+    "flags": [
+      {
+        "name": "env",
+        "shorthand": "e",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "format",
+        "shorthand": "f",
+        "type": "string",
+        "default": "text"
+      },
+      {
+        "name": "no-recursive",
+        "type": "bool",
+        "default": "false"
+      },
+      {
+        "name": "output",
+        "shorthand": "o",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "spec",
+        "type": "string",
+        "default": ""
+      },
+      {
+        "name": "strict",
+        "type": "bool",
+        "default": "false"
+      }
+    ]
+  }
+]

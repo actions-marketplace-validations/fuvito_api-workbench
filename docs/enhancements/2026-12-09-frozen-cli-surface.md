@@ -1,6 +1,6 @@
 # A frozen command-line surface and JSON reports (1.0 criteria 2 and 3)
 
-**Status:** Proposed (2026-12-09). Backlog: B-037 (what separates 0.x from 1.0), `docs/process/path-to-1.0.md` criteria 2, 3 and 5.
+**Status:** Done (2026-12-11). Backlog: B-037 (what separates 0.x from 1.0), `docs/process/path-to-1.0.md` criteria 2, 3 and 5.
 
 ## 1. Summary
 
@@ -65,3 +65,5 @@ The tests are the feature. Check each by hand once: change a flag name, a report
 | Date | Decision | Who |
 |---|---|---|
 | 2026-12-09 | Proposed | Claude, for the owner |
+| 2026-12-11 | Accepted by the owner. The three open decisions follow the recommendations: shapes compared for equality with `-update`; the promised commands are those listed in decision 2; stderr text is not promised | Owner |
+| 2026-12-11 | Built. Differences from the text: `bundle validate` has no `--format`, so it has no JSON report; `conform --list` has one and is frozen; `run`, `conform`, `diff`, `impact`, `coverage list`, `coverage quality`, `generate`, `import`, `request` and `bundle run` each have a shape file | Claude |

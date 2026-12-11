@@ -89,6 +89,8 @@ cd apps/desktop/e2e && npx playwright test --grep "@screenshot"
 ```
 
 - [ ] All commands exit 0
+- [ ] A snapshot changed (`apps/cli/testdata/surface.json`, `apps/cli/testdata/reports/`, or the frozen-fields table in `docs/guides/cli/reference.md`)? An addition is a minor release; a removal, rename or retype is a major one, or a minor one after a deprecation. Read the diff.
+- [ ] A new check, or a stricter existing one, ships at **warning level** in its first minor release, and the release notes lead with how to adopt it (`--baseline`, `--fail-on warning`).
 
 ### 2c. Visual checks
 

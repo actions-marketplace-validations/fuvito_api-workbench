@@ -1,0 +1,29 @@
+{
+  "$": [
+    "array"
+  ],
+  "$[]": [
+    "object"
+  ],
+  "$[].error": [
+    "string"
+  ],
+  "$[].issues": [
+    "array"
+  ],
+  "$[].issues[]": [
+    "object"
+  ],
+  "$[].issues[].message": [
+    "string"
+  ],
+  "$[].issues[].step": [
+    "number"
+  ],
+  "$[].path": [
+    "string"
+  ],
+  "$[].valid": [
+    "boolean"
+  ]
+}
