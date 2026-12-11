@@ -35,6 +35,9 @@
   "$.operations[]": [
     "object"
   ],
+  "$.operations[].durationMs": [
+    "number"
+  ],
   "$.operations[].findings": [
     "array"
   ],

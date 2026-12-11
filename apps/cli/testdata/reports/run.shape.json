@@ -71,6 +71,9 @@
   "$.steps[].assertions[].type": [
     "string"
   ],
+  "$.steps[].durationMs": [
+    "number"
+  ],
   "$.steps[].name": [
     "string"
   ],
