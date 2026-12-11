@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/fuvito/api-workbench/packages/core/coverage"
+	"github.com/fuvito/api-workbench/packages/core/httpmethod"
 	"github.com/fuvito/api-workbench/packages/core/reporting"
 )
 
@@ -34,7 +35,7 @@ func contractsFixture() (coverage.Report, *coverage.QualityReport) {
 func TestContractsCSV(t *testing.T) {
 	r, q := contractsFixture()
 	lines := strings.Split(strings.TrimSpace(string(reporting.ContractsCSV(r, q))), "\n")
-	if lines[0] != "Method,Path,Coverage,Last Result,Last Run,Quality,Missing Codes,Status,Last ms,Slowest ms" || len(lines) != 5 {
+	if lines[0] != "Method,Path,Coverage,Last Result,Last Run,Quality,Missing Codes,Status,Last ms,Slowest ms,Environment,Failing In" || len(lines) != 5 {
 		t.Fatalf("header/rows: %q", lines)
 	}
 	want := []string{
@@ -44,7 +45,7 @@ func TestContractsCSV(t *testing.T) {
 		"DELETE,/users/{id},Not Covered,,,Never exercised,,Not covered,,",
 	}
 	for i, w := range want {
-		if lines[i+1] != w {
+		if w += ",All environments,"; lines[i+1] != w {
 			t.Errorf("row %d\n got %s\nwant %s", i+1, lines[i+1], w)
 		}
 	}
@@ -92,6 +93,17 @@ func TestContractsMarkdown(t *testing.T) {
 	clear := string(reporting.ContractsMarkdown(r.SpecFile, r, &coverage.QualityReport{}, contractsNow))
 	if !strings.Contains(clear, "_All quality signals clear._") {
 		t.Errorf("no gaps:\n%s", clear)
+	}
+	// operations that were never covered are gaps: the report must not say all is clear
+	uncovered := &coverage.QualityReport{NeverExercised: []string{"GET /never"}}
+	page, err := reporting.ContractsHTML(r.SpecFile, r, uncovered, contractsNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for format, got := range map[string]string{"markdown": string(reporting.ContractsMarkdown(r.SpecFile, r, uncovered, contractsNow)), "html": string(page)} {
+		if strings.Contains(got, "All quality signals clear") || !strings.Contains(got, "1 operation with a gap") {
+			t.Errorf("%s:\n%s", format, got)
+		}
 	}
 	if none := string(reporting.ContractsMarkdown(r.SpecFile, r, nil, contractsNow)); strings.Contains(none, "Quality Gaps") {
 		t.Error("without quality data there is no quality section")
@@ -193,5 +205,19 @@ func TestContractsExports_ShowResponseTimes(t *testing.T) {
 	}
 	if !strings.Contains(string(html), "<th>Slowest ms</th>") || !strings.Contains(string(html), ">340<") {
 		t.Errorf("html has no response times")
+	}
+}
+
+func TestContractsHTMLUsesTheSharedMethodColours(t *testing.T) {
+	r := coverage.Report{SpecFile: "api.yaml", Missed: []string{"GET /a", "POST /a", "TRACE /a"}}
+	page, err := reporting.ContractsHTML(r.SpecFile, r, nil, contractsNow)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, method := range []string{"GET", "POST", "TRACE"} {
+		c := httpmethod.ColorOf(method).Light
+		if want := `style="color:` + c + `;background:` + c + `18">` + method + `<`; !strings.Contains(string(page), want) {
+			t.Errorf("%s: missing %s", method, want)
+		}
 	}
 }

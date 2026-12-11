@@ -3,6 +3,8 @@ package openapi
 import (
 	"context"
 	"fmt"
+	"net/url"
+	"slices"
 	"sort"
 	"strings"
 
@@ -14,18 +16,32 @@ import (
 type Spec struct {
 	doc     *openapi3.T
 	rawPath string
-	// ignoredExample is the problem found in an example that breaks a checked format; the spec is
-	// accepted without validating its examples (see ParseBytes).
+	// ignoredExample is the first problem found in the examples and defaults of a spec that was
+	// accepted without checking them, and twinPaths are paths that differ only in a parameter name (see
+	// acceptHarmlessFaults).
 	ignoredExample string
+	twinPaths      [][2]string
 }
 
-// IgnoredExampleProblem is empty unless the spec has an example that does not match its format
-// (for example an email or uuid); then it says what is wrong. The spec still loads.
+// IgnoredExampleProblem is empty unless the spec has an example or default that does not fit its schema; then
+// it says what is wrong. The spec still loads.
 func (s *Spec) IgnoredExampleProblem() string { return s.ignoredExample }
+
+// explainExternalRef adds what to do to the error for a $ref that leaves the document, which on its
+// own only says that it is disallowed.
+func explainExternalRef(err error) error {
+	if !strings.Contains(err.Error(), "disallowed external reference") {
+		return err
+	}
+	return fmt.Errorf("%w. A $ref to another file or web address is not read: only references inside the one document (#/...) are. Combine the spec into one file first, for example with Redocly CLI (redocly bundle openapi.yaml -o bundled.yaml), and use that file", err)
+}
 
 // ParseBytes parses an OpenAPI 3.0 or 3.1 spec from raw bytes.
 // format must be "yaml", "yml", or "json".
 func ParseBytes(data []byte, format string) (*Spec, error) {
+	if IsWebPage(data) {
+		return nil, ErrWebPage
+	}
 	loader := openapi3.NewLoader()
 	loader.IsExternalRefsAllowed = false
 
@@ -41,28 +57,22 @@ func ParseBytes(data []byte, format string) (*Spec, error) {
 		return nil, fmt.Errorf("unsupported format %q", format)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("loading spec: %w", err)
+		return nil, fmt.Errorf("loading spec: %w", explainExternalRef(err))
 	}
 
 	restore := setAsideNonJSONExamples(doc)
 	err = doc.Validate(context.Background())
-	ignored := ""
-	if err != nil && onlyAFormatExample(err) {
-		// An example that breaks one of the formats checked since 0.9.0 is a mistake in the spec,
-		// not a reason to refuse it: specs that used to load must still load. The examples are
-		// not checked at all in that case; the problem is kept for the caller.
-		if err2 := doc.Validate(context.Background(), openapi3.DisableExamplesValidation()); err2 == nil {
-			ignored, err = err.Error(), nil
-		} else {
-			err = err2
-		}
+	var ignored string
+	var twins [][2]string
+	if err != nil {
+		ignored, twins, err = acceptHarmlessFaults(doc, err)
 	}
 	restore()
 	if err != nil {
 		return nil, fmt.Errorf("invalid OpenAPI spec: %w", err)
 	}
 
-	return &Spec{doc: doc, ignoredExample: ignored}, nil
+	return &Spec{doc: doc, ignoredExample: ignored, twinPaths: twins}, nil
 }
 
 // Info returns the spec title and version.
@@ -89,6 +99,38 @@ func (s *Spec) FirstServerURL() string {
 		return ""
 	}
 	return strings.TrimRight(s.doc.Servers[0].URL, "/")
+}
+
+// ServerURLs lists the full http and https addresses the spec declares, with the default of each server
+// variable filled in. A relative one counts only when the spec came from source, an address it can be
+// resolved against.
+func (s *Spec) ServerURLs(source string) []string {
+	var out []string
+	base, err := url.Parse(source)
+	for _, server := range s.doc.Servers {
+		if server == nil {
+			continue
+		}
+		text := server.URL
+		for name, v := range server.Variables {
+			if v != nil && v.Default != "" {
+				text = strings.ReplaceAll(text, "{"+name+"}", v.Default)
+			}
+		}
+		u, perr := url.Parse(text)
+		if perr != nil || strings.ContainsAny(text, "{}") {
+			continue
+		}
+		if u.Host == "" && source != "" && err == nil {
+			u = base.ResolveReference(u)
+			u.RawQuery, u.Fragment = "", ""
+		}
+		full := strings.TrimRight(u.String(), "/")
+		if (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" && u.User == nil && !slices.Contains(out, full) {
+			out = append(out, full)
+		}
+	}
+	return out
 }
 
 // GenerateRequests creates one domain.Request per operation in the spec.
@@ -172,11 +214,8 @@ func withPathParameters(item *openapi3.PathItem, op *openapi3.Operation) *openap
 	return &copied
 }
 
-// parameterValues are the values a generated request carries for a required parameter: the spec's
-// own example, default or first enum value, otherwise a {{name}} placeholder so a run that has no
-// value for it is reported as "not sent" instead of sending an empty value. An array is written
-// the way the parameter's style and explode say (a,b,c in one value, or one value per item).
-func parameterValues(p *openapi3.Parameter) []string {
+// parameterExample is the spec's own value for a parameter, or nil.
+func parameterExample(p *openapi3.Parameter) any {
 	var v any
 	switch {
 	case p.Example != nil:
@@ -202,6 +241,15 @@ func parameterValues(p *openapi3.Parameter) []string {
 			v = sc.Enum[0]
 		}
 	}
+	return v
+}
+
+// parameterValues are the values a generated request carries for a required parameter: the spec's
+// own example, default or first enum value, otherwise a {{name}} placeholder so a run that has no
+// value for it is reported as "not sent" instead of sending an empty value. An array is written
+// the way the parameter's style and explode say (a,b,c in one value, or one value per item).
+func parameterValues(p *openapi3.Parameter) []string {
+	v := parameterExample(p)
 	if v == nil {
 		return []string{"{{" + p.Name + "}}"}
 	}
@@ -209,7 +257,7 @@ func parameterValues(p *openapi3.Parameter) []string {
 	case []any:
 		items := make([]string, len(x))
 		for i, it := range x {
-			items[i] = fmt.Sprint(it)
+			items[i] = domain.ScalarText(it)
 		}
 		explode := p.In == "query" || p.In == "cookie"
 		if p.Explode != nil {
@@ -234,11 +282,11 @@ func parameterValues(p *openapi3.Parameter) []string {
 		sort.Strings(keys)
 		parts := make([]string, 0, len(keys))
 		for _, k := range keys {
-			parts = append(parts, k, fmt.Sprint(x[k]))
+			parts = append(parts, k, domain.ScalarText(x[k]))
 		}
 		return []string{strings.Join(parts, ",")}
 	}
-	return []string{fmt.Sprint(v)}
+	return []string{domain.ScalarText(v)}
 }
 
 // securityRequirements is what the operation needs: its own list, or the spec's when it has none

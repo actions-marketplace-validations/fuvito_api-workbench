@@ -21,9 +21,9 @@ beforeEach(() => {
 })
 
 describe('useSettings', () => {
-  it('starts with dark defaults and a closed dialog', () => {
+  it('starts with light defaults and a closed dialog', () => {
     const { result } = renderHook(() => useSettings())
-    expect(result.current.settings).toMatchObject({ theme: 'dark', fontSize: 13, defaultTimeoutMs: 30000, telemetryEnabled: false })
+    expect(result.current.settings).toMatchObject({ theme: 'light', fontSize: 13, defaultTimeoutMs: 30000, telemetryEnabled: false })
     expect(result.current.showSettings).toBe(false)
   })
 
@@ -42,7 +42,7 @@ describe('useSettings', () => {
     vi.mocked(getSettings).mockRejectedValue(new Error('boom'))
     const { result } = renderHook(() => useSettings())
     await act(() => result.current.loadSettings())
-    expect(result.current.settings.theme).toBe('dark')
+    expect(result.current.settings.theme).toBe('light')
   })
 
   it('handleSaveSettings stores what the backend returns, not what was sent', async () => {
@@ -59,8 +59,8 @@ describe('useSettings', () => {
     const err = vi.spyOn(console, 'error').mockImplementation(() => {})
     vi.mocked(saveSettings).mockRejectedValue(new Error('disk full'))
     const { result } = renderHook(() => useSettings())
-    await act(() => result.current.handleSaveSettings(light))
-    expect(result.current.settings.theme).toBe('dark')
+    await act(() => result.current.handleSaveSettings(dark))
+    expect(result.current.settings.theme).toBe('light')
     expect(err).toHaveBeenCalled()
     err.mockRestore()
   })
@@ -69,11 +69,11 @@ describe('useSettings', () => {
     vi.mocked(saveSettings).mockImplementation(async s => s)
     const { result } = renderHook(() => useSettings())
     await act(() => result.current.handleToggleTheme())
-    expect(saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'light' }))
-    expect(result.current.settings.theme).toBe('light')
-    await act(() => result.current.handleToggleTheme())
     expect(saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'dark' }))
-    expect(document.documentElement.classList.contains('dark')).toBe(true)
+    expect(result.current.settings.theme).toBe('dark')
+    await act(() => result.current.handleToggleTheme())
+    expect(saveSettings).toHaveBeenLastCalledWith(expect.objectContaining({ theme: 'light' }))
+    expect(document.documentElement.classList.contains('light')).toBe(true)
   })
 
   it('handleResetSettings restores defaults and closes the dialog', async () => {

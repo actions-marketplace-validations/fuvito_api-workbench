@@ -140,9 +140,24 @@ func Build(req Request, runFrom string) Result {
 		return res
 	}
 
+	// A command whose job is to find problems in its files reports them as findings the user
+	// still wants the command for, not as errors that block building it.
+	finding := add
+	if cmd.FindsProblems {
+		finding = func(m Message) {
+			if m.Severity == Error {
+				m.Severity = Warning
+			}
+			add(m)
+		}
+	}
+
 	var in inspection
 	values := map[string]string{}
-	args := []arg{{text: Program}, {text: cmd.Name}}
+	args := []arg{{text: Program}}
+	for _, word := range strings.Fields(cmd.Name) {
+		args = append(args, arg{text: word})
+	}
 	var positional []arg
 	var flags []arg
 
@@ -175,12 +190,12 @@ func Build(req Request, runFrom string) Result {
 				if st, err := os.Stat(abs); err == nil && st.IsDir() {
 					in.scenarioDir = &folderRef{abs: abs, display: display}
 				} else {
-					inspectScenario(abs, display, &in, add)
+					inspectScenario(abs, display, &in, finding)
 				}
 			case clispec.RoleEnvironment:
 				inspectEnvironment(abs, display, &in, add)
 			case clispec.RoleSpec:
-				inspectSpec(input.Name, abs, display, add)
+				inspectSpec(input.Name, abs, display, finding)
 			}
 		}
 
@@ -200,7 +215,7 @@ func Build(req Request, runFrom string) Result {
 	}
 
 	if in.scenarioDir != nil {
-		inspectScenarioFolder(*in.scenarioDir, values["no-recursive"] != "true", &in, add)
+		inspectScenarioFolder(*in.scenarioDir, values["no-recursive"] != "true", &in, finding)
 	} else if values["scenario-file"] != "" {
 		for _, flag := range []string{"fail-fast", "no-recursive"} {
 			if values[flag] == "true" {
@@ -210,7 +225,11 @@ func Build(req Request, runFrom string) Result {
 	}
 
 	checkRequirements(cmd, values, in, add)
-	checkVariables(in, add)
+	checkNeedsOneOf(cmd, values, add)
+	checkWarnings(cmd, values, add)
+	if cmd.Sends {
+		checkVariables(in, add)
+	}
 	noteProjectFile(req.Command, root, add)
 	res.Suggestions = checkReport(cmd, values, add)
 
@@ -307,6 +326,10 @@ func resolveValue(input clispec.Input, raw, root string, add func(Message)) (tex
 		if err != nil || !st.IsDir() {
 			return fail("%s must be an existing folder: %s", input.Label, raw)
 		}
+	case clispec.KindOutputDir:
+		if st, err := os.Stat(full); err == nil && !st.IsDir() {
+			return fail("%s must be a folder, but %s is a file", input.Label, raw)
+		}
 	case clispec.KindOutputFile:
 		if st, err := os.Stat(full); err == nil && st.IsDir() {
 			return fail("%s must be a file name, but %s is a folder", input.Label, raw)
@@ -336,6 +359,37 @@ func hasExt(path string, exts []string) bool {
 		}
 	}
 	return false
+}
+
+// checkWarnings says what the command will delete, replace or send for real. They are warnings:
+// the command is still the one asked for.
+func checkWarnings(cmd clispec.Command, values map[string]string, add func(Message)) {
+	if cmd.Warning != "" {
+		add(Message{Severity: Warning, Text: cmd.Warning})
+	}
+	for _, input := range cmd.Inputs {
+		v, set := values[input.Name]
+		if input.Deferred || input.Warns == "" || !set || (input.WarnsOn != "" && v != input.WarnsOn) {
+			continue
+		}
+		add(Message{Field: input.Name, Severity: Warning, Text: input.Warns})
+	}
+}
+
+func checkNeedsOneOf(cmd clispec.Command, values map[string]string, add func(Message)) {
+	if len(cmd.NeedsOneOf) == 0 {
+		return
+	}
+	var labels []string
+	for _, name := range cmd.NeedsOneOf {
+		if values[name] != "" {
+			return
+		}
+		if in, ok := cmd.Input(name); ok {
+			labels = append(labels, strings.ToLower(in.Label))
+		}
+	}
+	add(Message{Field: cmd.NeedsOneOf[0], Severity: Error, Text: "give at least one of: " + strings.Join(labels, " or ")})
 }
 
 func checkRequirements(cmd clispec.Command, values map[string]string, in inspection, add func(Message)) {

@@ -305,6 +305,17 @@ func TestDiff_AgainstWorksFromAnotherDirectory(t *testing.T) {
 	}
 }
 
+func TestDiff_AgainstThroughALinkedFolder(t *testing.T) {
+	link := filepath.Join(t.TempDir(), "linked")
+	if err := os.Symlink(gitRepo(t), link); err != nil {
+		t.Skipf("symbolic links are not available: %v", err)
+	}
+	out, err := exec(t, "diff", "--against", "HEAD", filepath.Join(link, "api", "openapi.yaml"))
+	if err != nil || !strings.Contains(out, "No changes.") {
+		t.Errorf("%v\n%s", err, out)
+	}
+}
+
 func TestDiff_AgainstErrors(t *testing.T) {
 	dir := gitRepo(t)
 	spec := filepath.Join(dir, "api", "openapi.yaml")

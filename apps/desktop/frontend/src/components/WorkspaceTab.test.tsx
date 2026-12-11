@@ -20,7 +20,14 @@ const base: WorkspaceOverview = {
     { ref: '../specs/api.yaml', refs: ['../specs/api.yaml'], path: '/ws/shop/specs/api.yaml', state: 'found', scenarios: ['/ws/shop/scenarios/a.yaml'], coverage: [{ ref: '../specs/api.yaml', total: 10, covered: 6, notCovered: 4, passing: 5, failing: 1 }] },
     { ref: 'https://example.com/openapi.yaml', refs: ['https://example.com/openapi.yaml'], state: 'url', scenarios: ['/ws/shop/scenarios/b.yaml'], coverage: [] },
   ],
-  lastRun: { at: '2026-11-21T10:00:00Z', scenario: 'Checkout', passed: false, scenarios: 5, failingNow: 1 },
+  lastRun: {
+    at: '2026-11-21T10:00:00Z', scenario: 'Checkout', status: 'passed', environment: { state: 'file', name: 'before', path: 'environments/before.yaml' },
+    environments: [
+      { environment: { state: 'file', name: 'after', path: 'environments/after.yaml' }, missing: true, scenarios: 5, passed: 4, failed: 1, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-21T09:00:00Z' },
+      { environment: { state: 'file', name: 'before', path: 'environments/before.yaml' }, scenarios: 6, passed: 6, failed: 0, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-21T10:00:00Z' },
+      { environment: { state: 'none' }, scenarios: 2, passed: 0, failed: 0, incomplete: 1, lastNotRun: 1, latestAt: '2026-11-20T10:00:00Z' },
+    ],
+  },
   attention: [],
   snapshotAt: '2026-11-21T10:05:00Z',
 }
@@ -31,6 +38,7 @@ const handlers = {
   onShowPanel: vi.fn(),
   onCloseWorkspace: vi.fn(),
   onRefresh: vi.fn(),
+  onStart: vi.fn(),
 }
 
 function show(o: WorkspaceOverview, extra: Partial<React.ComponentProps<typeof WorkspaceTab>> = {}) {
@@ -127,9 +135,16 @@ describe('WorkspaceTab', () => {
 
   it('shows the last run, and an empty message when there is none', async () => {
     const { unmount } = show(base)
-    expect(await screen.findByTestId('last-run')).toHaveTextContent('FAILED')
+    expect(await screen.findByTestId('last-run')).toBeInTheDocument()
     expect(screen.getByTestId('last-run')).toHaveTextContent('Checkout')
-    expect(screen.getByTestId('last-run')).toHaveTextContent('1 failed the last time')
+    expect(screen.getByTestId('last-run')).toHaveTextContent('Latest: PASSED Checkout · before')
+    // a pass in one environment never takes the failure of another off the page
+    const lines = within(screen.getByRole('list', { name: 'Results by environment' })).getAllByRole('listitem')
+    expect(lines[0]).toHaveTextContent('after: 5 scenarios, 1 failed')
+    expect(lines[0]).toHaveTextContent('environment file not found')
+    expect(lines[1]).toHaveTextContent('before: 6 scenarios, none failed')
+    expect(lines[2]).toHaveTextContent('No environment: 2 scenarios, none failed, 1 not fully run, latest attempt of 1 not run')
+    expect(screen.getByText(/Failing if its latest run in any environment failed/)).toBeInTheDocument()
     unmount()
     show({ ...base, lastRun: undefined })
     expect(await screen.findByText('No scenario has run in this workspace yet.')).toBeInTheDocument()
@@ -259,5 +274,68 @@ describe('WorkspaceTab weak scenarios', () => {
     expect(within(card).getByText(/\[step 1\] Ping/).className).toContain('whitespace-pre-line')
     fireEvent.click(within(card).getByRole('button', { name: 'Open scenario' }))
     expect(handlers.onOpenScenario).toHaveBeenCalledWith('/ws/shop/scenarios/weak.yaml', 'weak')
+  })
+})
+
+describe('WorkspaceTab — what do you want to do', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+  const start = () => screen.getByRole('region', { name: 'What do you want to do?' })
+  const empty: WorkspaceOverview = { ...base, requests: 0, scenarios: 0, specs: [], lastRun: undefined }
+  const click = (name: string) => fireEvent.click(within(start()).getByRole('button', { name }))
+
+  it('puts the two purposes before Needs attention, with Contract Validation needing no spec', () => {
+    show(base)
+    const regions = screen.getAllByRole('region').map(r => r.getAttribute('aria-label'))
+    expect(regions.indexOf('What do you want to do?')).toBeLessThan(regions.indexOf('Needs attention'))
+    const contract = within(start()).getByRole('group', { name: 'Contract Validation' })
+    expect(contract).toHaveTextContent('Check that what worked still works. No spec needed.')
+    expect(contract).toHaveTextContent('5 scenarios')
+    expect(contract).toHaveAttribute('title', 'Checks what your scenarios assert. Consumer needs that no test covers are not protected.')
+    const conform = within(start()).getByRole('group', { name: 'Spec Conformance' })
+    expect(conform).toHaveTextContent('Check that an API behaves as its OpenAPI spec says.')
+    expect(conform).toHaveTextContent('2 specs named by scenarios')
+  })
+
+  it.each([
+    ['Open Scenarios', 'scenarios'], ['Check Conformance', 'conformance'], ['Send a request', 'request'],
+  ])('reports "%s" in a workspace with content', (name, action) => {
+    show(base)
+    click(name)
+    expect(handlers.onStart).toHaveBeenCalledWith(action)
+  })
+
+  it('offers no first scenario and no import line once the workspace has content', () => {
+    show(base)
+    expect(within(start()).queryByRole('button', { name: 'Create your first scenario' })).not.toBeInTheDocument()
+    expect(within(start()).queryByRole('button', { name: 'Import it as requests' })).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['Create your first scenario', 'new-scenario'], ['Browse templates', 'templates'],
+    ['Check Conformance', 'conformance'], ['Send a request', 'request'], ['Import it as requests', 'import'],
+  ])('reports "%s" in an empty workspace', (name, action) => {
+    show(empty)
+    click(name)
+    expect(handlers.onStart).toHaveBeenCalledWith(action)
+  })
+
+  it('says what an empty workspace lacks', () => {
+    show(empty)
+    expect(start()).toHaveTextContent('No scenarios yet.')
+    expect(start()).toHaveTextContent('You need its OpenAPI spec and a running API.')
+    expect(within(start()).queryByRole('button', { name: 'Open Scenarios' })).not.toBeInTheDocument()
+  })
+
+  it('offers a first scenario, without the import line, when there are requests only', () => {
+    show({ ...empty, requests: 3 })
+    expect(within(start()).getByRole('button', { name: 'Create your first scenario' })).toBeInTheDocument()
+    expect(within(start()).queryByRole('button', { name: 'Import it as requests' })).not.toBeInTheDocument()
+  })
+
+  it('counts one scenario and one spec in the singular', () => {
+    show({ ...base, scenarios: 1, specs: base.specs.slice(0, 1) })
+    expect(start()).toHaveTextContent('1 scenario')
+    expect(start()).not.toHaveTextContent('1 scenarios')
+    expect(start()).toHaveTextContent('1 spec named by scenarios')
   })
 })

@@ -2,9 +2,12 @@ package main
 
 import (
 	"fmt"
+	"os"
 	"path/filepath"
 	"time"
 
+	"github.com/fuvito/api-workbench/packages/core/coverage"
+	"github.com/fuvito/api-workbench/packages/core/history"
 	"github.com/fuvito/api-workbench/packages/core/workspaceinfo"
 )
 
@@ -47,13 +50,27 @@ type DashCoverageIO struct {
 // DashLastRunIO summarises the scenario run log for this workspace. The log is stored on disk, so
 // it survives a restart.
 type DashLastRunIO struct {
-	At       string `json:"at"`
-	Scenario string `json:"scenario"`
-	Passed   bool   `json:"passed"`
-	// Scenarios counts the scenarios that have a run in the log; FailingNow how many of those
-	// failed the last time they ran.
-	Scenarios  int `json:"scenarios"`
-	FailingNow int `json:"failingNow"`
+	At          string           `json:"at"`
+	Scenario    string           `json:"scenario"`
+	Status      string           `json:"status"`
+	Environment RunEnvironmentIO `json:"environment"`
+	// Environments has one entry per environment, those with failures first. Results are never
+	// added across them.
+	Environments []DashEnvResultIO `json:"environments"`
+}
+
+// DashEnvResultIO counts the current results of the scenarios run in one environment.
+type DashEnvResultIO struct {
+	Environment RunEnvironmentIO `json:"environment"`
+	// Missing says the environment file is no longer there.
+	Missing   bool `json:"missing,omitempty"`
+	Scenarios int  `json:"scenarios"`
+	Passed    int  `json:"passed"`
+	Failed    int  `json:"failed"`
+	// Incomplete scenarios have only partial runs, or runs that sent nothing.
+	Incomplete int    `json:"incomplete"`
+	LastNotRun int    `json:"lastNotRun"`
+	LatestAt   string `json:"latestAt"`
 }
 
 // DashEnvVarIO never carries a value.
@@ -120,17 +137,21 @@ func (d *DashboardService) GetWorkspaceOverview() WorkspaceOverviewIO {
 	out.Attention = rep.Attention
 	out.ProjectFile = rep.ProjectFile
 
-	// Look coverage up by the store's own key, as the store does: spellings that differ only in
-	// punctuation (../specs/a.yaml and ../../specs/a.yaml) share one stored entry and one card.
+	// Look coverage up as the store does, by which spec is meant: ../specs/a.yaml and
+	// ../../specs/a.yaml written for one file are one stored entry and one card.
 	stored := map[string]AccumulatedCoverageIO{}
 	for _, c := range d.scenario.ListAccumulatedCoverage() {
-		stored[coverageKey(c.SpecFile)] = c
+		stored[c.SpecFile] = c
 	}
 	for _, sp := range rep.Specs {
 		item := DashSpecIO{Ref: sp.Ref, Refs: sp.Refs, Path: sp.Path, State: sp.State, Scenarios: sp.Scenarios, Coverage: []DashCoverageIO{}}
 		seen := map[string]bool{}
 		for _, ref := range sp.Refs {
-			key := coverageKey(ref)
+			// sp.Path is the file the scenarios mean, when it was found
+			key := coverage.Identify(root, ref)
+			if sp.State == workspaceinfo.SpecFound || (sp.State == workspaceinfo.SpecOutside && fileExists(sp.Path)) {
+				key = coverage.Identify(root, sp.Path)
+			}
 			c, ok := stored[key]
 			if !ok || seen[key] {
 				continue
@@ -145,8 +166,8 @@ func (d *DashboardService) GetWorkspaceOverview() WorkspaceOverviewIO {
 					ID: "spec-failing", Severity: workspaceinfo.SeverityWarning,
 					What:   fmt.Sprintf("%d of %d covered operations failed the last time they ran.", cov.Failing, cov.Covered),
 					Where:  fmt.Sprintf("spec %s", ref),
-					Why:    "The API did not match the spec, or an assertion failed, in the most recent run.",
-					Fix:    "Open Contracts to see which operations failed, then open their scenario's Result tab.",
+					Why:    "The API did not match the spec, or an assertion failed, in the most recent run with at least one environment.",
+					Fix:    "Open Contracts to see which operations failed and in which environment, then open their scenario's Result tab.",
 					Target: workspaceinfo.Target{Kind: "contracts", Path: ref},
 				})
 			}
@@ -171,22 +192,59 @@ func coverageTotals(c AccumulatedCoverageIO) DashCoverageIO {
 	return t
 }
 
+// lastRun summarises the whole run log: how a scenario stands must not depend on how many runs
+// came after it. Only scenarios that still exist are counted.
 func (d *DashboardService) lastRun() *DashLastRunIO {
-	runs := d.scenario.GetScenarioRunHistory(500)
+	store, err := openRunLog()
+	if err != nil {
+		return nil
+	}
+	defer store.Close()
+	root := d.ws.workspacePath
+	all, err := store.AllScenarioRuns(root)
+	if err != nil {
+		return nil
+	}
+	exists := map[string]bool{}
+	var runs []history.ScenarioRunRecord
+	for _, r := range all {
+		there, seen := exists[r.ScenarioPath]
+		if !seen {
+			there = fileExists(r.ScenarioPath)
+			exists[r.ScenarioPath] = there
+		}
+		if there {
+			runs = append(runs, r)
+		}
+	}
 	if len(runs) == 0 {
 		return nil
 	}
-	last := &DashLastRunIO{At: runs[0].ExecutedAt, Scenario: runs[0].Title, Passed: runs[0].Passed}
-	seen := map[string]bool{}
-	for _, r := range runs {
-		if seen[r.ScenarioPath] {
-			continue
-		}
-		seen[r.ScenarioPath] = true
-		last.Scenarios++
-		if !r.Passed {
-			last.FailingNow++
-		}
+	latest := runs[0] // newest first
+	out := &DashLastRunIO{
+		At: latest.ExecutedAt.Format(time.RFC3339), Scenario: latest.Title,
+		Status: latest.Outcome(), Environment: runEnvironmentIO(latest.Environment),
+		Environments: []DashEnvResultIO{},
 	}
-	return last
+	for _, sum := range history.SummarizeEnvironments(history.Standings(runs)) {
+		item := DashEnvResultIO{
+			Environment: runEnvironmentIO(sum.Environment), Scenarios: sum.Scenarios,
+			Passed: sum.Passed, Failed: sum.Failed, Incomplete: sum.Incomplete, LastNotRun: sum.LastNotRun,
+			LatestAt: sum.LatestAt.Format(time.RFC3339),
+		}
+		if env := sum.Environment; env.State == history.EnvFile {
+			path := filepath.FromSlash(env.Path)
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(root, path)
+			}
+			item.Missing = !fileExists(path)
+		}
+		out.Environments = append(out.Environments, item)
+	}
+	return out
+}
+
+func fileExists(path string) bool {
+	info, err := os.Stat(path)
+	return err == nil && !info.IsDir()
 }

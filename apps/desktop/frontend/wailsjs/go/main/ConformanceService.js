@@ -10,6 +10,10 @@ export function ExportConformReport(arg1) {
   return window['go']['main']['ConformanceService']['ExportConformReport'](arg1);
 }
 
+export function ExportSpecReport(arg1, arg2) {
+  return window['go']['main']['ConformanceService']['ExportSpecReport'](arg1, arg2);
+}
+
 export function GetConformContext() {
   return window['go']['main']['ConformanceService']['GetConformContext']();
 }
@@ -18,10 +22,18 @@ export function InspectConformSpec(arg1) {
   return window['go']['main']['ConformanceService']['InspectConformSpec'](arg1);
 }
 
+export function PickSpecFile() {
+  return window['go']['main']['ConformanceService']['PickSpecFile']();
+}
+
 export function RecordConformBaseline(arg1) {
   return window['go']['main']['ConformanceService']['RecordConformBaseline'](arg1);
 }
 
 export function RunConformance(arg1) {
   return window['go']['main']['ConformanceService']['RunConformance'](arg1);
+}
+
+export function SpecReport(arg1) {
+  return window['go']['main']['ConformanceService']['SpecReport'](arg1);
 }

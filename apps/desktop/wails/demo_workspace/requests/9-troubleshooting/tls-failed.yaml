@@ -1,0 +1,4 @@
+schemaVersion: "1"
+title: Secure connection failed
+method: GET
+url: "https://localhost:DEMO_PORT/health"

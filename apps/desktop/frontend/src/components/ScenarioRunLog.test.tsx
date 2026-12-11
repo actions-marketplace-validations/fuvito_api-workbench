@@ -18,6 +18,8 @@ function run(over: Partial<ScenarioRunEntry> = {}): ScenarioRunEntry {
     scenarioPath: '/ws/scenarios/login-flow.yaml',
     title: 'Login flow',
     passed: true,
+    status: over.passed === false ? 'failed' : 'passed',
+    environment: { state: 'file', name: 'before', path: 'environments/before.yaml' },
     durationMs: 250,
     stepTotal: 2,
     stepPassed: 2,
@@ -39,7 +41,7 @@ function step(over: Partial<StepResult> = {}): StepResult {
 }
 
 function result(steps: StepResult[]): ScenarioResult {
-  return { title: 'Login flow', passed: true, durationMs: 1, steps }
+  return { runId: 1, title: 'Login flow', passed: true, durationMs: 1, steps }
 }
 
 beforeEach(() => {
@@ -116,6 +118,24 @@ describe('ScenarioRunLog', () => {
     await waitFor(() => expect(b.getScenarioRunHistory).toHaveBeenCalledTimes(3))
   })
 
+  it('says what each run ran against, and that a run which sent nothing was not run', async () => {
+    b.getScenarioRunHistory.mockResolvedValue([
+      run({ id: 3, status: 'not-run', passed: false, stepPassed: 0, notRunReason: 'the spec could not be used', environment: { state: 'none' } }),
+      run({ id: 2, status: 'stopped', passed: false, cancelled: true, fromStep: 1 }),
+      run({ id: 1, environment: { state: '' } }),
+    ])
+    render(<ScenarioRunLog workspacePath="/ws" />)
+    expect(await screen.findByText('Not run, nothing was sent: the spec could not be used.')).toBeInTheDocument()
+    expect(screen.getByText('No environment')).toBeInTheDocument()
+    expect(screen.getByText('Environment not recorded')).toBeInTheDocument()
+    expect(screen.getByText('before')).toBeInTheDocument()
+    expect(screen.getByText('from step 2')).toBeInTheDocument()
+    expect(screen.getByText('cancelled')).toBeInTheDocument()
+    expect(screen.getByLabelText('Not run')).toBeInTheDocument()
+    expect(screen.getByLabelText('Stopped')).toBeInTheDocument()
+    expect(screen.getAllByText('2 passed')).toHaveLength(2)
+  })
+
   describe('expanded run detail', () => {
     async function expand(runs = [run()]) {
       b.getScenarioRunHistory.mockResolvedValue(runs)
@@ -132,6 +152,25 @@ describe('ScenarioRunLog', () => {
       release(result([step({ label: 'Full step' })]))
       expect(await screen.findByText('Full step')).toBeInTheDocument()
       expect(b.loadScenarioResult).toHaveBeenCalledWith('/ws/scenarios/login-flow.yaml')
+    })
+
+    // B-188: the app keeps full detail for the latest run only, so an older row must not borrow it.
+    it("never shows another run's steps in an old row", async () => {
+      b.loadScenarioResult.mockResolvedValue({ ...result([step({ label: 'Newer run step' })]), runId: 2 } as ScenarioResult)
+      await expand([run({
+        id: 1, passed: false,
+        steps: [{ label: 'Old failed step', passed: false, skipped: false, statusCode: 500, error: 'boom' }],
+      })])
+      expect(await screen.findByText('Old failed step')).toBeInTheDocument()
+      expect(screen.queryByText('Newer run step')).not.toBeInTheDocument()
+      expect(screen.getByText(/^Summary only/)).toBeInTheDocument()
+    })
+
+    it('shows where the requests went and the seed', async () => {
+      b.loadScenarioResult.mockResolvedValue(null)
+      await expand([run({ targets: ['http://localhost:8080', 'https://auth.example.test'], seed: 42 })])
+      expect(await screen.findByText('Sent to http://localhost:8080, https://auth.example.test')).toBeInTheDocument()
+      expect(screen.getByText('42')).toBeInTheDocument()
     })
 
     it('falls back to the summary rows when no cached result exists', async () => {
@@ -187,14 +226,14 @@ describe('ScenarioRunLog', () => {
           ],
           extracted: { token: 'abc123' },
         }),
-        step({ label: 'Later', skipped: true, passed: false, statusCode: 0, durationMs: 0 }),
+        step({ label: 'Later', skipped: true, skipReason: 'the run started at a later step', passed: false, statusCode: 0, durationMs: 0 }),
       ]))
       await expand()
       expect(await screen.findByText('connection refused')).toBeInTheDocument()
       expect(screen.getByText('status eq 200')).toBeInTheDocument()
       expect(screen.getByText('$.id missing').className).toContain('text-red-300')
       expect(screen.getByText('→ token:')).toBeInTheDocument()
-      expect(screen.getByText('Skipped — previous step failed.')).toBeInTheDocument()
+      expect(screen.getByText('Skipped: the run started at a later step.')).toBeInTheDocument()
     })
 
     it('copies an extracted variable to the clipboard', async () => {

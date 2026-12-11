@@ -17,9 +17,9 @@ inputs:
     description: 'Path to a scenario file, or for run a folder of scenarios (run, validate)'
     required: false
 
-  # --- conform ---
+  # --- conform / run / validate ---
   spec:
-    description: 'Path or URL to OpenAPI spec (conform; with validate, a spec to check itself)'
+    description: 'Path or URL to OpenAPI spec (conform; with run, the spec responses are checked against, replacing specFile in the scenario; with validate, a spec to check itself)'
     required: false
 
   # --- diff ---
@@ -38,7 +38,7 @@ inputs:
     description: 'Base URL to send requests to, overrides spec servers[] (conform)'
     required: false
   format:
-    description: 'Output format: text | json | junit | html | markdown'
+    description: 'Output format: text | json | junit | html | markdown | github (conform, run, diff)'
     required: false
     default: 'text'
   output:
@@ -254,10 +254,10 @@ runs:
         case "$CMD" in
           run)
             [ -n "$IN_SCENARIO" ] && ARGS+=( "$IN_SCENARIO" )
+            [ -n "$IN_SPEC"   ] && ARGS+=( --spec "$IN_SPEC" )
             [ -n "$IN_ENV"    ] && ARGS+=( -e "$IN_ENV" )
             [ -n "$IN_FORMAT" ] && ARGS+=( -f "$IN_FORMAT" )
             [ -n "$IN_OUTPUT" ] && ARGS+=( -o "$IN_OUTPUT" )
-            repeat --max-response-time-for "$IN_MAX_RESPONSE_TIME_FOR"
             repeat --var "$IN_VAR"
             repeat --report "$IN_REPORT"
             ;;
@@ -281,6 +281,7 @@ runs:
             [ -n "$IN_PATHS"          ] && ARGS+=( --paths "$IN_PATHS" )
             [ -n "$IN_REQUEST_TIMEOUT" ] && ARGS+=( --request-timeout "$IN_REQUEST_TIMEOUT" )
             [ -n "$IN_MAX_RESPONSE_TIME" ] && ARGS+=( --max-response-time "$IN_MAX_RESPONSE_TIME" )
+            repeat --max-response-time-for "$IN_MAX_RESPONSE_TIME_FOR"
             repeat --var "$IN_VAR"
             repeat --report "$IN_REPORT"
             ;;

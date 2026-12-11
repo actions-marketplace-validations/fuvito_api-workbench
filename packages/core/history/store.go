@@ -153,7 +153,7 @@ func (s *Store) migrate() error {
 		}
 	}
 
-	// scenario_runs: one row per scenario execution from desktop or CLI.
+	// scenario_runs: one row per scenario execution in the desktop app.
 	if _, err := s.db.Exec(`
 		CREATE TABLE IF NOT EXISTS scenario_runs (
 			id             INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -176,6 +176,11 @@ func (s *Store) migrate() error {
 		`CREATE INDEX IF NOT EXISTS idx_scenario_runs_ws ON scenario_runs(workspace_path, id DESC)`,
 	); err != nil {
 		return err
+	}
+	for _, column := range scenarioContextColumns {
+		if _, err := s.db.Exec(`ALTER TABLE scenario_runs ADD COLUMN ` + column); err != nil && !strings.Contains(err.Error(), "duplicate column") {
+			return err
+		}
 	}
 	return nil
 }
@@ -204,10 +209,47 @@ type ScenarioRunRecord struct {
 	StepFailed    int
 	StepSkipped   int
 	Steps         []ScenarioStepSummary
+
+	// What the run ran against. Rows logged before these were recorded leave them empty.
+	// Status is one of the Run… outcomes; NotRunReason is a fixed sentence, never an error text,
+	// which could quote a file.
+	Status       string
+	NotRunReason string
+	Environment  RunEnvironment
+	// Targets are the distinct scheme://host:port the requests were sent to.
+	Targets   []string
+	FromStep  int
+	Cancelled bool
+	// Seed is set when the run used random values.
+	Seed         *int64
+	ScenarioMark string
+	SpecMark     string
 }
 
-// RecordScenarioRun appends a scenario execution to the run log.
-func (s *Store) RecordScenarioRun(rec ScenarioRunRecord) error {
+// scenarioContextColumns were added after the run log shipped. Each has a default, so that an
+// older release, which names its columns, can still read and write the table.
+var scenarioContextColumns = []string{
+	"status         TEXT    NOT NULL DEFAULT ''",
+	"not_run_reason TEXT    NOT NULL DEFAULT ''",
+	"env_state      TEXT    NOT NULL DEFAULT ''",
+	"env_path       TEXT    NOT NULL DEFAULT ''",
+	"env_name       TEXT    NOT NULL DEFAULT ''",
+	"env_temporary  INTEGER NOT NULL DEFAULT 0",
+	"targets_json   TEXT    NOT NULL DEFAULT ''",
+	"from_step      INTEGER NOT NULL DEFAULT 0",
+	"cancelled      INTEGER NOT NULL DEFAULT 0",
+	"seed           INTEGER",
+	"scenario_mark  TEXT    NOT NULL DEFAULT ''",
+	"spec_mark      TEXT    NOT NULL DEFAULT ''",
+}
+
+const scenarioRunColumns = `id, executed_at, workspace_path, scenario_path, title, passed,
+	duration_ms, step_total, step_passed, step_failed, step_skipped,
+	status, not_run_reason, env_state, env_path, env_name, env_temporary, targets_json,
+	from_step, cancelled, seed, scenario_mark, spec_mark`
+
+// RecordScenarioRun appends a scenario execution to the run log and returns the new entry's ID.
+func (s *Store) RecordScenarioRun(rec ScenarioRunRecord) (int64, error) {
 	stepsJSON, err := json.Marshal(rec.Steps)
 	if err != nil {
 		stepsJSON = []byte("[]")
@@ -216,28 +258,58 @@ func (s *Store) RecordScenarioRun(rec ScenarioRunRecord) error {
 	if rec.Passed {
 		passed = 1
 	}
-	_, err = s.db.Exec(
+	targets := ""
+	if len(rec.Targets) > 0 {
+		data, err := json.Marshal(rec.Targets)
+		if err != nil {
+			return 0, err
+		}
+		targets = string(data)
+	}
+	res, err := s.db.Exec(
 		`INSERT INTO scenario_runs
 		 (executed_at, workspace_path, scenario_path, title, passed, duration_ms,
-		  step_total, step_passed, step_failed, step_skipped, steps_json)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+		  step_total, step_passed, step_failed, step_skipped, steps_json,
+		  status, not_run_reason, env_state, env_path, env_name, env_temporary, targets_json,
+		  from_step, cancelled, seed, scenario_mark, spec_mark)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 		time.Now().UTC().Format(time.RFC3339),
 		rec.WorkspacePath, rec.ScenarioPath, rec.Title,
 		passed, rec.DurationMs,
 		rec.StepTotal, rec.StepPassed, rec.StepFailed, rec.StepSkipped,
 		string(stepsJSON),
+		rec.Status, rec.NotRunReason, rec.Environment.State, rec.Environment.Path, rec.Environment.Name,
+		rec.Environment.Temporary, targets, rec.FromStep, rec.Cancelled, rec.Seed,
+		rec.ScenarioMark, rec.SpecMark,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return res.LastInsertId()
 }
 
 // RecentScenarioRuns returns up to limit scenario run records for workspacePath, most recent first.
 func (s *Store) RecentScenarioRuns(workspacePath string, limit int) ([]ScenarioRunRecord, error) {
-	rows, err := s.db.Query(
-		`SELECT id, executed_at, workspace_path, scenario_path, title, passed,
-		        duration_ms, step_total, step_passed, step_failed, step_skipped, steps_json
-		 FROM scenario_runs WHERE workspace_path = ? ORDER BY id DESC LIMIT ?`,
-		workspacePath, limit,
-	)
+	return s.scenarioRuns(true, `WHERE workspace_path = ? ORDER BY id DESC LIMIT ?`, workspacePath, limit)
+}
+
+// AllScenarioRuns returns every run logged for workspacePath without its steps: how a scenario
+// stands must not depend on how many runs came after.
+func (s *Store) AllScenarioRuns(workspacePath string) ([]ScenarioRunRecord, error) {
+	return s.scenarioRuns(false, `WHERE workspace_path = ? ORDER BY id DESC`, workspacePath)
+}
+
+// ScenarioRunsOf returns every run logged for one scenario, without steps.
+func (s *Store) ScenarioRunsOf(workspacePath, scenarioPath string) ([]ScenarioRunRecord, error) {
+	return s.scenarioRuns(false, `WHERE workspace_path = ? AND scenario_path = ? ORDER BY id DESC`, workspacePath, scenarioPath)
+}
+
+func (s *Store) scenarioRuns(withSteps bool, where string, args ...any) ([]ScenarioRunRecord, error) {
+	steps := `''`
+	if withSteps {
+		steps = `steps_json`
+	}
+	rows, err := s.db.Query(`SELECT `+scenarioRunColumns+`, `+steps+` FROM scenario_runs `+where, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -246,18 +318,25 @@ func (s *Store) RecentScenarioRuns(workspacePath string, limit int) ([]ScenarioR
 	var records []ScenarioRunRecord
 	for rows.Next() {
 		var r ScenarioRunRecord
-		var executedAt string
-		var passed int
-		var stepsJSON string
+		var executedAt, stepsJSON, targets string
+		var seed sql.NullInt64
 		if err := rows.Scan(
 			&r.ID, &executedAt, &r.WorkspacePath, &r.ScenarioPath, &r.Title,
-			&passed, &r.DurationMs,
-			&r.StepTotal, &r.StepPassed, &r.StepFailed, &r.StepSkipped, &stepsJSON,
+			&r.Passed, &r.DurationMs,
+			&r.StepTotal, &r.StepPassed, &r.StepFailed, &r.StepSkipped,
+			&r.Status, &r.NotRunReason, &r.Environment.State, &r.Environment.Path, &r.Environment.Name,
+			&r.Environment.Temporary, &targets, &r.FromStep, &r.Cancelled, &seed,
+			&r.ScenarioMark, &r.SpecMark, &stepsJSON,
 		); err != nil {
 			return nil, err
 		}
 		r.ExecutedAt, _ = time.Parse(time.RFC3339, executedAt)
-		r.Passed = passed != 0
+		if seed.Valid {
+			r.Seed = &seed.Int64
+		}
+		if targets != "" {
+			_ = json.Unmarshal([]byte(targets), &r.Targets)
+		}
 		if stepsJSON != "" {
 			_ = json.Unmarshal([]byte(stepsJSON), &r.Steps)
 		}

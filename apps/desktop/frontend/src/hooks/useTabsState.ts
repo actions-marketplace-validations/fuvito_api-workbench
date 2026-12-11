@@ -163,6 +163,7 @@ export function useTabsState(deps: {
     const newTab: TabState = {
       id: crypto.randomUUID(),
       ...state,
+      extensions: r.extensions,
       timeoutMs,
       noFollowRedirects,
       name: r.title || null,
@@ -218,9 +219,10 @@ export function useTabsState(deps: {
       title: name,
       method: tab.method,
       url: tab.url.trim(),
-      headers: tab.headers.filter(h => h.enabled && h.name.trim()).map(h => ({ name: h.name, value: h.value })),
-      queryParams: tab.queryParams.filter(p => p.enabled && p.name.trim()).map(p => ({ name: p.name, value: p.value })),
-      body: tab.body.type === 'none' ? undefined : { type: tab.body.type, content: tab.body.content },
+      headers: tab.headers.filter(h => h.enabled && h.name.trim()).map(h => ({ name: h.name, value: h.value, extensions: h.extensions })),
+      queryParams: tab.queryParams.filter(p => p.enabled && p.name.trim()).map(p => ({ name: p.name, value: p.value, extensions: p.extensions })),
+      body: tab.body.type === 'none' ? undefined : { type: tab.body.type, content: tab.body.content, extensions: tab.body.extensions },
+      extensions: tab.extensions,
       auth: authStateToPayload(tab.auth) ?? undefined,
       timeoutMs: tab.timeoutMs || undefined,
       noFollowRedirects: tab.noFollowRedirects || undefined,
@@ -502,6 +504,43 @@ export function useTabsState(deps: {
     return id
   }
 
+  function openSpecReportTab(): string {
+    const existing = tabsStateRef.current.tabs.find(t => t.kind === 'specreport')
+    if (existing) {
+      switchTo(existing.id)
+      return existing.id
+    }
+    const id = crypto.randomUUID()
+    const blankKey = computeStateKey('GET', '', [], [], { type: 'none', content: '' }, { type: 'none' }, null, 0)
+    const newTab: TabState = {
+      id,
+      kind: 'specreport',
+      name: 'Spec Report',
+      method: 'GET',
+      url: '',
+      queryParams: [],
+      headers: [],
+      body: { type: 'none', content: '' },
+      auth: { type: 'none' },
+      timeoutMs: 0,
+      filePath: null,
+      targetDir: null,
+      savedKey: blankKey,
+      response: null,
+      previousResponse: null,
+      responseCachedAt: null,
+      loading: false,
+      saveError: null,
+      editingName: false,
+    }
+    setTabsState(prev => {
+      const dup = prev.tabs.find(t => t.kind === 'specreport')
+      if (dup) return { ...prev, activeTabId: dup.id }
+      return { tabs: [...prev.tabs, newTab], activeTabId: newTab.id }
+    })
+    return id
+  }
+
   function openWorkspaceTab(): string {
     const existing = tabsStateRef.current.tabs.find(t => t.kind === 'workspace')
     if (existing) {
@@ -611,7 +650,7 @@ export function useTabsState(deps: {
     saveTabById, saveTabByIdRef,
     handleSaveRequest, handleSaveAsRequest, handleSaveAll,
     handleSelectHistory, handleNewRequestInFolder,
-    openRunnerTab, openCoverageTab, openCliTab, openConformanceTab, openWorkspaceTab, openScenarioAsTab,
+    openRunnerTab, openCoverageTab, openCliTab, openConformanceTab, openSpecReportTab, openWorkspaceTab, openScenarioAsTab,
     closingDirtyTabId, setClosingDirtyTabId,
     closingDirtyScenarioTabId, setClosingDirtyScenarioTabId,
     pendingBulkClose, setPendingBulkClose,

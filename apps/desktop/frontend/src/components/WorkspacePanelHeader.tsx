@@ -10,15 +10,23 @@ type Props = {
   onRefresh?: () => void
   onOpenWorkspace: () => void
   onPasteToRoot?: () => void
+  openImportMenu?: boolean
+  onImportMenuOpened?: () => void
 }
 
 export function WorkspacePanelHeader({
   importing,
   onCreateFolder, onImportOpenAPI, onImportPostman, onImportInsomnia,
-  onRefresh, onOpenWorkspace, onPasteToRoot,
+  onRefresh, onOpenWorkspace, onPasteToRoot, openImportMenu, onImportMenuOpened,
 }: Props) {
   const [importMenuOpen, setImportMenuOpen] = useState(false)
   const importMenuRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!openImportMenu) return
+    setImportMenuOpen(true)
+    onImportMenuOpened?.()
+  }, [openImportMenu, onImportMenuOpened])
 
   useEffect(() => {
     if (!importMenuOpen) return
@@ -38,6 +46,7 @@ export function WorkspacePanelHeader({
             onClick={() => onCreateFolder('')}
             className="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] transition-colors"
             title="New folder"
+            aria-label="New folder"
           >
             <FolderPlus size={12} />
           </button>
@@ -49,8 +58,10 @@ export function WorkspacePanelHeader({
             disabled={importing}
             className="flex items-center gap-0.5 text-[var(--color-muted-foreground)] hover:text-[var(--color-accent)] transition-colors disabled:opacity-40"
             title="Import collection"
+            aria-label="Import collection"
           >
             {importing ? <span className="text-label">…</span> : <Upload size={12} />}
+            <span className="text-xs">Import</span>
             <ChevronDown size={9} />
           </button>
           {importMenuOpen && (
@@ -82,6 +93,7 @@ export function WorkspacePanelHeader({
             onClick={onPasteToRoot}
             className="text-[var(--color-muted-foreground)] hover:text-[var(--color-accent)] transition-colors"
             title="Paste here (workspace root)"
+            aria-label="Paste here (workspace root)"
           >
             <Clipboard size={12} />
           </button>
@@ -92,6 +104,7 @@ export function WorkspacePanelHeader({
             onClick={onRefresh}
             className="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] transition-colors"
             title="Refresh file tree"
+            aria-label="Refresh file tree"
           >
             <RefreshCw size={12} />
           </button>
@@ -101,6 +114,7 @@ export function WorkspacePanelHeader({
           onClick={onOpenWorkspace}
           className="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] transition-colors"
           title="Switch workspace folder"
+          aria-label="Switch workspace folder"
         >
           <FolderSymlink size={12} />
         </button>

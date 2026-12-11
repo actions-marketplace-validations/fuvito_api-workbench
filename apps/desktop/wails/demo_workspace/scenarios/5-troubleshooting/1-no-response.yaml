@@ -1,0 +1,46 @@
+schemaVersion: "1"
+title: Explanations - no response
+description: >
+  Every step here is meant to FAIL. Click a step to see what happened and what to check (CS-NET-001 to CS-NET-004). The last step takes about a second.
+
+steps:
+  - label: Server name not found
+    request:
+      method: GET
+      url: "http://no-such-host.invalid/health"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: Connection refused
+    request:
+      method: GET
+      url: "http://localhost:1/health"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: Secure connection failed
+    request:
+      method: GET
+      url: "https://localhost:DEMO_PORT/health"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: No response in time
+    timeoutMs: 1000
+    request:
+      method: GET
+      url: "{{baseUrl}}/slow?delay=3000"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue

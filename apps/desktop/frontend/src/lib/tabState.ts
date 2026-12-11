@@ -4,7 +4,7 @@ import type { HttpMethod } from './httpUtils'
 
 export type TabState = {
   id: string
-  kind?: 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'workspace'
+  kind?: 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'specreport' | 'workspace'
   // request tab fields
   method: HttpMethod
   url: string
@@ -14,6 +14,7 @@ export type TabState = {
   auth: AuthState
   timeoutMs: number
   noFollowRedirects?: boolean // true returns a 3xx response instead of following it
+  extensions?: string // the request file's own x- keys, written back on save
   name: string | null
   filePath: string | null
   targetDir: string | null
@@ -90,7 +91,7 @@ export function createBlankTab(targetDir: string | null = null): TabState {
 
 // Page tabs show an app screen (not a request or scenario file), so they are never dirty or blank.
 export function isPageTab(kind: TabState['kind']): boolean {
-  return kind === 'coverage' || kind === 'runner' || kind === 'cli' || kind === 'conformance' || kind === 'workspace'
+  return kind === 'coverage' || kind === 'runner' || kind === 'cli' || kind === 'conformance' || kind === 'specreport' || kind === 'workspace'
 }
 
 type TabsStateTuple = { tabs: TabState[]; activeTabId: string }

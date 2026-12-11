@@ -1,0 +1,4 @@
+schemaVersion: "1"
+title: Get a customer
+method: GET
+url: "{{baseUrl}}/customers/42"

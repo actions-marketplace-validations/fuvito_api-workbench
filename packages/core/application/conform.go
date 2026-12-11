@@ -31,13 +31,15 @@ type ConformInput struct {
 	FailFast          bool
 	RequestTimeoutMs  int            // 0 means DefaultConformRequestTimeoutMs
 	MaxResponseTimeMs int            // 0 means no response-time limit
-	PathLimits        map[string]int // per path prefix; the longest prefix wins over MaxResponseTimeMs
+	PathLimits        map[string]int // see conformance.Options.PathLimits
 	ReadOnly          bool           // send only GET and HEAD operations
 	// OnlyOperations limits the run to these operations (METHOD path as the spec writes it); nil means
 	// all. An empty, non-nil set selects nothing and the run passes with NOTHING CHECKED.
 	OnlyOperations map[string]bool
 	// Scope describes why the run was limited (a change set); it is shown in the reports.
 	Scope *conformance.Scope
+	// ToolVersion is written into the reports.
+	ToolVersion string
 
 	// Progress, when set, is called after each operation with how many are done out of how many
 	// and the operation just handled.
@@ -107,23 +109,27 @@ func RunConformance(ctx context.Context, in ConformInput) ConformOutput {
 	}
 	out.Result.FailOn = failOn
 	out.Result.Scope = in.Scope
+	out.Result.Filters = conformance.Filters{Tags: in.Tags, Paths: in.Paths, ReadOnly: in.ReadOnly}
+	out.Result.ToolVersion = in.ToolVersion
 	if in.Coverage {
 		out.Coverage = conformance.ComputeCoverage(out.Result)
 	}
 	if in.Negative {
 		out.Negative = conformance.NewNegative(in.Exec).Run(ctx, in.Spec, in.BaseURL, in.Env, opts)
+		out.Negative.FailOn = failOn
 	}
 
 	_, failed, _ := out.Result.Counts()
 	negFailed := 0
 	if out.Negative != nil {
-		_, negFailed, _, _ = out.Negative.Counts()
+		negFailed = out.Negative.FailingProbes()
 	}
 	out.Failed = failed > 0 || negFailed > 0
 	out.Violations = conformance.ViolationsFor(out.Result, out.Negative, failOn)
 	out.Warnings = out.Result.WarningCount()
 	if in.Baseline != nil {
 		diff := conformance.CompareChecked(out.Violations, in.Baseline, conformance.CheckedOperations(out.Result, out.Negative))
+		diff.Fixed = conformance.WithoutUnchecked(diff.Fixed, out.Negative)
 		out.Diff = &diff
 		out.Failed = len(diff.New) > 0
 		out.Result.BaselineApplied = true

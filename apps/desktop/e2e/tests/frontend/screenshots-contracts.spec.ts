@@ -7,6 +7,7 @@
  * Run with: pnpm test -- --grep @screenshot-contracts
  */
 import { test, gotoApp } from '../../fixtures/test.js'
+import { tipImage } from '../../fixtures/tipImage.js'
 import type { Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -101,7 +102,7 @@ async function openContracts(page: Page, theme: 'dark' | 'light') {
     { coverage: COVERAGE, theme },
   )
   await gotoApp(page)
-  await page.getByTitle('Contracts', { exact: true }).click()
+  await page.locator('button[aria-label="Contracts"]').click()
   await page.getByRole('group', { name: 'Covered', exact: true }).waitFor({ timeout: 5_000 })
 }
 
@@ -112,6 +113,7 @@ for (const theme of ['dark', 'light'] as const) {
   test(`${tag} contracts overview`, async ({ page }) => {
     await openContracts(page, theme)
     await page.screenshot({ path: shot(`10-contracts-overview${suffix}.png`), animations: 'disabled' })
+    await tipImage(page.getByRole('group', { name: 'Covered', exact: true }).locator('xpath=../..'), 'coverage', theme)
   })
 
   test(`${tag} contracts quality signals`, async ({ page }) => {

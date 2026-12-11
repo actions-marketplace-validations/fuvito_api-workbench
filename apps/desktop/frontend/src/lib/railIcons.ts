@@ -1,10 +1,10 @@
-export type RailIcon = 'workspace' | 'explorer' | 'scenarios' | 'coverage' | 'conformance' | 'cli'
+export type RailIcon = 'workspace' | 'explorer' | 'scenarios' | 'coverage' | 'conformance' | 'specreport' | 'cli'
 
-export const RAIL_ICONS: RailIcon[] = ['workspace', 'explorer', 'scenarios', 'coverage', 'conformance', 'cli']
+export const RAIL_ICONS: RailIcon[] = ['workspace', 'explorer', 'scenarios', 'conformance', 'specreport', 'coverage', 'cli']
 
 // The icons that are one page: clicking one with no tab open opens the page. The others (Requests,
 // Scenarios, Contracts) need the user to pick something in the sidebar.
-export const SINGLETON_ICONS: RailIcon[] = ['workspace', 'conformance', 'cli']
+export const SINGLETON_ICONS: RailIcon[] = ['workspace', 'conformance', 'specreport', 'cli']
 
 export type LastTabs = Partial<Record<RailIcon, string>>
 
@@ -20,6 +20,8 @@ export function iconForTab(kind: string | undefined): RailIcon {
       return 'workspace'
     case 'conformance':
       return 'conformance'
+    case 'specreport':
+      return 'specreport'
     case 'cli':
       return 'cli'
     default:

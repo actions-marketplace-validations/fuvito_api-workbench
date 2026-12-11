@@ -35,7 +35,7 @@
 | Environments and secret variables | Yes | Yes |
 | Global and collection variable scopes | No (environment and scenario variables) | Yes |
 | Dynamic values (`$guid`, `$calc`, fake data, `--seed`) | Yes | Yes |
-| Cookie jar | Yes (desktop) | Yes |
+| Cookie jar | No: a cookie is sent only when a step sets it (since 0.28.6; before, the desktop kept them) | Yes |
 | Proxy and TLS skip-verify | Yes | Yes |
 | Client certificates (mTLS) | Yes (settings and CLI flags) | Yes |
 | Redirect control | Yes (`followRedirects: false`) | Yes |

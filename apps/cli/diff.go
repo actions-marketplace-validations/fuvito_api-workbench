@@ -52,7 +52,7 @@ Exit codes:
 		},
 	}
 
-	cmd.Flags().StringVarP(&o.format, "format", "f", "text", formatUsage)
+	cmd.Flags().StringVarP(&o.format, "format", "f", "text", formatUsage+", or github (workflow commands that annotate a pull request, on the operation in the new spec)")
 	cmd.Flags().StringVarP(&o.outputFile, "output", "o", "", "Write report to file (parent directories created automatically)")
 	cmd.Flags().StringArrayVar(&o.reports, "report", nil, "Also write a report to a file: format=file, for example junit=reports/diff.xml (repeatable)")
 	cmd.Flags().BoolVar(&o.breakingOnly, "breaking-only", false, "Show only breaking changes")
@@ -69,7 +69,7 @@ func runDiff(cmd *cobra.Command, args []string, o diffOptions) error {
 	if o.breakingOnly && failOn != openapi.FailOnBreaking {
 		return fmt.Errorf("--breaking-only hides the changes --fail-on %s would fail on; use one or the other", failOn)
 	}
-	plan, err := planReports(o.format, o.reports, o.outputFile)
+	plan, err := planReportsWith([]string{"github"}, o.format, o.reports, o.outputFile)
 	if err != nil {
 		return err
 	}
@@ -134,6 +134,10 @@ func runDiff(cmd *cobra.Command, args []string, o diffOptions) error {
 			return b, nil
 		case "markdown":
 			return reporting.DiffMarkdown(result, changes, failOn), nil
+		case "github":
+			// the new spec is the one in the pull request
+			revision := args[len(args)-1]
+			return []byte(reporting.DiffGitHub(result, changes, failOn, githubLocator(revision, revData))), nil
 		case "json":
 			return diffJSON(result, changes, failOn)
 		}
@@ -234,25 +238,24 @@ func gitSpecAt(flag, specPath, ref string) ([]byte, string, error) {
 	}
 	dir := filepath.Dir(abs)
 
-	top, err := runGit(dir, "rev-parse", "--show-toplevel")
+	// Git names the folder inside the repository itself: comparing with its top folder breaks under a
+	// linked folder (macOS /var, /tmp), because git reports the real path and abs may not be it.
+	prefix, err := runGit(dir, "rev-parse", "--show-prefix")
 	if err != nil {
 		return nil, "", fmt.Errorf("%s needs the spec to be in a git repository: %s is not in one", flag, dir)
 	}
-	rel, err := filepath.Rel(filepath.FromSlash(strings.TrimSpace(string(top))), abs)
-	if err != nil {
-		return nil, "", fmt.Errorf("working out the path of %s inside the repository: %w", specPath, err)
-	}
+	rel := strings.TrimRight(string(prefix), "\r\n") + filepath.Base(abs)
 
-	data, err := runGit(dir, "show", ref+":"+filepath.ToSlash(rel))
+	data, err := runGit(dir, "show", ref+":"+rel)
 	if err != nil {
 		msg := err.Error()
 		switch {
 		case strings.Contains(msg, "invalid object name") || strings.Contains(msg, "unknown revision") || strings.Contains(msg, "bad revision"):
 			return nil, "", fmt.Errorf("git ref %q was not found; in a CI checkout the ref may be missing from a shallow clone (fetch more history, for example fetch-depth: 0)", ref)
 		case strings.Contains(msg, "does not exist") || strings.Contains(msg, "exists on disk, but not in"):
-			return nil, "", fmt.Errorf("%s does not exist at git ref %q (it may be new on this branch)", filepath.ToSlash(rel), ref)
+			return nil, "", fmt.Errorf("%s does not exist at git ref %q (it may be new on this branch)", rel, ref)
 		}
-		return nil, "", fmt.Errorf("reading %s at %q from git: %s", filepath.ToSlash(rel), ref, strings.TrimSpace(msg))
+		return nil, "", fmt.Errorf("reading %s at %q from git: %s", rel, ref, strings.TrimSpace(msg))
 	}
 
 	format := strings.TrimPrefix(strings.ToLower(filepath.Ext(abs)), ".")

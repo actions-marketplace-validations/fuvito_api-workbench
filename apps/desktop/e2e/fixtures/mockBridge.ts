@@ -31,6 +31,9 @@ export function setupMockBridge() {
     timing: { dnsMs: 1, connectMs: 5, tlsMs: 0, ttfbMs: 100, transferMs: 17 },
   }
 
+  // The tips window would cover the app. A test of the tips sets this key itself before the page loads.
+  if (localStorage.getItem('ui.tipsAtStart') === null) localStorage.setItem('ui.tipsAtStart', 'false')
+
   // Mutable bridge state: tests can overwrite fields after goto()
   ;(window as unknown as Record<string, unknown>)['__bridge'] = {
     settings: { ...DEFAULT_SETTINGS },
@@ -47,6 +50,20 @@ export function setupMockBridge() {
     scenarioResultCache: {} as Record<string, unknown>,
     recentWorkspaces: [] as unknown[],
     coverage: [] as Array<{ specFile: string }>,
+    conformContext: {
+      workspace: '/workspace',
+      activeEnvironment: '/workspace/environments/local.yaml',
+      specs: [{ path: '/workspace/specs/shop.yaml', label: 'specs/shop.yaml' }],
+      environments: [{ path: '/workspace/environments/local.yaml', label: 'environments/local.yaml' }],
+    } as unknown,
+    specStartResult: {
+      folder: '/work/customer-onboarding-and-billing-reconciliation-service', spec: 'specs/billing.yaml', requests: 40,
+      created: ['clrsig.yaml', 'environments/local.yaml', 'environments/ci.yaml', 'scenarios/smoke/accounts.yaml', 'specs/billing.yaml',
+        ...Array.from({ length: 40 }, (_, i) => `requests/billing/accounts/get-reconciliation-statement-${i}.yaml`)],
+      kept: [], needed: Array.from({ length: 12 }, (_, i) => ({ name: `accountIdentifier${i}`, secret: false, usedBy: ['GET /accounts/{accountId}'] })),
+      scenarios: ['scenarios/smoke/accounts.yaml'], smokeSteps: 18,
+      leftOut: Array.from({ length: 22 }, (_, i) => ({ operation: `POST /accounts/{accountIdentifier}/reconciliation-statements-${i}`, reason: i % 2 ? 'not a GET or HEAD, so it may change data' : 'needs a value for {{accountIdentifier}}' })),
+    } as unknown,
     workspaceOverview: {
       open: true, path: '/workspace', name: 'workspace', temporary: false,
       requests: 0, scenarios: 0, environments: 0,
@@ -56,9 +73,20 @@ export function setupMockBridge() {
     loadRequestResult: null as unknown,
     closeReminder: 'No environment will be remembered for this workspace.',
     pickedFile: '' as string,
+    sandbox: {
+      baseUrl: 'http://127.0.0.1:8080', repo: 'https://github.com/fuvito/api-workbench-sandbox', folder: '/work/api-workbench-sandbox',
+      examples: [
+        { id: 'ok/conform-read-only', group: 'conform', family: 'ok', note: '--read-only sends GET and HEAD only; every other operation is skipped and never sent.', reference: 'CS-NC-007', command: 'clrsig conform specs/ok.yaml -b http://127.0.0.1:8080/ok --env clrsig/environments/ok.yaml --read-only', exit: 0, contains: 'PASSED', notContains: '', maxSeconds: 0, notChecked: [], unavailable: '' },
+        { id: 'ok/conform-tags-matches-nothing', group: 'conform', family: 'ok', note: 'A filter that selects nothing is an error: NOTHING CHECKED, exit 2.', reference: '', command: 'clrsig conform specs/ok.yaml -b http://127.0.0.1:8080/ok --tags nosuchtag', exit: 2, contains: 'NOTHING CHECKED', notContains: '', maxSeconds: 0, notChecked: [], unavailable: '' },
+        { id: 'ok/run-seed-7', group: 'run', family: 'ok', note: 'The same seed gives the same random value.', reference: '', command: 'clrsig run clrsig/scenarios/ok-dynamic-values.yaml --seed 7', exit: 0, contains: '', notContains: '', maxSeconds: 0, notChecked: ['passed'], unavailable: '' },
+        { id: 'conform-fail/scale-500-generate', group: 'generate', family: 'conform-fail', note: '', reference: '', command: 'clrsig generate {bigspec}', exit: 0, contains: '', notContains: '', maxSeconds: 0, notChecked: [], unavailable: "it needs a 500-operation document that only the sandbox's own script generates" },
+      ],
+    } as unknown,
+    sandboxServer: { running: true, detail: 'http://127.0.0.1:8080/ok/health answered 200' } as unknown,
+    sandboxRun: { exit: 0, output: 'PASSED  65 operations  ·  33 passed  ·  0 failed  ·  32 skipped\n', durationMs: 840, verdict: 'expected', reasons: [], stopped: false, cut: false } as unknown,
     cliCatalog: [
       {
-        name: 'run', goal: 'Run scenarios (a file or a whole folder)', summary: 'Runs scenario files step by step: sends each request, extracts values, and checks every assertion. Give it one file, several, or a folder to run everything inside it.', when: 'To check a workflow such as login, create, fetch, delete, or a whole suite, locally or as a CI gate.',
+        name: 'run', section: 'Run and check', goal: 'Run scenarios (a file or a whole folder)', summary: 'Runs scenario files step by step: sends each request, extracts values, and checks every assertion. Give it one file, several, or a folder to run everything inside it.', when: 'To check a workflow such as login, create, fetch, delete, or a whole suite, locally or as a CI gate.',
         inputs: [
           { name: 'scenario-file', short: '', positional: true, required: true, kind: 'path', role: 'scenario', accepts: ['.yaml'], enum: [], default: '', label: 'Scenario or folder', help: 'A scenario file, or a folder to run every scenario inside it (and in its sub-folders). With several scenarios you get one combined report and one exit code.', example: 'scenarios/user-lifecycle.yaml', group: 'essential' },
           { name: 'env', short: 'e', positional: false, required: false, kind: 'file', role: 'environment', accepts: ['.yaml'], enum: [], default: '', label: 'Environment', help: 'Variables used by placeholders in your requests, such as baseUrl and tokens.', example: 'environments/ci.yaml', group: 'essential' },
@@ -74,7 +102,7 @@ export function setupMockBridge() {
         ],
       },
       {
-        name: 'conform', goal: 'Spec Conformance Testing: check an API against its OpenAPI spec', summary: 'Calls every operation in the spec and checks each response against what the spec declares.', when: 'To confirm a running API still matches its specification, locally or as a CI gate.',
+        name: 'conform', section: 'Run and check', goal: 'Spec Conformance: check an API against its OpenAPI spec', summary: 'Calls every operation in the spec and checks each response against what the spec declares.', when: 'To confirm a running API still matches its specification, locally or as a CI gate.',
         inputs: [
           { name: 'spec', short: '', positional: true, required: true, kind: 'path', role: 'spec', accepts: ['.yaml'], enum: [], default: '', label: 'OpenAPI spec', help: 'The spec file to check against.', example: 'specs/openapi.yaml', group: 'essential' },
           { name: 'base-url', short: 'b', positional: false, required: false, kind: 'text', role: '', accepts: [], enum: [], default: '', label: 'Base URL', help: 'Where the API runs.', example: 'http://localhost:8120', group: 'essential' },
@@ -88,6 +116,15 @@ export function setupMockBridge() {
         ],
         outputs: [], exitCodes: [],
       },
+      {
+        name: 'coverage quality', section: 'Coverage', goal: 'Show what your tests have not proven about a spec', summary: 'Lists the gaps in the coverage recorded in a workspace.', when: 'After runs recorded with a spec and a workspace.',
+        inputs: [
+          { name: 'spec-file', short: '', positional: true, required: true, kind: 'fileOrURL', role: 'spec', accepts: ['.yaml'], enum: [], default: '', label: 'Spec', help: 'The spec the runs were recorded against.', example: 'openapi.yaml', group: 'essential' },
+          { name: 'workspace', short: 'w', positional: false, required: true, kind: 'dir', role: 'workspace', accepts: [], enum: [], default: '', label: 'Workspace folder', help: 'The folder where runs recorded their coverage.', example: '.', group: 'essential' },
+          { name: 'fail-on-gaps', short: '', positional: false, required: false, kind: 'bool', role: '', accepts: [], enum: [], default: 'false', label: 'Fail when there is a gap', help: 'Exit 1 when a gap exists.', example: '', group: 'essential' },
+        ],
+        outputs: [], exitCodes: [],
+      },
     ] as unknown[],
     cliContext: {
       workspace: '/workspace', runFrom: '/workspace',
@@ -95,6 +132,7 @@ export function setupMockBridge() {
       scenarioFolders: [{ path: '/workspace/scenarios', label: 'scenarios/ — 1 scenario' }],
       environments: [{ path: '/workspace/environments/ci.yaml', label: 'environments/ci.yaml' }],
       specs: [],
+      requests: [{ path: '/workspace/requests/ping.yaml', label: 'requests/ping.yaml' }],
     } as unknown,
   }
 
@@ -105,9 +143,21 @@ export function setupMockBridge() {
       App: {
         SetHasDirtyTabs: noop,
       },
+      // A built app by default; a test sets window.__sandboxDev before the page loads
+      SandboxService: {
+        Available: () => Promise.resolve(Boolean((window as unknown as Record<string, unknown>)['__sandboxDev'])),
+        GetSandbox: () => Promise.resolve(bridge['sandbox']),
+        ChooseFolder: () => Promise.resolve(bridge['sandbox']),
+        CheckServer: () => Promise.resolve(bridge['sandboxServer']),
+        GetCLI: () => Promise.resolve({ version: 'clrsig version dev', path: '/tmp/clrsig' }),
+        CommandHelp: (_source: string, command: string) => Promise.resolve(`Help for clrsig ${command}`),
+        Run: () => Promise.resolve(bridge['sandboxRun']),
+        Stop: noop,
+      },
       CliBuilderService: {
         GetCliCatalog: () => Promise.resolve(bridge['cliCatalog']),
         GetCliContext: () => Promise.resolve(bridge['cliContext']),
+        GetCliNotes: () => Promise.resolve(bridge['cliNotes'] ?? [{ name: 'mcp', goal: 'Let an AI assistant use clrsig', why: 'It needs a setting in the AI client.', example: ['clrsig mcp'] }]),
         PickCliFile: () => Promise.resolve(bridge['pickedFile'] ?? ''),
         PickCliFolder: () => Promise.resolve(''),
         BuildCliCommand: (input: { command: string; values: Record<string, string>; runFrom: string }) => {
@@ -232,16 +282,21 @@ export function setupMockBridge() {
         IsRunning: () => Promise.resolve(false),
         GetPort: () => Promise.resolve(0),
       },
+      SpecStartService: {
+        PickSpecFile: () => Promise.resolve('/downloads/customer-onboarding-and-billing-reconciliation-service-v2-final.yaml'),
+        PickFolder: () => Promise.resolve('/work/customer-onboarding-and-billing-reconciliation-service'),
+        Inspect: () => Promise.resolve({ title: 'Billing', version: '2', operations: 40, reads: 22, servers: ['http://localhost:8080'] }),
+        Preview: () => Promise.resolve(bridge['specStartResult']),
+        Create: () => Promise.resolve(bridge['specStartResult']),
+      },
       DashboardService: {
         GetWorkspaceOverview: () => Promise.resolve(bridge['workspaceOverview']),
       },
       ConformanceService: {
-        GetConformContext: () => Promise.resolve({
-          workspace: '/workspace',
-          activeEnvironment: '/workspace/environments/local.yaml',
-          specs: [{ path: '/workspace/specs/shop.yaml', label: 'specs/shop.yaml' }],
-          environments: [{ path: '/workspace/environments/local.yaml', label: 'environments/local.yaml' }],
-        }),
+        SpecReport: () => Promise.resolve({ source: 'shop.yaml', loads: true, errors: 0, warnings: 1, possible: 0, groups: [{ check: 'CS-SPEC-001', title: 'Operation without an operationId', severity: 'warning', why: 'Reports name operations by it.', fix: '', total: 1, items: [{ what: 'GET /items has no operationId.', fix: 'Add one.', line: 7 }] }] }),
+        PickSpecFile: () => Promise.resolve({ path: '/elsewhere/big.json' }),
+        ExportSpecReport: () => Promise.resolve({ content: '<!DOCTYPE html>' }),
+        GetConformContext: () => Promise.resolve(bridge['conformContext']),
         InspectConformSpec: () => Promise.resolve({ title: 'Shop', version: '1', serverUrl: 'http://localhost:8120', reads: 3, writes: 2 }),
         RunConformance: (input: { baseUrl: string; allowWrites: boolean; confirmedRemote: boolean; negative: boolean; tags: string[] }) => {
           bridge['conformRuns'] = [...((bridge['conformRuns'] as unknown[]) ?? []), input]
@@ -279,6 +334,8 @@ export function setupMockBridge() {
             ...empty, specTitle: 'Shop', writes: input.allowWrites, durationMs: 21, operations, total: 5, covered,
             notCovered: 5 - covered, passing: operations.filter(o => o.status === 'passed').length, failing: needsId ? 0 : 1, probes,
             missingValues: needsId ? ['id'] : [], blockedOperations: blockedCount,
+            // as the Go side sends them: the sidebar's pass or fail mark reads these
+            failed: operations.some(o => o.status === 'failed' || o.status === 'blocked'), outcome: operations.some(o => o.status === 'failed' || o.status === 'blocked') ? 'failed' : 'passed',
           })
         },
         CancelConformance: noop,
@@ -290,9 +347,14 @@ export function setupMockBridge() {
         GetExampleScenario: () => Promise.resolve('# Example scenario'),
         GetAIPromptInstructions: () => Promise.resolve('# AI prompt'),
         GetAIPrompt: () => Promise.resolve('# AI prompt'),
+        GetAIPromptComplete: () => Promise.resolve('# AI prompt, complete'),
+        GetCheckTable: () => Promise.resolve([
+          { id: 'CS-RESP-001', title: 'Undeclared response status', section: '1. Response checks', severity: 'failure', cells: [{ label: 'What it means', text: 'The server answered a status the spec does not declare.' }] },
+          { id: 'CS-GAP-001', title: 'Formats other than date-time', section: '3. Known gaps', cells: [{ label: 'What is missed', text: 'email and uuid are not validated.' }] },
+        ]),
         GetWhatWeCheck: () => Promise.resolve([
           '# What Clear Signal checks', '',
-          '## 1. API Contract Validation', '',
+          '## 1. Response checks', '',
           '| ID | Title | What it means | State |', '|---|---|---|---|',
           '| CS-RESP-001 | Undeclared response status | The server answered a status the spec does not declare. | caught |',
           '| CS-GAP-001 | Formats other than date-time | email and uuid are not validated. | not caught |', '',
@@ -305,6 +367,10 @@ export function setupMockBridge() {
         IsRunning: () => Promise.resolve(false),
         GetPort: () => Promise.resolve(0),
         OpenSpecInBrowser: () => Promise.resolve(''),
+      },
+      ContractServerService: {
+        OpenWorkspace: () => { bridge['workspacePath'] = '/tmp/clrsig-contract-mock'; return Promise.resolve({ port: 8140, workspacePath: '/tmp/clrsig-contract-mock' }) },
+        Stop: () => { bridge['workspacePath'] = ''; return Promise.resolve() },
       },
       OpenAPIService: {
         ImportOpenAPISpec: () => Promise.resolve({ count: 0, error: '' }),

@@ -51,6 +51,7 @@ func TestBrewTapGivesTheRepositoryAddress(t *testing.T) {
 type workflowFile struct {
 	On   map[string]any `yaml:"on"`
 	Jobs map[string]struct {
+		If    string            `yaml:"if"`
 		Needs any               `yaml:"needs"`
 		Uses  string            `yaml:"uses"`
 		With  map[string]string `yaml:"with"`
@@ -69,6 +70,37 @@ func workflow(t *testing.T, name string) workflowFile {
 		t.Fatalf("%s is not valid YAML: %v", name, err)
 	}
 	return w
+}
+
+// No job of the release may run unless the tag is the version the documents name: each one waits for
+// check-notes, directly or through the jobs it waits for.
+func TestNothingIsReleasedBeforeTheNotesAreChecked(t *testing.T) {
+	release := workflow(t, "release.yml")
+	check, ok := release.Jobs["check-notes"]
+	if !ok || !slices.ContainsFunc(check.Steps, func(s struct {
+		Name string `yaml:"name"`
+		Uses string `yaml:"uses"`
+		Run  string `yaml:"run"`
+	}) bool {
+		return s.Run == `python3 scripts/check_release_notes.py "$TAG"`
+	}) {
+		t.Fatalf("release.yml has no check-notes job that runs the script: %+v", check)
+	}
+	var waits func(name string) bool
+	waits = func(name string) bool {
+		list, _ := release.Jobs[name].Needs.([]any)
+		for _, n := range list {
+			if n == "check-notes" || waits(n.(string)) {
+				return true
+			}
+		}
+		return false
+	}
+	for name := range release.Jobs {
+		if name != "check-notes" && !waits(name) {
+			t.Errorf("release.yml job %s does not wait for check-notes", name)
+		}
+	}
 }
 
 // The smoke checks run only at a release, so a mistake in them would show when it is too late to
@@ -125,6 +157,139 @@ func TestTheReleaseRunsTheSmokeChecksAfterPublishing(t *testing.T) {
 	}
 }
 
+// A pre-release tag (with a hyphen, such as v1.2.3-rc.1) publishes files for trying, nothing more:
+// it must not become the Docker image "latest", move Homebrew and Scoop, or be checked as if it had.
+func TestAPreReleaseDoesNotReachLatestOrTheTaps(t *testing.T) {
+	release := workflow(t, "release.yml")
+	tap := release.Jobs["update-tap"]
+	if !strings.Contains(tap.If, "contains(github.ref_name, '-')") || !strings.Contains(tap.If, "!") {
+		t.Errorf("update-tap must be skipped for a tag with a hyphen, its condition is %q", tap.If)
+	}
+	var tagsStep string
+	for _, step := range release.Jobs["docker"].Steps {
+		if step.Name == "Choose the image tags" {
+			tagsStep = step.Run
+		}
+	}
+	if !strings.Contains(tagsStep, "*-*") || !strings.Contains(tagsStep, ":latest") {
+		t.Errorf("the docker job must add :latest only for a tag without a hyphen, its step is %q", tagsStep)
+	}
+	if !strings.Contains(repoFile(t, ".github", "workflows", "release.yml"), "tags: ${{ steps.tags.outputs.tags }}") {
+		t.Error("the image is not pushed with the tags that step chose")
+	}
+	smoke := release.Jobs["smoke"]
+	if !strings.Contains(smoke.If, "!failure()") || !strings.Contains(smoke.If, "needs.publish.result == 'success'") {
+		t.Errorf("smoke must still run when update-tap is skipped, its condition is %q", smoke.If)
+	}
+	if brew := workflow(t, "smoke.yml").Jobs["homebrew"]; !strings.Contains(brew.If, "contains(inputs.tag, '-')") {
+		t.Errorf("the Homebrew smoke check must be skipped for a pre-release, its condition is %q", brew.If)
+	}
+}
+
+// The packaging script and the post-release smoke job must name the .deb the same way. GitHub renames
+// a release file that has a ~ in its name, so the name keeps the tag's hyphen. The first pre-release
+// found out: the smoke job asked for 0.24.0~rc.1 and the file was published as 0.24.0.rc.1.
+func TestTheSmokeJobAsksForTheDebTheScriptNames(t *testing.T) {
+	const name = "clear-signal_${version}_amd64.deb"
+	if !strings.Contains(repoFile(t, "scripts", "package-linux.sh"), name) {
+		t.Errorf("scripts/package-linux.sh does not name the .deb %s", name)
+	}
+	smoke := repoFile(t, ".github", "workflows", "smoke.yml")
+	if !strings.Contains(smoke, "clear-signal_${version}_amd64.deb") || strings.Contains(smoke, "~") {
+		t.Error("smoke.yml must ask for clear-signal_${version}_amd64.deb and must not use a ~ in a file name")
+	}
+}
+
+// macOS runners are scarce: the Action self-test waited 15 minutes for one and was cancelled, and a
+// green change turned red. The macOS leg runs only when the Action's files change, and when that
+// cannot be decided it runs: a gate that guesses "skip" would hide a break.
+func TestTheMacOSActionSelfTestRunsOnlyWhenTheActionChangesAndOtherwiseWhenUnsure(t *testing.T) {
+	ci := repoFile(t, ".github", "workflows", "ci.yml")
+	for _, want := range []string{
+		"os: ${{ fromJSON(needs.changes.outputs.action-systems) }}",
+		`systems='["ubuntu-latest","macos-latest"]'`, // the default is everything
+		`action\.yml`, `clrsig-action/action\.yml`, `\.github/workflows/ci\.yml`, `^examples/`,
+		"No usable base commit",
+	} {
+		if !strings.Contains(ci, want) {
+			t.Errorf("ci.yml must contain %q", want)
+		}
+	}
+	if strings.Count(ci, "macos-latest") != 1 {
+		t.Errorf("macos-latest must appear only once, in the default of the changes job, found %d times", strings.Count(ci, "macos-latest"))
+	}
+	if !strings.Contains(ci, "needs: [core, changes]") {
+		t.Error("the Action self-test must wait for the changes job")
+	}
+}
+
+// The macOS downloads are published signed or not at all. A second, unsigned darwin build in
+// release.yml would upload under the same artifact name and could be the one published.
+func TestMacOSDownloadsComeOnlyFromTheSigningWorkflow(t *testing.T) {
+	release := workflow(t, "release.yml")
+	if got := release.Jobs["release-macos"].Uses; got != "./.github/workflows/macos-sign.yml" {
+		t.Errorf("release-macos must use macos-sign.yml, it uses %q", got)
+	}
+	if strings.Contains(repoFile(t, ".github", "workflows", "release.yml"), "darwin/") ||
+		strings.Contains(repoFile(t, ".github", "workflows", "release.yml"), "goos: darwin") {
+		t.Error("release.yml must not build for darwin itself")
+	}
+	sign := repoFile(t, ".github", "workflows", "macos-sign.yml")
+	for _, want := range []string{"--options runtime --timestamp", "notarytool submit", "stapler staple", "if: always()"} {
+		if !strings.Contains(sign, want) {
+			t.Errorf("macos-sign.yml must contain %q", want)
+		}
+	}
+}
+
+// The Windows downloads are published signed or not at all, like the macOS ones: release.yml must not
+// build them itself, and the job that calls the signing workflow is the only one with id-token.
+func TestWindowsDownloadsComeOnlyFromTheSigningWorkflow(t *testing.T) {
+	text := repoFile(t, ".github", "workflows", "release.yml")
+	release := workflow(t, "release.yml")
+	if got := release.Jobs["release-windows"].Uses; got != "./.github/workflows/windows-sign.yml" {
+		t.Errorf("release-windows must use windows-sign.yml, it uses %q", got)
+	}
+	for _, bad := range []string{"windows/amd64", "goos: windows", "iscc", "innosetup"} {
+		if strings.Contains(text, bad) {
+			t.Errorf("release.yml must not build for Windows itself, it contains %q", bad)
+		}
+	}
+	if n := strings.Count(text, "id-token: write"); n != 1 {
+		t.Errorf("only the release-windows job may have id-token: write, found %d", n)
+	}
+	if !strings.Contains(text, "secrets: inherit") {
+		t.Error("release-windows needs secrets: inherit, the environment secrets are read by the called workflow")
+	}
+	if !strings.Contains(text, "needs: [release-windows, release-macos,") {
+		t.Error("publish must wait for release-windows")
+	}
+}
+
+// Only the signing job may request a signature, the installer holds the signed app, every signature is
+// timestamped (the certificates live a few days), and the actions with signing rights are pinned.
+func TestTheWindowsSigningWorkflowIsInTheRightOrder(t *testing.T) {
+	sign := repoFile(t, ".github", "workflows", "windows-sign.yml")
+	job := strings.Index(sign, "\n  sign:\n")
+	if job < 0 || strings.Contains(sign[:job], "id-token") || !strings.Contains(sign[job:], "id-token: write") {
+		t.Fatal("id-token: write must be given to the sign job only")
+	}
+	app := strings.Index(sign, "- name: Sign the app and the CLI")
+	build := strings.Index(sign, "- name: Build the installer")
+	installer := strings.Index(sign, "- name: Sign the installer")
+	if app < 0 || app > build || build > installer {
+		t.Error("the app is signed, then the installer is built, then it is signed")
+	}
+	if n := strings.Count(sign, "timestamp-rfc3161:"); n != strings.Count(sign, "uses: azure/artifact-signing-action@") {
+		t.Errorf("every signing step needs a timestamp, found %d", n)
+	}
+	for _, use := range regexp.MustCompile(`uses: azure/[a-z-]+@(\S+)`).FindAllStringSubmatch(sign, -1) {
+		if !regexp.MustCompile(`^[0-9a-f]{40}$`).MatchString(use[1]) {
+			t.Errorf("an Azure action is used at %q, not at a commit", use[1])
+		}
+	}
+}
+
 // Wails is installed in CI and in the release at the version the app is built against, never at
 // latest: the bindings check compares generated files, so another version would report drift.
 func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
@@ -133,7 +298,7 @@ func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
 		t.Fatal("the Wails version was not found in go.mod")
 	}
 	found := 0
-	for _, name := range []string{"ci.yml", "release.yml"} {
+	for _, name := range []string{"ci.yml", "release.yml", "macos-sign.yml", "windows-sign.yml"} {
 		for _, use := range regexp.MustCompile(`wails/v2/cmd/wails@(\S+)`).FindAllStringSubmatch(repoFile(t, ".github", "workflows", name), -1) {
 			found++
 			if use[1] != m[1] {
@@ -142,7 +307,7 @@ func TestWorkflowsInstallTheWailsVersionOfTheApp(t *testing.T) {
 		}
 	}
 	if found < 4 {
-		t.Errorf("found %d wails installs; ci.yml and release.yml were expected to have 4", found)
+		t.Errorf("found %d wails installs; the workflows were expected to have 4", found)
 	}
 }
 

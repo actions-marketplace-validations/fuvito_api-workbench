@@ -94,9 +94,8 @@ describe('ScenarioSetupPane', () => {
       expect(screen.queryByDisplayValue('about it')).not.toBeInTheDocument()
     })
 
-    it('shows the spec warning and the setup error', () => {
-      setup({ result: { ...result, specError: 'cannot fetch spec', error: 'unknown function' }, tab: 'result' })
-      expect(screen.getByText('cannot fetch spec')).toBeInTheDocument()
+    it('shows the setup error', () => {
+      setup({ result: { ...result, error: 'unknown function' }, tab: 'result' })
       expect(screen.getByRole('alert')).toHaveTextContent('unknown function')
     })
 
@@ -110,5 +109,21 @@ describe('ScenarioSetupPane', () => {
       setup({ result: { title: 't', passed: true, durationMs: 1, steps: [] }, tab: 'result' })
       expect(screen.getByText('Nothing was generated or reported for this run.')).toBeInTheDocument()
     })
+  })
+})
+
+describe('ScenarioSetupPane without a spec', () => {
+  const note = 'Spec: none used; responses were checked by your assertions only'
+
+  it('says it as information, and not that nothing was reported', () => {
+    setup({ tab: 'result', result: { title: 't', passed: true, durationMs: 1, steps: [], specNote: note } })
+    expect(screen.getByTestId('no-spec-note')).toHaveTextContent(note)
+    expect(screen.getByTestId('no-spec-note').className).not.toMatch(/red|amber/)
+    expect(screen.queryByText('Nothing was generated or reported for this run.')).not.toBeInTheDocument()
+  })
+
+  it('says nothing about it when the run had a spec', () => {
+    setup({ tab: 'result', result })
+    expect(screen.queryByTestId('no-spec-note')).not.toBeInTheDocument()
   })
 })

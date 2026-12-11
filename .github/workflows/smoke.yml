@@ -75,9 +75,69 @@ jobs:
           echo "$got"
           [ "$got" = "clrsig version ${TAG}" ] || { echo "::error::The Action installed '${got}', not ${TAG}."; exit 1; }
 
+  linux-packages:
+    name: Smoke — Linux packages (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ['ubuntu:22.04', 'ubuntu:24.04']
+    env:
+      TAG: ${{ inputs.tag }}
+      IMAGE: ${{ matrix.image }}
+    steps:
+      # A clean container with nothing installed: what a user has. The release files are fetched the
+      # way the README tells a user to, and checked against their .sha256 files.
+      - name: The .deb installs, the app starts, and removing it leaves nothing
+        run: |
+          docker run --rm -e TAG -e REPO="${GITHUB_REPOSITORY}" "$IMAGE" sh -euc '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq >/dev/null
+            apt-get install -y -qq curl ca-certificates xvfb dbus-x11 >/dev/null
+            version="${TAG#v}"
+            deb="clear-signal_${version}_amd64.deb"
+            base="https://github.com/${REPO}/releases/download/${TAG}"
+            curl -fsSL -o "$deb" "$base/$deb"
+            curl -fsSL -o "$deb.sha256" "$base/$deb.sha256"
+            read -r expected < "$deb.sha256"
+            [ "$(sha256sum "$deb" | cut -d" " -f1)" = "$expected" ] || { echo "::error::The .deb does not match its .sha256 file."; exit 1; }
+            apt-get install -y ./"$deb" >/dev/null
+            got="$(clrsig --version)"
+            echo "$got"
+            [ "$got" = "clrsig version ${TAG}" ] || { echo "::error::The package installed clrsig as \"${got}\", not ${TAG}."; exit 1; }
+            missing="$(ldd /opt/clear-signal/clear-signal | grep "not found" || true)"
+            [ -z "$missing" ] || { echo "::error::Missing libraries: $missing"; exit 1; }
+            status=0
+            xvfb-run -a timeout 10 clear-signal >/tmp/app.log 2>&1 || status=$?
+            [ "$status" = 124 ] || { echo "::error::The app did not stay up for 10 seconds (exit $status)."; tail -20 /tmp/app.log; exit 1; }
+            apt-get remove -y -qq clear-signal >/dev/null
+            [ ! -e /opt/clear-signal ] && [ ! -e /usr/share/applications/clear-signal.desktop ] || { echo "::error::Removing the package left files."; exit 1; }
+          '
+
+      - name: The .tar.gz installs for one user and uninstalls cleanly
+        run: |
+          docker run --rm -e TAG -e REPO="${GITHUB_REPOSITORY}" "$IMAGE" sh -euc '
+            export DEBIAN_FRONTEND=noninteractive
+            apt-get update -qq >/dev/null
+            apt-get install -y -qq curl ca-certificates libgtk-3-0 libwebkit2gtk-4.1-0 >/dev/null 2>&1 || apt-get install -y -qq curl ca-certificates libgtk-3-0t64 libwebkit2gtk-4.1-0 >/dev/null
+            base="https://github.com/${REPO}/releases/download/${TAG}"
+            curl -fsSL -o p.tgz "$base/clear-signal-linux-amd64.tar.gz"
+            curl -fsSL -o p.tgz.sha256 "$base/clear-signal-linux-amd64.tar.gz.sha256"
+            read -r expected < p.tgz.sha256
+            [ "$(sha256sum p.tgz | cut -d" " -f1)" = "$expected" ] || { echo "::error::The .tar.gz does not match its .sha256 file."; exit 1; }
+            mkdir x && tar -xzf p.tgz -C x
+            export HOME=/tmp/home && mkdir -p "$HOME"
+            sh x/clear-signal-*/install.sh
+            [ -x "$HOME/.local/share/clear-signal/clear-signal" ] || { echo "::error::install.sh did not install the app."; exit 1; }
+            sh x/clear-signal-*/uninstall.sh
+            [ "$(find "$HOME" \( -type f -o -type l \) | wc -l)" = 0 ] || { echo "::error::uninstall.sh left files."; find "$HOME" -type f; exit 1; }
+          '
+
   homebrew:
     name: Smoke — Homebrew (macOS)
     runs-on: macos-latest
+    # The tap follows stable releases only, so there is nothing to check for a pre-release.
+    if: ${{ !contains(inputs.tag, '-') }}
     env:
       TAG: ${{ inputs.tag }}
       HOMEBREW_NO_AUTO_UPDATE: '1'

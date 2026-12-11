@@ -13,7 +13,7 @@ import (
 // ReportsDir is the folder suggested for generated report files.
 const ReportsDir = "reports"
 
-var formatExt = map[string]string{"html": "html", "junit": "xml", "json": "json", "markdown": "md", "text": "txt"}
+var formatExt = map[string]string{"html": "html", "junit": "xml", "json": "json", "markdown": "md", "text": "txt", "csv": "csv", "github": "log"}
 
 var formatNote = map[string]string{
 	"text":     "a plain-text report",
@@ -21,6 +21,8 @@ var formatNote = map[string]string{
 	"junit":    "a JUnit XML report for CI test dashboards",
 	"html":     "a self-contained HTML report you can open in a browser",
 	"markdown": "a Markdown report for pull-request comments and the GitHub job summary",
+	"csv":      "a CSV table you can open in a spreadsheet",
+	"github":   "GitHub workflow commands",
 }
 
 var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
@@ -37,6 +39,7 @@ func SuggestOutput(command, subject, format string) string {
 	if ext == "" {
 		ext = "txt"
 	}
+	command = Slug(command)
 	name := command
 	if slug := Slug(strings.TrimSuffix(filepath.Base(subject), filepath.Ext(subject))); slug != "" && slug != command && subject != "" {
 		name = command + "-" + slug
@@ -74,11 +77,19 @@ func checkReport(cmd clispec.Command, values map[string]string, add func(Message
 	if _, ok := cmd.Input("format"); !ok {
 		return nil
 	}
+	// generate's output is a folder of files, not a report file.
+	if out, ok := cmd.Input("output"); ok && out.Kind != clispec.KindOutputFile {
+		return nil
+	}
 	format := values["format"]
 	if format == "" {
 		format = "text"
 	}
 	output := values["output"]
+	// GitHub reads these commands from the screen of the step; saving them to a file is not the point.
+	if format == "github" && output == "" {
+		return nil
+	}
 
 	switch {
 	case output != "" && format == "text":
@@ -93,7 +104,7 @@ func checkReport(cmd clispec.Command, values map[string]string, add func(Message
 		return nil
 	}
 	subject := ""
-	for _, name := range []string{"scenario-file", "spec", "base-spec"} {
+	for _, name := range []string{"scenario-file", "spec", "spec-file", "base-spec"} {
 		if v := values[name]; v != "" && !strings.HasPrefix(v, "http") {
 			subject = v
 			break

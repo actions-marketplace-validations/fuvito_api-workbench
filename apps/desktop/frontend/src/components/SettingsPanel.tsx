@@ -15,14 +15,77 @@ type SettingsPanelProps = {
 }
 
 const DEFAULTS: AppSettings = {
-  theme: 'dark', fontSize: 13, defaultTimeoutMs: 30000, proxyUrl: '', tlsSkipVerify: false,
+  theme: 'light', fontSize: 13, defaultTimeoutMs: 30000, proxyUrl: '', tlsSkipVerify: false,
   telemetryEnabled: false, demoServerPort: 0, conformanceServerPort: 0,
+}
+
+// The sections of the left bar a user may hide, in the bar's order (the Go core keeps only these names).
+const LEFT_BAR_SECTIONS = [
+  { id: 'explorer', label: 'Requests' },
+  { id: 'scenarios', label: 'Scenarios' },
+  { id: 'conformance', label: 'Check Conformance' },
+  { id: 'specreport', label: 'Spec Report' },
+  { id: 'coverage', label: 'Contracts' },
+  { id: 'cli', label: 'CLI Command Builder' },
+]
+
+// Buttons that only tick the boxes above: they are not modes.
+const LEFT_BAR_PRESETS = [
+  { label: 'Everything', hide: [] as string[] },
+  { label: 'Requests only', hide: ['scenarios', 'conformance', 'specreport', 'coverage', 'cli'] },
+  { label: 'Contract Validation', hide: ['conformance', 'specreport', 'cli'] },
+  { label: 'Spec Conformance', hide: ['scenarios', 'cli'] },
+]
+
+// The groups of the dialog, in the order of the list. `keys` are the settings of a group, so that a
+// group whose settings differ from the defaults can be marked.
+const GROUPS: { id: string; label: string; keys: (keyof AppSettings)[] }[] = [
+  { id: 'appearance', label: 'Appearance', keys: ['theme', 'fontSize'] },
+  { id: 'leftbar', label: 'Left bar', keys: ['hiddenSections'] },
+  { id: 'network', label: 'Network', keys: ['defaultTimeoutMs', 'proxyUrl', 'tlsSkipVerify', 'clientCertFile', 'clientKeyFile', 'caFile'] },
+  { id: 'servers', label: 'Dev servers', keys: ['demoServerPort', 'conformanceServerPort'] },
+  { id: 'privacy', label: 'Privacy', keys: ['telemetryEnabled'] },
+]
+
+const GROUP_KEY = 'ui.settingsGroup'
+
+// The group used last time; the first one when nothing, or something unknown, was remembered.
+function rememberedGroup(): string {
+  try {
+    const id = localStorage.getItem(GROUP_KEY)
+    if (id && GROUPS.some(g => g.id === id)) return id
+  } catch { /* storage may be blocked: start on the first group */ }
+  return GROUPS[0].id
 }
 
 export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }: SettingsPanelProps) {
   const [local, setLocal] = useState<AppSettings>({ ...settings })
   const [proxyError, setProxyError] = useState('')
   const [portError, setPortError] = useState('')
+  const hidden = local.hiddenSections ?? []
+  const [group, setGroup] = useState(rememberedGroup)
+
+  function chooseGroup(id: string) {
+    setGroup(id)
+    try { localStorage.setItem(GROUP_KEY, id) } catch { /* remembering is a convenience */ }
+  }
+
+  // Up and Down (and Home and End) move between the groups, as on any vertical tab list.
+  function onGroupKey(e: React.KeyboardEvent, index: number) {
+    const next = e.key === 'ArrowDown' ? (index + 1) % GROUPS.length
+      : e.key === 'ArrowUp' ? (index - 1 + GROUPS.length) % GROUPS.length
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? GROUPS.length - 1
+      : -1
+    if (next < 0) return
+    e.preventDefault()
+    chooseGroup(GROUPS[next].id)
+    document.getElementById(`settings-tab-${GROUPS[next].id}`)?.focus()
+  }
+
+  function groupChanged(keys: (keyof AppSettings)[]): boolean {
+    return keys.some(k => (k === 'hiddenSections' ? hidden.length > 0 : isChanged(k)))
+  }
 
   function isChanged<K extends keyof AppSettings>(key: K): boolean {
     return (local[key] ?? DEFAULTS[key] ?? '') !== (DEFAULTS[key] ?? '') // an unset optional setting is its default
@@ -42,12 +105,14 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
         new URL(local.proxyUrl.trim())
       } catch {
         setProxyError('Enter a valid URL, e.g. http://proxy.example.com:8080')
+        chooseGroup('network')
         return
       }
     }
     const problem = portProblem(local.demoServerPort ?? 0, local.conformanceServerPort ?? 0)
     if (problem) {
       setPortError(problem)
+      chooseGroup('servers')
       return
     }
     onSave(local)
@@ -57,7 +122,7 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">
       <div className={cn(
-        'w-[460px] rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]',
+        'w-[640px] max-w-[95vw] h-[min(520px,90vh)] rounded-lg border border-[var(--color-border)] bg-[var(--color-card)]',
         'shadow-2xl flex flex-col',
       )}>
         {/* Header */}
@@ -68,10 +133,45 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
           </button>
         </div>
 
-        {/* Body */}
-        <div className="flex flex-col gap-5 p-5 overflow-auto">
+        {/* Body: the groups on the left, one group at a time on the right */}
+        <div className="flex flex-1 min-h-0">
+          <div
+            role="tablist"
+            aria-label="Settings groups"
+            aria-orientation="vertical"
+            className="w-40 shrink-0 flex flex-col gap-0.5 p-2 border-r border-[var(--color-border)] overflow-auto"
+          >
+            {GROUPS.map(({ id, label, keys }, index) => {
+              const selected = id === group
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  role="tab"
+                  id={`settings-tab-${id}`}
+                  aria-selected={selected}
+                  aria-controls={`settings-panel-${id}`}
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => chooseGroup(id)}
+                  onKeyDown={e => onGroupKey(e, index)}
+                  className={cn(
+                    'flex items-center justify-between gap-2 rounded px-3 py-1.5 text-left text-xs transition-colors',
+                    selected
+                      ? 'bg-[var(--color-muted)] text-[var(--color-foreground)] font-medium'
+                      : 'text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] hover:bg-[var(--color-muted)]',
+                  )}
+                >
+                  {label}
+                  {groupChanged(keys) && (
+                    <span aria-hidden="true" title="Some settings in this group differ from the defaults" className="w-1.5 h-1.5 rounded-full bg-[var(--color-accent)] shrink-0" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+          <div className="flex-1 min-w-0 overflow-auto p-5">
           {/* Appearance */}
-          <section>
+          <section role="tabpanel" id="settings-panel-appearance" aria-labelledby="settings-tab-appearance" hidden={group !== 'appearance'}>
             <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)] mb-3">Appearance</h3>
             <div className="flex flex-col gap-3">
 
@@ -99,8 +199,52 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
             </div>
           </section>
 
+          {/* Left bar */}
+          <section role="tabpanel" id="settings-panel-leftbar" aria-labelledby="settings-tab-leftbar" hidden={group !== 'leftbar'}>
+            <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)] mb-3">Show in the left bar</h3>
+            <div className="flex flex-col gap-2.5">
+              <p className="text-[11px] text-[var(--color-muted-foreground)]">
+                Choose what the left bar lists. Nothing is switched off: a hidden page still opens from a link, and Workspace, Settings and Help are always shown. Applied when you save.
+              </p>
+              <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
+                {LEFT_BAR_SECTIONS.map(({ id, label }) => (
+                  <label key={id} className="flex items-center gap-2 text-xs text-[var(--color-foreground)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={!hidden.includes(id)}
+                      onChange={e => set('hiddenSections', e.target.checked ? hidden.filter(h => h !== id) : [...hidden, id])}
+                      className="accent-[var(--color-accent)]"
+                    />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Left bar presets">
+                {LEFT_BAR_PRESETS.map(({ label, hide }) => {
+                  const current = LEFT_BAR_SECTIONS.every(({ id }) => hide.includes(id) === hidden.includes(id))
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={current}
+                      onClick={() => set('hiddenSections', [...hide])}
+                      className={cn(
+                        'text-[11px] rounded border px-2 py-1 transition-colors',
+                        current
+                          ? 'border-[var(--color-accent)] text-[var(--color-foreground)] bg-[var(--color-muted)]'
+                          : 'border-[var(--color-border)] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] hover:bg-[var(--color-muted)]',
+                      )}
+                    >
+                      {label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </section>
+
           {/* Network */}
-          <section>
+          <section role="tabpanel" id="settings-panel-network" aria-labelledby="settings-tab-network" hidden={group !== 'network'}>
             <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)] mb-3">Network</h3>
             <div className="flex flex-col gap-3">
 
@@ -180,7 +324,7 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
             </div>
           </section>
           {/* Dev servers */}
-          <section>
+          <section role="tabpanel" id="settings-panel-servers" aria-labelledby="settings-tab-servers" hidden={group !== 'servers'}>
             <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)] mb-3">Dev servers</h3>
             <div className="flex flex-col gap-3">
               <Row label="Demo Server port" changed={isChanged('demoServerPort')}>
@@ -214,7 +358,7 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
             </div>
           </section>
           {/* Privacy */}
-          <section>
+          <section role="tabpanel" id="settings-panel-privacy" aria-labelledby="settings-tab-privacy" hidden={group !== 'privacy'}>
             <h3 className="text-[11px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)] mb-3">Privacy</h3>
             <div className="flex flex-col gap-3">
 
@@ -235,6 +379,7 @@ export function SettingsPanel({ settings, onSave, onReset, onClose, onPreview }:
             </div>
           </section>
 
+          </div>
         </div>
 
         {/* Footer */}

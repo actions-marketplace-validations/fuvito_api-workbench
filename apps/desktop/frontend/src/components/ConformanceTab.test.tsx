@@ -34,8 +34,8 @@ const output = {
   ],
 }
 
-async function chooseSpec() {
-  render(<ConformanceTab />)
+async function chooseSpec(onResult?: (summary: unknown) => void) {
+  render(<ConformanceTab onResult={onResult} />)
   fireEvent.change(await screen.findByLabelText(/Spec/), { target: { value: '/ws/api.yaml' } })
   await waitFor(() => expect(screen.getByLabelText(/Base URL/)).toHaveValue('http://localhost:8120'))
 }
@@ -103,6 +103,19 @@ describe('ConformanceTab', () => {
     expect(problems.compareDocumentPosition(passing) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(passing).toHaveTextContent('/ok')
     expect(passing).not.toHaveTextContent('/bad')
+  })
+
+  it('does not show a pass when nothing was checked', async () => {
+    const skipped = { ...output.operations[0], status: 'skipped' }
+    const onResult = vi.fn()
+    bridge.runConformance.mockResolvedValueOnce({ ...output, outcome: 'nothing-checked', failed: false, covered: 0, passing: 0, failing: 0, operations: [skipped] })
+    await chooseSpec(onResult)
+    fireEvent.click(screen.getByRole('button', { name: /Run conformance check/ }))
+    const headline = await screen.findByTestId('conform-headline')
+    expect(headline).toHaveTextContent('Nothing was checked, so this run proves nothing')
+    expect(headline).not.toHaveTextContent('match the spec')
+    expect(headline.className).not.toContain('emerald')
+    await waitFor(() => expect(onResult).toHaveBeenCalledWith(expect.objectContaining({ nothingChecked: true })))
   })
 
   it('says everything matches when nothing fails and falls back to the raw message without findings', async () => {
@@ -199,6 +212,26 @@ describe('ConformanceTab options and export', () => {
     expect(screen.getByText(/1 rejected as they should be/)).toBeInTheDocument()
     expect(screen.getByText(/1 accepted by the server/)).toBeInTheDocument()
     expect(screen.getByTestId('conform-coverage-note')).toHaveTextContent('Added to coverage as api.yaml.')
+  })
+
+  it('tells a doubtful refusal and a rate-limited probe apart from a rejection', async () => {
+    const probe = (description: string, status: string, statusCode: number, warning?: string) =>
+      ({ operationId: 'a', method: 'GET', path: '/ok', kind: 'missing_auth', description, status, statusCode, warning })
+    bridge.runConformance.mockResolvedValue({ ...output, probes: [
+      probe('one', 'rejected', 401),
+      probe('two', 'rejected', 404, 'refused with 404, not 401 or 403'),
+      probe('three', 'not-checked', 429, 'not checked: the server answered 429'),
+    ] })
+    await chooseSpec()
+    fireEvent.click(screen.getByRole('button', { name: /Run conformance check/ }))
+    const region = await screen.findByRole('region', { name: 'Negative probes' })
+    expect(region).toHaveTextContent('1 rejected as they should be')
+    expect(region).toHaveTextContent('1 refused, maybe for another reason.')
+    expect(region).toHaveTextContent('1 not checked (rate limited).')
+    const rows = within(region).getAllByRole('listitem').map(li => li.textContent)
+    expect(rows[0]).toMatch(/^rejected/)
+    expect(rows[1]).toMatch(/^warning.*refused with 404, not 401 or 403/)
+    expect(rows[2]).toMatch(/^not-checked.*answered 429/)
   })
 
   it('shows environment warnings above the results', async () => {
@@ -539,6 +572,10 @@ describe('parsePathLimits', () => {
   it('reads /prefix=ms lines and names the ones that do not fit', () => {
     expect(parsePathLimits(['/reports=2000', '', ' /a/b=0 '].join('\n'))).toEqual({ lines: ['/reports=2000', '/a/b=0'], bad: [] })
     expect(parsePathLimits(['reports=1', '/x=abc'].join('\n')).bad).toEqual(['reports=1', '/x=abc'])
+    const rules = ['tag:user reports=800', 'GET /reports/{id}=5', 'delete /a=0']
+    expect(parsePathLimits(rules.join('\n'))).toEqual({ lines: rules, bad: [] })
+    const bad = ['tag:=1', 'FETCH /a=1', 'GET a=1']
+    expect(parsePathLimits(bad.join('\n')).bad).toEqual(bad)
   })
 })
 
@@ -749,6 +786,22 @@ describe('baselines', () => {
     expect(await screen.findByTestId('conform-headline')).toHaveTextContent('all known to the baseline')
   })
 
+  it('says which specs are too large to be listed', async () => {
+    const context = await bridge.getConformContext()
+    bridge.getConformContext.mockResolvedValue({ ...context, specsTooLarge: ['specs/huge.yaml'] })
+    render(<ConformanceTab />)
+    expect(await screen.findByText(/Left out, larger than 64 MB: specs\/huge\.yaml/)).toBeInTheDocument()
+  })
+
+  it('asks for the Spec Report page about the chosen spec, also for one that is refused', async () => {
+    bridge.inspectConformSpec.mockResolvedValue({ error: 'parsing spec: invalid OpenAPI spec', title: '', version: '', serverUrl: '', reads: 0, writes: 0, lint: [] })
+    const onOpenSpecReport = vi.fn()
+    render(<ConformanceTab onOpenSpecReport={onOpenSpecReport} />)
+    fireEvent.change(await screen.findByLabelText(/Spec/), { target: { value: '/ws/api.yaml' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'Spec report' }))
+    expect(onOpenSpecReport).toHaveBeenCalledWith('/ws/api.yaml')
+  })
+
   it('records the run as a baseline, asking first before replacing one', async () => {
     await chooseSpec()
     expect(screen.getByRole('button', { name: 'Record as baseline' })).toBeDisabled()
@@ -760,6 +813,17 @@ describe('baselines', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Replace' }))
     await waitFor(() => expect(bridge.recordConformBaseline).toHaveBeenCalledWith('/ws/conform-baseline.yaml'))
     expect(await screen.findByTestId('baseline-recorded')).toHaveTextContent('Recorded 1 violation in conform-baseline.yaml (replaced the old file)')
+    expect(screen.queryByTestId('baseline-warning')).not.toBeInTheDocument()
+  })
+
+  it('says what got no answer when a baseline is recorded', async () => {
+    bridge.recordConformBaseline.mockResolvedValue({ path: '/ws/conform-baseline.yaml', violations: 2, replaced: true, warning: 'No answer from: GET /slow.' })
+    await chooseSpec()
+    fireEvent.click(screen.getByRole('button', { name: /Run conformance check/ }))
+    await screen.findByTestId('conform-headline')
+    fireEvent.click(screen.getByRole('button', { name: 'Record as baseline' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Replace' }))
+    expect(await screen.findByTestId('baseline-warning')).toHaveTextContent('No answer from: GET /slow.')
   })
 
   it('records a new file without asking, and not while tags or paths limit the run', async () => {

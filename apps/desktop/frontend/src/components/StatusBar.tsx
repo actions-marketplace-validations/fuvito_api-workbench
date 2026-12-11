@@ -1,4 +1,4 @@
-import { Pencil, X } from 'lucide-react'
+import { Folder, Pencil, X } from 'lucide-react'
 import { cn, shortenPath } from '@/lib/utils'
 import type { EnvInfo } from '@/lib/bridge'
 
@@ -11,6 +11,8 @@ type StatusBarProps = {
   demoPort: number
   conformancePort?: number
   onStopConformance?: () => void
+  contractPort?: number
+  onStopContract?: () => void
   onEnvChange: (path: string) => void
   onEditEnv: () => void
   onStopDemo: () => void
@@ -18,7 +20,7 @@ type StatusBarProps = {
 
 export function StatusBar({
   environments, activeEnv, workspacePath, activeFilePath,
-  demoRunning, demoPort, conformancePort = 0, onStopConformance,
+  demoRunning, demoPort, conformancePort = 0, onStopConformance, contractPort = 0, onStopContract,
   onEnvChange, onEditEnv, onStopDemo,
 }: StatusBarProps) {
   const workspaceName = workspacePath
@@ -30,8 +32,10 @@ export function StatusBar({
       <div className="flex items-center gap-1.5 min-w-0 flex-1 text-xs">
         {workspacePath && (
           <>
+            <span className="text-[var(--color-muted-foreground)] select-none">Environment</span>
             {environments.length > 0 && (
               <select
+                aria-label="Environment"
                 value={activeEnv?.path ?? ''}
                 onChange={e => onEnvChange(e.target.value)}
                 className={cn(
@@ -49,6 +53,7 @@ export function StatusBar({
               type="button"
               onClick={onEditEnv}
               title={activeEnv ? `Edit environment: ${activeEnv.name}` : 'Create environment'}
+              aria-label={activeEnv ? `Edit environment: ${activeEnv.name}` : 'Create environment'}
               className="text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] transition-colors leading-none"
             >
               <Pencil size={10} />
@@ -101,6 +106,28 @@ export function StatusBar({
           </>
         )}
 
+        {contractPort > 0 && (
+          <>
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" />
+            <button
+              type="button"
+              onClick={() => navigator.clipboard.writeText(`http://localhost:${contractPort}`).catch(() => {})}
+              title={`Copy base URL · http://localhost:${contractPort}`}
+              className="text-emerald-400 font-mono hover:text-emerald-300 transition-colors"
+            >
+              Contract :{contractPort}
+            </button>
+            <button
+              type="button"
+              onClick={onStopContract}
+              title="Stop contract validation server"
+              className="text-[var(--color-muted-foreground)] hover:text-red-400 transition-colors leading-none"
+            >
+              <X size={10} />
+            </button>
+          </>
+        )}
+
         {activeFilePath && (
           <span
             data-testid="status-file-path"
@@ -114,10 +141,11 @@ export function StatusBar({
 
       {workspaceName && (
         <span
-          className="ml-auto text-xs text-[var(--color-muted-foreground)] truncate max-w-[200px] select-none"
+          className="ml-auto flex items-center gap-1 min-w-0 text-xs text-[var(--color-muted-foreground)] select-none"
           title={workspacePath}
         >
-          {workspaceName}
+          <Folder size={11} aria-hidden="true" className="shrink-0" />
+          <span className="truncate max-w-[200px]">{workspaceName}</span>
         </span>
       )}
     </footer>

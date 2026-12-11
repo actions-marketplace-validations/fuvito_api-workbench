@@ -37,12 +37,13 @@ func TestParse_AcceptsAnExampleForANonJSONMediaType(t *testing.T) {
 	}
 }
 
-// A wrong example for a JSON media type is still rejected.
-func TestParse_StillRejectsAWrongJSONExample(t *testing.T) {
+// A wrong example for a JSON media type does not refuse the document, and is reported.
+func TestParse_ReportsAWrongJSONExample(t *testing.T) {
 	bad := strings.Replace(xmlExampleSpec, "application/xml", "application/json", 1)
 	bad = strings.Replace(bad, `example: "<note><text>hello</text></note>"`, `example: "not an object"`, 1)
-	if _, err := openapi.ParseBytes([]byte(bad), "yaml"); err == nil {
-		t.Error("a JSON example that does not fit its schema is still an invalid document")
+	spec, err := openapi.ParseBytes([]byte(bad), "yaml")
+	if err != nil || spec.IgnoredExampleProblem() == "" {
+		t.Errorf("a JSON example that does not fit its schema is accepted and kept for lint: %v", err)
 	}
 }
 

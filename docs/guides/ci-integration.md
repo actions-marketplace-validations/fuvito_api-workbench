@@ -1,6 +1,6 @@
 # CI/CD integration guide
 
-`clrsig` runs in any CI/CD pipeline with no plugin or adapter: it reads files, calls your API, writes a report and returns an exit code every CI system understands. This guide covers the commands, the exit codes, the reports, the GitHub Action, other CI systems, secrets, and how to run **Spec Conformance Testing** (`clrsig conform`) safely and adopt it on an API that already has problems.
+`clrsig` runs in any CI/CD pipeline with no plugin or adapter: it reads files, calls your API, writes a report and returns an exit code every CI system understands. This guide covers the commands, the exit codes, the reports, the GitHub Action, other CI systems, secrets, and how to run **Spec Conformance** (`clrsig conform`) safely and adopt it on an API that already has problems.
 
 What each check reports, with an ID and an example, is in [What We Check](../../apps/desktop/wails/help/what-we-check.md) (in the app: Help, What We Check).
 
@@ -10,8 +10,8 @@ What each check reports, with an ID and an example, is in [What We Check](../../
 
 | Command | Use it to | Typical CI trigger |
 |---|---|---|
-| `clrsig run <scenario-or-folder>...` | Run multi-step scenarios and assert the results (add a spec to also validate every response against it: API Contract Validation) | every push |
-| `clrsig conform <spec> --base-url <url>` | Call every operation in an OpenAPI spec and check each response against it (Spec Conformance Testing) | pull requests, nightly, after deploy |
+| `clrsig run <scenario-or-folder>...` | Run multi-step scenarios and assert the results: Contract Validation, no spec needed (add one to also compare every response with it) | every push |
+| `clrsig conform <spec> --base-url <url>` | Call every operation in an OpenAPI spec and check each response against it (Spec Conformance) | pull requests, nightly, after deploy |
 | `clrsig diff <old-spec> <new-spec>` | Find breaking changes between two versions of a spec | pull requests that touch the spec |
 | `clrsig impact <old> <new> <scenarios>...` | Show which scenarios a breaking change would affect | pull requests that touch the spec |
 | `clrsig validate <scenario-or-folder>...` | Check scenario files for mistakes without sending anything | every push (fast) |
@@ -55,7 +55,7 @@ New project? `clrsig init github-actions` prints a ready workflow for this actio
 The action installs the right `clrsig` for the runner, runs one command and passes its exit code on.
 
 ```yaml
-- uses: fuvito/api-workbench@v0.13.5
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: openapi.yaml
@@ -69,7 +69,7 @@ The action installs the right `clrsig` for the runner, runs one command and pass
 |---|---|---|
 | `command` | all | `run`, `conform`, `diff`, `request` or `validate` |
 | `scenario` | run, validate, request | a scenario file, or for `run` a folder |
-| `spec` | conform | OpenAPI spec path or URL |
+| `spec` | conform, run, validate | OpenAPI spec path or URL. With `run`, responses are checked against it and it replaces the scenario's `specFile` (up to 0.16.0 the action ignored it with `run`, so name the spec with `specFile` there). With `validate`, the spec itself is checked |
 | `base-spec`, `revision-spec` | diff | the two spec versions |
 | `env` | run, conform, request | environment file |
 | `base-url` | conform | overrides the spec's `servers[0]` |
@@ -90,7 +90,7 @@ The action installs the right `clrsig` for the runner, runs one command and pass
 | `tags`, `paths` | conform | comma-separated OpenAPI tags and path prefixes to include; a filter that matches no operation fails the step (exit 2) instead of passing. On Windows Git Bash set `MSYS_NO_PATHCONV=1` so a leading `/` is not rewritten |
 | `request-timeout` | conform | per-request timeout in milliseconds |
 | `max-response-time` | conform | fail an operation slower than this many milliseconds (the response is still compared with the spec) |
-| `max-response-time-for` | conform | other limits for path prefixes, one `/prefix=ms` per line, for example `/reports=2000` (the longest prefix wins; `0` turns the limit off there) |
+| `max-response-time-for` | conform | other limits for path prefixes, one `/prefix=ms` per line, for example `/reports=2000` (the longest prefix wins; `0` turns the limit off there). Up to 0.16.0 the action did not pass it to `conform` |
 | `var` | run, conform | environment overrides, one `name=value` per line (not for secrets) |
 | `report` | run, conform, diff | extra reports, one `format=file` per line |
 | `version` | all | `clrsig` release to use (default: latest) |
@@ -98,7 +98,7 @@ The action installs the right `clrsig` for the runner, runs one command and pass
 The step's `result` output is the exit code. Inputs reach the script as environment variables, so a value with quotes or shell characters cannot change what runs. Secrets belong in the step's `env:` and in the environment file as `${NAME}`, not in `var`. For anything the action does not expose (`--seed`, `--show-extracted`, client certificates, `bundle`, `coverage`, `impact`), install the CLI yourself (below) and call `clrsig` directly.
 
 ```yaml
-- uses: fuvito/api-workbench@v0.13.5
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: specs/openapi.yaml
@@ -160,10 +160,10 @@ jobs:
 
 ### Findings on the pull request
 
-`format: github` (`clrsig conform --format github`) prints each finding as a GitHub workflow command, so it shows up in the pull request's **Checks** view and as an annotation, with the check ID in the title (`CS-RESP-005 GET /users/{id}`), what is wrong, why it fails and how to fix it, and, when the spec is a file in the repository, on the line of the operation. It also works for `clrsig run` (`command: run`, `format: github`): each failed assertion, unsent request or response that breaks the spec is annotated on the line of its step in the scenario file. It prints only those commands plus one summary notice, so keep the usual reports with `report:` (for example `junit=reports/conform.xml`). Failures are errors, warnings are warnings, and the exit code is the same as for any other format. GitHub shows only the first ten annotations of each kind per step in the pull request view; the log has all of them.
+`format: github` (`clrsig conform --format github`) prints each finding as a GitHub workflow command, so it shows up in the pull request's **Checks** view and as an annotation, with the check ID in the title (`CS-RESP-005 GET /users/{id}`), what is wrong, why it fails and how to fix it, and, when the spec is a file in the repository, on the line of the operation. It also works for `clrsig run` (`command: run`, `format: github`): each failed assertion, unsent request or response that breaks the spec is annotated on the line of its step in the scenario file; `bundle run` does the same on the bundle file. For `command: diff`, each change is annotated on the operation in the new spec (a removed operation on the file), as an error when it is at or above `--fail-on`. It prints only those commands plus one summary notice, so keep the usual reports with `report:` (for example `junit=reports/conform.xml`). Failures are errors, warnings are warnings, and the exit code is the same as for any other format. GitHub shows only the first ten annotations of each kind per step in the pull request view; the log has all of them.
 
 ```yaml
-- uses: fuvito/api-workbench@v0.13.5
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: openapi.yaml
@@ -179,7 +179,7 @@ jobs:
 ```yaml
       - uses: actions/checkout@v7
         with: {fetch-depth: 0}           # the comparison needs the history of the target branch
-      - uses: fuvito/api-workbench@v0.13.5
+      - uses: fuvito/api-workbench@v0.28.8
         with:
           command: conform
           spec: openapi.yaml
@@ -190,10 +190,12 @@ jobs:
 
 `--changed-against <ref>` checks only the operations that are **new or changed** compared with the spec at that ref (changes to a schema that several operations share count for each of them), with the same checks and exit codes as a full run. A pull request that does not touch the API passes with `NOTHING CHECKED`. It follows the **spec only**: a server regression with no spec change is invisible to it, and a change that belongs to no operation (a different `servers` list, global `security`) does not widen the check; the report says how many such changes there were. Keep a full `conform` on your main branch and nightly. With `--baseline`, entries of operations that were not checked are neither known nor fixed, and `--write-baseline` refuses to run on a limited run (record it with a full run).
 
+A scenario run (`command: run`) that sends nothing is `NOTHING CHECKED` too: the exit code stays `0`, a JUnit report holds a case `nothing checked` with an error, and the JSON report has `outcome: "nothing-checked"`.
+
 ### Breaking changes on pull requests
 
 ```yaml
-      - uses: fuvito/api-workbench@v0.13.5
+      - uses: fuvito/api-workbench@v0.28.8
         with:
           command: diff
           base-spec: openapi-main.yaml      # for example the spec from the target branch
@@ -315,7 +317,7 @@ variables:
 
 ## Conformance in CI
 
-Spec Conformance Testing sends real requests, so decide what it may do, and how strict a first run should be.
+Spec Conformance sends real requests, so decide what it may do, and how strict a first run should be.
 
 **1. Choose what it may send.** By default `conform` sends every operation, including `POST`, `PUT`, `PATCH` and `DELETE`. Against anything shared or production-like use `--read-only`: only `GET` and `HEAD` are sent, and every other operation is reported as skipped and never sent. Limit the scope with `--tags users,orders` or `--paths /users`.
 

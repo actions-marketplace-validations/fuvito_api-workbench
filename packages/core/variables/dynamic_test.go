@@ -336,8 +336,15 @@ func TestResolverCollectsErrorsAndLeavesTheTextAlone(t *testing.T) {
 	}
 
 	bad := NewResolverWith(&domain.Environment{Variables: []domain.EnvironmentVariable{{Name: "x", Value: "{{$bogus}}"}}}, testEngine(1))
-	if len(bad.TakeErrors()) != 1 {
-		t.Error("an error in an environment value is reported too")
+	if got := bad.TakeErrors(); len(got) != 0 {
+		t.Errorf("a failed environment value is reported where it is used, not where it is defined: %v", got)
+	}
+	bad.Interpolate("{{x}} and {{x}}")
+	if got := bad.TakeErrors(); len(got) != 1 || !strings.Contains(got[0].Error(), "{{x}}") {
+		t.Errorf("once, naming the value: %v", got)
+	}
+	if got := bad.TakeAllErrors(); len(got) != 1 {
+		t.Errorf("and among all errors, used or not: %v", got)
 	}
 }
 

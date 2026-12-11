@@ -11,16 +11,19 @@ type App struct {
 	workspaceService  *WorkspaceService
 	requestService    *RequestService
 	openapiService    *OpenAPIService
+	specStart         *SpecStartService
 	importService     *ImportService
 	bundleService     *BundleService
 	settingsService   *SettingsService
 	demoService       *DemoService
 	conformanceServer *ConformanceServerService
+	contractServer    *ContractServerService
 	scenarioService   *ScenarioService
 	helpService       *HelpService
 	cliBuilder        *CliBuilderService
 	conformance       *ConformanceService
 	dashboard         *DashboardService
+	sandbox           *SandboxService
 	hasDirtyTabs      bool
 }
 
@@ -38,16 +41,19 @@ func NewApp() *App {
 		workspaceService:  ws,
 		requestService:    rs,
 		openapiService:    NewOpenAPIService(ws),
+		specStart:         NewSpecStartService(ws),
 		importService:     NewImportService(ws),
 		bundleService:     NewBundleService(ws),
 		settingsService:   ss,
 		demoService:       demo,
 		conformanceServer: conf,
+		contractServer:    NewContractServerService(ws),
 		scenarioService:   scenarios,
 		dashboard:         NewDashboardService(ws, scenarios),
 		helpService:       NewHelpService(),
 		cliBuilder:        NewCliBuilderService(ws),
 		conformance:       NewConformanceService(ws, ss),
+		sandbox:           NewSandboxService(),
 	}
 }
 
@@ -56,6 +62,7 @@ func (a *App) startup(ctx context.Context) {
 	a.workspaceService.setContext(ctx)
 	a.requestService.setContext(ctx)
 	a.openapiService.setContext(ctx)
+	a.specStart.setContext(ctx)
 	a.importService.setContext(ctx)
 	a.bundleService.setContext(ctx)
 	a.settingsService.setContext(ctx)
@@ -63,6 +70,7 @@ func (a *App) startup(ctx context.Context) {
 	a.scenarioService.setContext(ctx)
 	a.cliBuilder.setContext(ctx)
 	a.conformance.setContext(ctx)
+	a.sandbox.setContext(ctx)
 	// Set title now that Wails context is live (workspace may already be set from config).
 	a.workspaceService.syncTitle()
 }
@@ -71,6 +79,8 @@ func (a *App) shutdown(_ context.Context) {
 	a.requestService.close()
 	a.demoService.StopDemo()
 	a.conformanceServer.Stop()
+	a.contractServer.Stop()
+	a.sandbox.shutdown()
 }
 
 // SetHasDirtyTabs is called by the frontend whenever the overall dirty state changes.

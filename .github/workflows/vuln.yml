@@ -1,0 +1,46 @@
+name: Vulnerability scan
+
+# govulncheck reports known flaws in the Go standard library and in modules, where the code calls
+# them. It runs weekly too, because a flaw can be published when nothing here changed. Automatic again
+# since 2026-12-09 (backlog B-210); it only uses Linux runners. Also:  gh workflow run "Vulnerability scan" --ref main
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "23 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GOVULNCHECK_VERSION: v1.10.0
+
+jobs:
+  govulncheck:
+    name: govulncheck (${{ matrix.module }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        module: [packages/core, apps/cli, apps/desktop/wails, examples/server]
+    steps:
+      - uses: actions/checkout@v7
+
+      # check-latest: the newest patch release, which holds the standard library fixes
+      - uses: actions/setup-go@v7
+        with:
+          go-version: '1.26'
+          check-latest: true
+          cache: true
+          cache-dependency-path: "**/go.sum"
+
+      # the desktop module embeds the built frontend; the scan needs the folder, not the build
+      - name: Placeholder for the embedded frontend
+        if: matrix.module == 'apps/desktop/wails'
+        run: mkdir -p apps/desktop/wails/frontend/dist && echo scan > apps/desktop/wails/frontend/dist/index.html
+
+      - name: Scan
+        run: go run "golang.org/x/vuln/cmd/govulncheck@$GOVULNCHECK_VERSION" ./...
+        working-directory: ${{ matrix.module }}

@@ -1,8 +1,10 @@
+import { skippedText } from '@/lib/skippedText'
 import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Play, CheckCircle2, XCircle, ChevronDown, ChevronRight, Copy, EyeOff } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_BADGE } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
+import { FailureExplanation } from './FailureExplanation'
 import type { StepDetail, StepResult } from '@/lib/bridge'
 
 const OPERATOR_LABEL: Record<string, string> = {
@@ -58,7 +60,7 @@ function CollapsibleSection({ title, badge, defaultOpen = true, children }: {
 }
 
 export function StepDetailPanel({ step, result, onRunFrom }: { step: StepDetail; result: StepResult | null; onRunFrom?: () => void }) {
-  const badge = step.method ? METHOD_BADGE[step.method] ?? '' : ''
+  const badge = step.method ? methodClass(step.method) : ''
   const bodyPreview = step.bodyContent ? tryPrettyJSON(step.bodyContent) : null
   const responseBodyFormatted = result?.responseBody ? tryPrettyJSON(result.responseBody) : null
   const contentType = result?.responseHeaders?.find(h => h.name.toLowerCase() === 'content-type')?.value?.split(';')[0]
@@ -209,8 +211,9 @@ export function StepDetailPanel({ step, result, onRunFrom }: { step: StepDetail;
           }
           defaultOpen
         >
+          {result.explanation && <div className="mb-2"><FailureExplanation explanation={result.explanation} /></div>}
           {result.error && <p className="text-red-400 text-xs font-mono break-all mb-2">{result.error}</p>}
-          {result.skipped && <p className="text-xs text-[var(--color-muted-foreground)]">Skipped — previous step failed.</p>}
+          {result.skipped && <p className="text-xs text-[var(--color-muted-foreground)]">{skippedText(result.skipReason)}</p>}
           <div className="flex flex-col gap-1.5">
             {(result.assertions ?? []).map((ar, i) => {
               const def = step.assertions?.[i]

@@ -2,15 +2,17 @@ package main
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/fuvito/api-workbench/packages/core/bundle"
+	"github.com/fuvito/api-workbench/packages/core/coverage"
 	"github.com/fuvito/api-workbench/packages/core/domain"
+	"github.com/fuvito/api-workbench/packages/core/executor"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
 	"github.com/fuvito/api-workbench/packages/core/reporting"
 	"github.com/fuvito/api-workbench/packages/core/scenario"
@@ -19,39 +21,74 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// specLoader loads OpenAPI specs (file paths or http(s) URLs) once per source and
-// reports problems as warnings, so a bad spec never stops a run.
+// specLoader loads OpenAPI specs (file paths or http(s) URLs) once per source.
 type specLoader struct {
-	cmd   *cobra.Command
-	cache map[string]*openapi.Spec
+	cache map[string]loadedSpec
 }
 
-func newSpecLoader(cmd *cobra.Command) *specLoader {
-	return &specLoader{cmd: cmd, cache: map[string]*openapi.Spec{}}
+type loadedSpec struct {
+	spec *openapi.Spec
+	err  error
 }
 
-// load returns the parsed spec for src, or nil when src is empty or cannot be used.
-// Relative file paths are resolved against baseDir.
-func (l *specLoader) load(src, baseDir string) *openapi.Spec {
+func newSpecLoader() *specLoader {
+	return &specLoader{cache: map[string]loadedSpec{}}
+}
+
+// load returns the parsed spec for src, or nil and no error when src is empty. Relative file paths
+// are resolved against baseDir.
+func (l *specLoader) load(src, baseDir string) (*openapi.Spec, error) {
 	if src == "" {
-		return nil
+		return nil, nil
 	}
-	if !strings.HasPrefix(src, "http://") && !strings.HasPrefix(src, "https://") && !filepath.IsAbs(src) {
-		src = filepath.Join(baseDir, src)
+	src = resolveSpecPath(src, baseDir)
+	got, seen := l.cache[src]
+	if !seen {
+		got.spec, got.err = readSpec(src)
+		l.cache[src] = got
 	}
-	if spec, seen := l.cache[src]; seen {
-		return spec
-	}
-	var spec *openapi.Spec
-	data, format, err := fetchSpec(src)
+	return got.spec, got.err
+}
+
+// unusableSpecs is the error of a run that was not started because a spec it names cannot be used:
+// the scenarios would pass or fail without the check that was asked for.
+func unusableSpecs(problems []string) error {
+	return fmt.Errorf("nothing was run, because responses could not be checked against the spec:\n  %s", strings.Join(problems, "\n  "))
+}
+
+// readSpec loads and parses the spec at a file path or http(s) URL. The caller decides whether a
+// spec that cannot be used is a warning or an error.
+func readSpec(src string) (*openapi.Spec, error) {
+	return readSpecWith(src, func(src string) ([]byte, string, error) { return fetchSpec(src) })
+}
+
+// readSpecWith is readSpec fetching through fetch, which a caller may limit.
+func readSpecWith(src string, fetch func(src string) ([]byte, string, error)) (*openapi.Spec, error) {
+	data, format, err := fetch(src)
 	if err != nil {
-		fmt.Fprintf(l.cmd.ErrOrStderr(), "warning: could not load spec %q: %v\n", src, err)
-	} else if spec, err = openapi.ParseBytes(data, format); err != nil {
-		fmt.Fprintf(l.cmd.ErrOrStderr(), "warning: could not parse spec %q: %v\n", src, err)
-		spec = nil
+		return nil, fmt.Errorf("could not load spec %q: %w", src, err)
 	}
-	l.cache[src] = spec
-	return spec
+	spec, err := openapi.ParseBytes(data, format)
+	if err != nil {
+		return nil, fmt.Errorf("could not parse spec %q: %w", src, err)
+	}
+	return spec, nil
+}
+
+// resolveSpecPath makes a relative spec file path start at baseDir. URLs and absolute paths are
+// returned unchanged.
+func resolveSpecPath(src, baseDir string) string {
+	if strings.HasPrefix(src, "http://") || strings.HasPrefix(src, "https://") || filepath.IsAbs(src) {
+		return src
+	}
+	return filepath.Join(baseDir, src)
+}
+
+// requestRefDirs is where a step's requestRef is looked for: next to the scenario, then in the
+// requests/ folder beside its scenarios/ folder.
+func requestRefDirs(scenarioPath string) []string {
+	dir := filepath.Dir(scenarioPath)
+	return []string{dir, filepath.Join(dir, "..", "requests")}
 }
 
 // cwdSpecPath makes a spec path given on the command line relative to the current
@@ -69,7 +106,10 @@ func cwdSpecPath(src string) string {
 
 // newScenarioRunner builds a runner that validates responses against spec when one is given.
 func newScenarioRunner(spec *openapi.Spec) *scenario.Runner {
-	exec := newExecutor()
+	return scenarioRunnerOn(newExecutor(), spec)
+}
+
+func scenarioRunnerOn(exec *executor.Executor, spec *openapi.Spec) *scenario.Runner {
 	if spec != nil {
 		return scenario.NewWithSpec(exec, spec)
 	}
@@ -93,9 +133,9 @@ for example the reply of an AI assistant, or an export of a workspace.
 }
 
 func loadBundle(path string) (*serialization.Bundle, error) {
-	data, err := os.ReadFile(path)
+	data, err := readNamedFile("bundle file", path)
 	if err != nil {
-		return nil, fmt.Errorf("reading bundle: %w", err)
+		return nil, err
 	}
 	b, err := bundle.ParseText(string(data))
 	if err != nil {
@@ -132,7 +172,7 @@ func writeReport(cmd *cobra.Command, outputFile string, data []byte) error {
 }
 
 func bundleRunCmd() *cobra.Command {
-	var envName, envFile, specFile, format, outputFile string
+	var envName, envFile, specFile, format, outputFile, workspacePath string
 	var vars []string
 	var reports []string
 	var showExtracted bool
@@ -151,13 +191,13 @@ when it has more than one, or --env-file to use an environment from a file inste
 Exit codes:
   0  every scenario passed
   1  at least one scenario failed
-  2  the bundle is invalid or could not be read`,
+  2  the bundle is invalid or could not be read, or a spec it names cannot be loaded (nothing is run)`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			start := time.Now()
 			bundlePath := args[0]
 
-			plan, err := planReports(format, reports, outputFile)
+			plan, err := planReportsWith([]string{"github"}, format, reports, outputFile)
 			if err != nil {
 				return err
 			}
@@ -173,9 +213,9 @@ Exit codes:
 
 			var env *domain.Environment
 			if envFile != "" {
-				data, err := os.ReadFile(envFile)
+				data, err := readNamedFile("environment file", envFile)
 				if err != nil {
-					return fmt.Errorf("reading environment: %w", err)
+					return err
 				}
 				if env, err = serialization.ParseEnvironmentFile(data, envFile); err != nil {
 					return fmt.Errorf("parsing environment: %w", err)
@@ -184,12 +224,13 @@ Exit codes:
 				return err
 			}
 
+			bundleEnvKey := coverage.EnvironmentKey(workspacePath, envFile)
+			if envFile == "" && env != nil {
+				bundleEnvKey = coverage.BundleEnvironmentKey(env.Name)
+			}
+
 			if env, err = finishEnvironment(cmd, env, vars); err != nil {
 				return err
-			}
-			env, placeholders := bundle.DropPlaceholders(env)
-			for _, name := range placeholders {
-				fmt.Fprintf(cmd.ErrOrStderr(), "warning: %q still holds the %s that bundle export wrote in place of a secret, so it has no value: give it with --var %s=... or --env-file\n", name, bundle.SecretPlaceholder, name)
 			}
 			engine, env, err := prepareDynamic(cmd, env, seed)
 			if err != nil {
@@ -205,7 +246,17 @@ Exit codes:
 			}
 
 			baseDir := filepath.Dir(bundlePath)
-			loader := newSpecLoader(cmd)
+			// Every spec is read before a single request is sent.
+			loader := newSpecLoader()
+			var problems []string
+			for _, r := range runs {
+				if _, err := loader.load(r.Scenario.SpecFile, baseDir); err != nil && !slices.Contains(problems, err.Error()) {
+					problems = append(problems, err.Error())
+				}
+			}
+			if len(problems) > 0 {
+				return unusableSpecs(problems)
+			}
 			results := make([]*scenario.Result, 0, len(runs))
 			for _, r := range runs {
 				for _, ref := range scenario.ResolveRequestRefs(r.Scenario, baseDir) {
@@ -215,14 +266,22 @@ Exit codes:
 				if key == "" {
 					key = r.Scenario.Title
 				}
-				runner := newScenarioRunner(loader.load(r.Scenario.SpecFile, baseDir)).WithEngine(engine, key)
+				spec, _ := loader.load(r.Scenario.SpecFile, baseDir) // read above
+				runner := newScenarioRunner(spec).WithEngine(engine, key)
 				res := runner.Run(context.Background(), r.Scenario, env)
 				res.RevealExtracted = showExtracted
+				res.ToolVersion = version
+				if workspacePath != "" && !res.NothingChecked() {
+					recordBundleCoverage(cmd, workspacePath, specFile, baseDir, bundleEnvKey, r.Scenario, spec, res)
+				}
 				results = append(results, res)
 			}
 
 			total := time.Since(start)
 			err = plan.emit(cmd, outputFile, func(f string) ([]byte, error) {
+				if f == "github" {
+					return []byte(reporting.RunGitHub(bundleGitHubRuns(bundlePath, runs, results))), nil
+				}
 				return bundleReport(f, b.Title, results, total)
 			})
 			if err != nil {
@@ -253,6 +312,7 @@ Exit codes:
 	}
 
 	cmd.Flags().StringVarP(&envName, "env", "e", "", "Name of the bundle's environment to use (needed when it has several)")
+	cmd.Flags().StringVarP(&workspacePath, "workspace", "w", "", "Add what each scenario reached to the coverage of this workspace folder (needs a spec)")
 	cmd.Flags().StringArrayVar(&reports, "report", nil, "Also write a report to a file: format=file, for example junit=reports/bundle.xml (repeatable)")
 	cmd.Flags().Int64Var(&seed, "seed", 0, "Seed for random and dynamic values; default: random, printed in the report (or set CLRSIG_SEED)")
 	cmd.Flags().BoolVar(&showExtracted, "show-extracted", false, "Show extracted values whose names look secret (tokens, passwords, keys); secret environment values are always hidden")
@@ -260,9 +320,45 @@ Exit codes:
 	cmd.Flags().StringVar(&envFile, "env-file", "", "Use an environment file instead of the bundle's own (YAML or JSON)")
 	cmd.Flags().StringVarP(&specFile, "spec", "s", "", "OpenAPI spec file or URL; replaces the spec of every scenario")
 	cmd.Flags().StringSliceVar(&only, "scenario", nil, "Run only the scenario with this title or file name (repeatable)")
-	cmd.Flags().StringVarP(&format, "format", "f", "text", formatUsage)
+	cmd.Flags().StringVarP(&format, "format", "f", "text", formatUsage+", or github (workflow commands that annotate a pull request, on the line of each failed step in the bundle)")
 	cmd.Flags().StringVarP(&outputFile, "output", "o", "", "Write the report to a file (parent directories created automatically)")
 	return cmd
+}
+
+// recordBundleCoverage adds one scenario of a bundle to the workspace's coverage, as clrsig run
+// --workspace does. specFlag is --spec as typed.
+func recordBundleCoverage(cmd *cobra.Command, workspacePath, specFlag, baseDir, envKey string, sc *domain.Scenario, spec *openapi.Spec, result *scenario.Result) {
+	if spec == nil {
+		fmt.Fprintf(cmd.ErrOrStderr(), "warning: scenario %q was not added to coverage: it has no spec that could be read (use --spec, or give the bundle a specFile)\n", sc.Title)
+		return
+	}
+	// a --spec path starts at the current folder, a specFile at the bundle's
+	ref, base := sc.SpecFile, baseDir
+	if specFlag != "" {
+		ref, base = specFlag, "."
+	}
+	if cov := spec.ScenarioCoverage(executedRequests(result)); cov != nil {
+		accumulateCoverage(cmd, workspacePath, ref, base, envKey, result, cov)
+	}
+}
+
+// bundleGitHubRuns puts each scenario's annotations on the bundle file, on the lines of its steps.
+func bundleGitHubRuns(path string, runs []bundle.Runnable, results []*scenario.Result) []reporting.GitHubRun {
+	file := repoFile(path)
+	var lines [][]int
+	if file != "" {
+		if data, err := os.ReadFile(path); err == nil {
+			lines = bundle.StepLines(data)
+		}
+	}
+	out := make([]reporting.GitHubRun, len(results))
+	for i, r := range results {
+		out[i] = reporting.GitHubRun{Result: r, File: file}
+		if at := runs[i].Index; at < len(lines) {
+			out[i].StepLines = lines[at]
+		}
+	}
+	return out
 }
 
 func bundleReport(format, title string, results []*scenario.Result, total time.Duration) ([]byte, error) {
@@ -288,50 +384,13 @@ func bundleReport(format, title string, results []*scenario.Result, total time.D
 		return out, nil
 
 	case "json":
-		type jsonBundle struct {
-			Bundle     string            `json:"bundle"`
-			Passed     bool              `json:"passed"`
-			DurationMs int64             `json:"durationMs"`
-			Scenarios  []json.RawMessage `json:"scenarios"`
-		}
-		out := jsonBundle{Bundle: title, Passed: true, DurationMs: total.Milliseconds(), Scenarios: []json.RawMessage{}}
-		for _, r := range results {
-			raw, err := reporting.JSON(r)
-			if err != nil {
-				return nil, fmt.Errorf("generating JSON report: %w", err)
-			}
-			out.Passed = out.Passed && r.Passed
-			out.Scenarios = append(out.Scenarios, raw)
-		}
-		data, err := json.MarshalIndent(out, "", "  ")
+		data, err := reporting.JSONBundle(title, results, total)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("generating JSON report: %w", err)
 		}
-		return append(data, '\n'), nil
+		return data, nil
 	}
-
-	var b strings.Builder
-	fmt.Fprintf(&b, "Bundle: %s  (%d scenario%s)\n\n", title, len(results), plural(len(results)))
-	passedScenarios, steps, assertsPassed, assertsTotal := 0, 0, 0, 0
-	for _, r := range results {
-		b.WriteString(reporting.Text(r))
-		b.WriteString("\n")
-		if r.Passed {
-			passedScenarios++
-		}
-		p, f, _ := r.Counts()
-		steps += p + f
-		ap, af := r.AssertionCounts()
-		assertsPassed += ap
-		assertsTotal += ap + af
-	}
-	verdict := "PASSED"
-	if passedScenarios != len(results) {
-		verdict = "FAILED"
-	}
-	fmt.Fprintf(&b, "Bundle %s  %d/%d scenarios passed  (%d steps, %d/%d assertions passed)  %dms\n",
-		verdict, passedScenarios, len(results), steps, assertsPassed, assertsTotal, total.Milliseconds())
-	return []byte(b.String()), nil
+	return []byte(reporting.TextBundle(title, results, total)), nil
 }
 
 func plural(n int) string {

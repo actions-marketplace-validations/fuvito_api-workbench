@@ -30,7 +30,7 @@ Several files and folders may be given. A folder runs every scenario in it and i
 |---|---|---|
 | `--env`, `-e` | Environment file with the values the scenarios use. | |
 | `--var` | `name=value`: set or override one value for this run. Repeatable. | Stays in your shell history. |
-| `--spec`, `-s` | OpenAPI file or URL: replaces the scenario's `specFile`. | With a spec, every response is also compared with it. |
+| `--spec`, `-s` | OpenAPI file or URL: replaces the scenario's `specFile`. | With a spec, every response is also compared with it. Every spec is read before anything is sent: if one cannot be loaded, **nothing runs** (exit `2`). Releases up to 0.16.0 warned, ran without the check and could pass. |
 | `--coverage` | Lists which operations of the spec the run reached. | Needs `--spec` or `specFile`. |
 | `--workspace`, `-w` | Adds this run's coverage to that workspace's stored coverage. | |
 | `--fail-fast` | Stops after the first **scenario** that fails. Inside a scenario, each step's `failPolicy` decides. | |
@@ -65,6 +65,7 @@ Scenario: User lifecycle
          → token = "***"
   PASS  Create user  201  0ms
   …
+Spec: none used; responses were checked by your assertions only
 PASSED  4 passed, 0 failed, 0 skipped  (9/9 assertions passed)  2ms
 ```
 
@@ -86,6 +87,7 @@ clrsig run examples/scenarios/contract-violation.yaml --env examples/environment
          ✓ status eq 200
          ✗ schema: Error at "/version": property "version" is missing
   …
+Spec: none used; responses were checked by your assertions only
 FAILED  0 passed, 3 failed, 0 skipped  (3/6 assertions passed)  2ms
 ```
 
@@ -107,6 +109,7 @@ clrsig run examples/scenarios/user-lifecycle.yaml --env examples/environments/lo
   SKIP  Create user
          skipped: step 1 (Login) failed and its failPolicy is stop; set failPolicy: continue to run the steps after a failure
   …
+Spec: none used; responses were checked by your assertions only
 FAILED  0 passed, 1 failed, 3 skipped  (0/2 assertions passed)  1ms
 ```
 
@@ -159,6 +162,8 @@ Not covered:
 
 ## Reading the result
 
+A run without a spec says `Spec: none used` above the verdict. It is information: Contract Validation needs no spec, and the verdict and exit code do not change. A spec that is named or given with `--spec` and cannot be loaded is a problem: nothing is sent (exit code 2).
+
 | Line | Meaning |
 |---|---|
 | `PASS` step | Every assertion held (and, with a spec, the response fitted it). |
@@ -169,11 +174,19 @@ Not covered:
 | `SKIP` | Not run, because an earlier step's `failPolicy` stopped the scenario. |
 | `N of M responses were not compared with the spec` | With a spec: these steps were not checked against it, and the line says why. |
 
+A run in which **no step was sent** (no steps, or all disabled or skipped) is `NOTHING CHECKED`, not `PASSED`, in every format. The exit code stays `0`, but a JUnit report holds a case `nothing checked` with an error. The JSON reports start with `reportVersion`, `clrsigVersion`, `outcome` (`passed`, `failed`, `nothing-checked`) and `counts`; **gate a script on `outcome`**. `passed` is `false` when nothing was checked. Releases up to 0.16.1 reported such a run as passed.
+
+When a step gets no response because a name cannot be looked up, a connection is refused, TLS fails or time runs out, the text, JSON (`explanation`), HTML, Markdown and JUnit reports also say what happened and what to check, with an ID from `CS-NET-001` to `CS-NET-004`. The error itself is unchanged.
+
+A **failed** step is also explained when an earlier step was to extract a value it lacks (`CS-HINT-001`), when a `429` or `503` has a `Retry-After` (`CS-HINT-002`), and when it got a `401` (`CS-HINT-003`). Nothing is said about a status the step asserts and got.
+
+A step that **uses** a value built on an unset `${NAME}` is **not sent** and fails, naming the variable. Set it, or give the value with `--var`. An unset value that no request uses only warns. Releases up to 0.17.0 sent the text of the reference.
+
 | Exit code | Meaning |
 |---|---|
 | 0 | Every scenario passed. |
 | 1 | At least one scenario failed. |
-| 2 | A file could not be read or parsed, nothing was found, or the command was wrong. |
+| 2 | A file or a spec could not be read or parsed (nothing is sent), nothing was found, or the command was wrong. |
 
 ## What to do next
 

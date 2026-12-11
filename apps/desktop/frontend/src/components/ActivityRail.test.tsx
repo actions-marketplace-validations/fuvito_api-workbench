@@ -34,6 +34,54 @@ describe('ActivityRail', () => {
     expect(first).toHaveAttribute('aria-label', 'Workspace')
   })
 
+  it('does not list a section the user hid, and keeps Workspace, Settings and Help whatever the setting says', () => {
+    setup({ hidden: ['scenarios', 'cli', 'workspace', 'settings', 'help'] })
+    for (const name of ['Scenarios', 'CLI Command Builder']) {
+      expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
+    }
+    for (const name of ['Workspace', 'Requests', 'Check Conformance', 'Contracts', 'Settings', 'Help']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('still draws a hidden section while its page is the one in use, so a link to it does not dead-end', () => {
+    const { unmount } = setup({ hidden: ['conformance', 'cli'], activeTab: 'conformance' })
+    expect(screen.getByRole('button', { name: 'Check Conformance' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('button', { name: 'CLI Command Builder' })).not.toBeInTheDocument()
+    unmount()
+    setup({ hidden: ['conformance', 'cli'], activeTab: 'cli' })
+    expect(screen.getByRole('button', { name: 'CLI Command Builder' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.queryByRole('button', { name: 'Check Conformance' })).not.toBeInTheDocument()
+  })
+
+  it('lists everything when nothing is hidden', () => {
+    setup({ hidden: [] })
+    expect(screen.getAllByRole('button').length).toBeGreaterThanOrEqual(8)
+    for (const name of ['Scenarios', 'CLI Command Builder', 'Check Conformance']) {
+      expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    }
+  })
+
+  it('lights each section in its own colour, so no two icons look the same when lit', () => {
+    const lit = (tab: React.ComponentProps<typeof ActivityRail>['activeTab'], name: string) => {
+      const { unmount } = setup({ activeTab: tab })
+      const cls = screen.getByRole('button', { name }).className
+      unmount()
+      return cls.split(/\s+/).find(c => /^text-[a-z]+-\d+$/.test(c))
+    }
+    const colours = [lit('explorer', 'Requests'), lit('scenarios', 'Scenarios'), lit('conformance', 'Check Conformance'), lit('coverage', 'Contracts')]
+    expect(colours.every(Boolean)).toBe(true)
+    expect(new Set(colours).size).toBe(colours.length)
+  })
+
+  it('keeps both purposes together above Contracts, with the tools below', () => {
+    setup()
+    const names = (el: Element) => Array.from(el.querySelectorAll('button'), b => b.getAttribute('aria-label') ?? b.textContent)
+    const nav = screen.getByRole('navigation', { name: 'Activity' })
+    expect(names(nav)).toEqual(['Workspace', 'Requests', 'Scenarios', 'Check Conformance', 'Spec Report', 'Contracts'])
+    expect(names(nav.nextElementSibling!).slice(0, 3)).toEqual(['CLI Command Builder', 'Settings', 'Help'])
+  })
+
   it('lights exactly the icon the app names, whatever kind it is', () => {
     for (const [tab, name] of [['workspace', 'Workspace'], ['explorer', 'Requests'], ['scenarios', 'Scenarios'], ['coverage', 'Contracts'], ['conformance', 'Check Conformance'], ['cli', 'CLI Command Builder']] as const) {
       const { unmount } = setup({ activeTab: tab })
@@ -82,7 +130,10 @@ describe('ActivityRail', () => {
 
   it('shows labels and no tooltips when expanded', () => {
     const { container } = setup({ expanded: true })
-    expect((container.firstChild as HTMLElement).style.width).toBe('160px')
+    const rail = container.firstChild as HTMLElement
+    expect(rail.style.width).toBe('max-content')
+    expect(rail.style.minWidth).toBe('184px')
+    expect(rail.style.maxWidth).toBe('40vw')
     expect(screen.getByText('Requests')).toBeInTheDocument()
     expect(screen.getByText('Contracts')).toBeInTheDocument()
     expect(screen.getByText('Collapse')).toBeInTheDocument()

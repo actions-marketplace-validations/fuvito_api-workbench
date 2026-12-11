@@ -1,0 +1,4 @@
+schemaVersion: "1"
+title: Get an order
+method: GET
+url: "{{baseUrl}}/orders/1001"

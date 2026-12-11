@@ -96,6 +96,16 @@ describe('RunnerTab', () => {
       expect(onDismiss).toHaveBeenCalledTimes(1)
     })
 
+    it('does not call a run that checked nothing a pass or a failure', () => {
+      render(<RunnerTab runAllState={{ running: false, done: 2, total: 2, passed: 1, results: [
+        { path: '/a', name: 'ran', passed: true, durationMs: 1 },
+        { path: '/b', name: 'empty', passed: false, nothingChecked: true, durationMs: 0 },
+      ] }} />)
+      expect(screen.getByText('1 checked nothing')).toBeInTheDocument()
+      expect(screen.queryByText('All passed')).not.toBeInTheDocument()
+      expect(screen.getByText('nothing checked: no step was run')).toBeInTheDocument()
+    })
+
     it('lists scenarios with durations and errors, and opens on click', () => {
       const onSelectScenario = vi.fn()
       render(<RunnerTab runAllState={state()} onSelectScenario={onSelectScenario} />)

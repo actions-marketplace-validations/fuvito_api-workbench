@@ -9,6 +9,7 @@ function setup(over: Partial<React.ComponentProps<typeof LandingPage>> = {}) {
     demoRunning: false,
     onNewWorkspace: vi.fn(),
     onOpenWorkspace: vi.fn(),
+    onStartFromSpec: vi.fn(),
     onOpenRecentWorkspace: vi.fn(),
     onTryDemo: vi.fn(),
     onStopDemo: vi.fn(),
@@ -28,6 +29,8 @@ describe('LandingPage', () => {
     fireEvent.click(screen.getByRole('button', { name: /Open Workspace/ }))
     expect(p.onNewWorkspace).toHaveBeenCalledTimes(1)
     expect(p.onOpenWorkspace).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: /Start from a spec/ }))
+    expect(p.onStartFromSpec).toHaveBeenCalledTimes(1)
   })
 
   it('offers to resume the most recent workspace', () => {
@@ -36,10 +39,11 @@ describe('LandingPage', () => {
     expect(p.onOpenRecentWorkspace).toHaveBeenCalledWith('C:\\dev\\api-one')
   })
 
-  it('lists recents with name and parent directory and opens one', () => {
+  it('lists recents with name and full folder path and opens one', () => {
     const p = setup({ recentWorkspaces: ['C:\\dev\\api-one', '/home/me/api-two'] })
     expect(screen.getByText('api-two')).toBeInTheDocument()
-    expect(screen.getByText('home/me')).toBeInTheDocument()
+    expect(screen.getByText('/home/me/api-two')).toBeInTheDocument()
+    expect(screen.getByText('C:\\dev\\api-one')).toBeInTheDocument()
     fireEvent.click(screen.getByText('api-two'))
     expect(p.onOpenRecentWorkspace).toHaveBeenCalledWith('/home/me/api-two')
   })

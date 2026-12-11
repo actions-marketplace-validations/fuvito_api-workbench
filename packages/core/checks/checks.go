@@ -69,10 +69,17 @@ var all = []Check{
 	{"CS-PROBE-003", "Missing required query parameter or header accepted", Failure, AreaProbe},
 	{"CS-PROBE-004", "Missing credentials accepted", Failure, AreaProbe},
 	{"CS-PROBE-006", "A probe got no answer", Failure, AreaProbe},
+	{"CS-PROBE-007", "A probe refused, maybe for another reason", Warning, AreaProbe},
+	{"CS-PROBE-008", "A probe not checked: rate limited", Warning, AreaProbe},
 
 	{"CS-SPEC-001", "Operation without an operationId", Warning, AreaSpec},
 	{"CS-SPEC-002", "Required property that is not declared", Failure, AreaSpec},
-	{"CS-SPEC-003", "Example that breaks its own format", Warning, AreaSpec},
+	{"CS-SPEC-003", "Example or default that does not fit its schema", Warning, AreaSpec},
+	{"CS-SPEC-005", "Paths that differ only in a parameter name", Warning, AreaSpec},
+	{"CS-SPEC-006", "Document that breaks the OpenAPI rules", Failure, AreaSpec},
+	{"CS-SPEC-007", "Component nothing refers to", Note, AreaSpec},
+	{"CS-SPEC-008", "Success response without a schema", Note, AreaSpec},
+	{"CS-SPEC-009", "Secured operation without a 401 or 403", Note, AreaSpec},
 
 	{"CS-NC-001", "Path not in the spec", Note, AreaNotChecked},
 	{"CS-NC-002", "No response content declared", Note, AreaNotChecked},

@@ -2,7 +2,7 @@
 
 **Developer guide.** For the product overview, screenshots and comparisons see [README.md](README.md).
 
-**API Contract Validation and Spec Conformance Testing — with a full API development workbench.**
+**Contract Validation and Spec Conformance — with a full API development workbench.**
 
 Clear Signal is an open-source, local-first desktop application that lets you verify APIs conform to their declared contracts (OpenAPI specifications, schema assertions, and response validation), detect breaking changes, and enforce conformance in CI/CD pipelines — all without a cloud account.
 
@@ -42,13 +42,7 @@ Download the latest release from [GitHub Releases](https://github.com/fuvito/api
 | Windows — installer | `clrsig-windows-amd64-setup.exe` — installs to Program Files, creates Start Menu and Desktop shortcuts |
 | Windows — portable | `clrsig.exe` — run anywhere without installing |
 
-> **macOS note:** release binaries are unsigned. On first launch, macOS Gatekeeper will block the binary with *"cannot be opened because the developer cannot be verified."*
-> To allow it, run:
-> ```bash
-> xattr -d com.apple.quarantine clrsig-darwin-arm64   # or amd64
-> chmod +x clrsig-darwin-arm64
-> ```
-> Alternatively, right-click the file in Finder → **Open** → **Open** to approve it once.
+> **Signing:** the macOS downloads are signed with a Developer ID certificate and notarized by Apple (from v0.28.7), and the Windows downloads are signed with Azure Artifact Signing (from v0.28.8); both workflows fail the release rather than publish unsigned files. A `clrsig` downloaded with a browser still asks once on macOS. Windows SmartScreen may warn until the file has a download history. Older releases are unsigned (`xattr -d com.apple.quarantine <file>` lifts the macOS block). How it is set up: `docs/enhancements/2026-12-07-macos-signing.md` and `docs/enhancements/2026-12-08-windows-signing.md`.
 
 ### Docker
 
@@ -62,7 +56,7 @@ docker run --rm \
 ### GitHub Actions
 
 ```yaml
-- uses: fuvito/api-workbench@v0.13.5
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: openapi.yaml
@@ -411,7 +405,7 @@ A bundle is one YAML/JSON document with environments, requests and scenarios (fo
 clrsig mcp
 ```
 
-Starts a Model Context Protocol server (newline-delimited JSON-RPC 2.0 on stdin/stdout) exposing four tools — `conform`, `run_scenario`, `diff` and `coverage` — so AI agents such as Claude Desktop or Cursor can call clrsig directly. It listens on no network port.
+Starts a Model Context Protocol server (newline-delimited JSON-RPC 2.0 on stdin/stdout) exposing four tools — `conform`, `run_scenario`, `diff` and `coverage` — so AI agents such as Claude Desktop or Cursor can call clrsig directly. It listens on no network port. The tools read files only inside one folder (`--root`), connect only to this machine and the hosts named with `--allow-host`, and read only the process variables named with `--allow-env`.
 
 ---
 
@@ -433,15 +427,29 @@ The desktop app has a **CLI Command Builder** page (Activity Rail → terminal i
 - **`packages/core/clibuild`** turns the user's choices into an argument vector plus renderings for bash, PowerShell and cmd, resolves paths against the run-from folder, opens the picked files with the real parsers, and returns messages, needed environment variables, suggested report names and an explanation. It never executes anything.
 - **`apps/desktop/wails/cli_builder_service.go`** exposes both to the frontend; **`CliBuilderTab.tsx`** is the page.
 
-**When you add, rename or remove a flag** on `run`, `conform` or `diff`, update `packages/core/clispec/catalog.go`. `TestCatalogMatchesCobra` (in `apps/cli`) compares the catalog with the real cobra command tree in both directions and fails CI on any difference. To cover another command, add its constructor to `cobraFor` in `apps/cli/clispec_parity_test.go` and its entry to the catalog. `TestBuilderCommandsRun` builds commands with the builder and executes them through the real command tree, including every report format.
+**When you add, rename or remove a flag** on `run`, `conform`, `validate`, `diff`, `impact` or `coverage quality`, update `packages/core/clispec/catalog.go`. `TestCatalogMatchesCobra` (in `apps/cli`) compares the catalog with the real cobra command tree in both directions and fails CI on any difference. To cover another command, add its entry to the catalog: the test finds the real command by walking the command tree with the words of the entry's name, so a sub-command is named with its whole path (`coverage quality`), and `Build` writes one argument per word. Give the entry a `Section` (the heading the page and sidebar list it under), `Sends: true` if it sends requests (only those are checked for a `{{name}}` nothing defines), `FindsProblems: true` if finding mistakes in its files is its job (`validate`: a mistake is then a warning, not an error that blocks building), and `NeedsOneOf` when one of several inputs is required. A command that deletes, replaces or sends for real has a `Warning`, and an input that does so only when set (`generate --force`, `bundle import --on-conflict overwrite`) has `Warns` (and `WarnsOn` for one value); they are shown as warnings and never block building the command. A command the builder only explains (`mcp`, `telemetry`) is not an entry but a `Note` in `clispec.Notes()`, shown under *Also exists* with an example line that `TestCatalogNotesNameRealCommands` parses with the real command tree. A repeatable flag (`--var`, `--report`, `--scenario`) is `Deferred` until the builder can take several values. `TestCatalogExamplesAreAcceptedByTheCLI` parses each entry's examples with the real command tree. `TestBuilderCommandsRun` builds commands with the builder and executes them through the real command tree, including every report format.
 
-Screenshots for the docs are generated with `pnpm test -- --grep @screenshot-cli` (in `apps/desktop/e2e`) into `docs/images/13-*` and `14-*`.
+Screenshots for the docs are generated with `pnpm test -- --grep @screenshot-cli` (in `apps/desktop/e2e`) into `docs/images/13-*` and `14-*` (and `19-*` with `@screenshot-workspace`). They use the **real** catalog, read from `apps/desktop/e2e/fixtures/cli-catalog.json`, which a Go test writes: after a catalog change run `UPDATE_CLI_FIXTURE=1 go test -run TestCliCatalogFixtureIsCurrent` in `apps/desktop/wails`; without that variable the test fails when the file is out of date.
 
 ---
 
+## Local test projects (development runs only)
+
+In `wails dev`, **Help → Local Test Projects → API Sandbox** lists the command examples of [`api-workbench-sandbox`](https://github.com/fuvito/api-workbench-sandbox) and runs the real `clrsig` for one at a time. A `wails build` (also `-debug`) has no menu entry, and the service refuses every call. These are not the Dev Servers: you start the sandbox yourself.
+
+1. Once: clone the sandbox beside this repository. It needs [uv](https://docs.astral.sh/uv/).
+2. In its folder: `uv sync`, then `uv run python -m app` (Ctrl+C stops it). Its README has the rest.
+3. In the app: open the page and **Choose folder** (remembered in `~/.clrsig/local-projects.json`).
+
+- `clrsig` is **built from this repository** on first use in each run of the app, so restart the app after changing the CLI. **Installed** uses the one on `PATH`. The sandbox's expectations are written for one release, so a difference with unreleased code is a regression or an intended change.
+- Examples come from `expectations/*.yaml`, section `runs` (`sandbox_service.go`). Keys the app does not compare make the result **Partly checked**. Go cannot read a pattern with lookahead: **Not checked**. Examples needing `{bigspec}` cannot run here. The other sections are not shown yet.
+- Each run uses a temporary copy of the sandbox (`.git` only for `--changed-against`) and its own home folder, without `ADMIN_TOKEN` and `CLRSIG_*`.
+- Keep these pages explanatory and thin: they run and explain; they do not reimplement or judge beyond exit code, text patterns and time limit. Design: `docs/enhancements/2026-12-01-local-test-projects.md`.
+
 ## Desktop UI: the rail, tabs and the Workspace page
 
-- **Rail and tabs** (`ActivityRail`, `lib/railIcons.ts`, `App.tsx`). Six icons (Workspace, Requests, Scenarios, Contracts, Check Conformance, CLI Builder), each with a sidebar. Every tab kind belongs to one icon (`iconForTab`); `railTab` in `App` is the icon whose sidebar shows and the only one lit. Switching tabs sets `railTab` and records the tab as that icon's last tab (`recordTab`, session only, in a ref); it never opens or closes the sidebar. A rail click (`handleRailTabClick`) shows the icon's sidebar and activates `tabToRestore` (the remembered tab if still open, else the icon's last open tab); with none, only the three singleton icons open their page. Clicking the lit icon collapses the sidebar. The sidebar has `data-testid="sidebar"`, and the three new panels `sidebar-workspace|conformance|cli` (`WorkspaceSidebarPanel`, `ConformanceSidebarPanel`, `CliBuilderSidebarPanel`; each is a picker or summary that drives its page. The Conformance and CLI pages take a request from the app (`ConformRequest`, the CLI `preset`) and report their selection back, so the sidebar can mark it). Design: `docs/enhancements/2026-11-21-rail-sidebars-and-last-tab.md` (B-081).
+- **Rail and tabs** (`ActivityRail`, `lib/railIcons.ts`, `App.tsx`). Six icons (Workspace; then Requests, Scenarios, Check Conformance and Contracts; CLI Builder at the bottom), each with a sidebar. The rail shows names unless the user collapsed it (`ui.railExpanded` is off only when saved as `false`); it then has no tooltips, so tests find its buttons by `aria-label`. Every tab kind belongs to one icon (`iconForTab`); `railTab` in `App` is the icon whose sidebar shows and the only one lit. Switching tabs sets `railTab` and records the tab as that icon's last tab (`recordTab`, session only, in a ref); it never opens or closes the sidebar. A rail click (`handleRailTabClick`) shows the icon's sidebar and activates `tabToRestore` (the remembered tab if still open, else the icon's last open tab); with none, only the three singleton icons open their page. Clicking the lit icon collapses the sidebar. The sidebar has `data-testid="sidebar"`, and the three new panels `sidebar-workspace|conformance|cli` (`WorkspaceSidebarPanel`, `ConformanceSidebarPanel`, `CliBuilderSidebarPanel`; each is a picker or summary that drives its page. The Conformance and CLI pages take a request from the app (`ConformRequest`, the CLI `preset`) and report their selection back, so the sidebar can mark it). Design: `docs/enhancements/2026-11-21-rail-sidebars-and-last-tab.md` (B-081).
+- **First steps** (`WorkspaceStart`, `handleStart` in `App.tsx`): the buttons at the top of the Workspace page only open things. They call `showRailIcon`, which unlike a rail click never hides the sidebar. The new-scenario name box, the template gallery and the import menu live inside the sidebars, so the app asks for them with a one-time `SidebarRequest` that whoever acts on it clears, so it is not repeated when the sidebar is shown again. Design: `docs/enhancements/2026-11-30-first-steps.md`.
 - **Tabs and names.** A tab's icon (`TabBar.tsx`, `TAB_KIND_ICON`) is the icon of the rail item it belongs to; requests keep their method abbreviation. One name per feature everywhere (rail, tab, page, tests): *Check Conformance*, *CLI Command Builder*, *Contracts*, *Workspace*. `FindingView` is the one component that explains a violation (what, got, where, in the spec, why, fix); the Check Conformance page and the scenario result (`StepResultIO.specFindings`, from `conformance.Diagnose`) both use it.
 - **Files and dev servers (desktop).** `ConformanceService` reads a spec or environment only inside the open workspace (`pathInside` in `helpers.go`, symlinks resolved; `workspaceinfo.within` does the same). The Demo and Conformance Servers are wrapped by `localOnlyMiddleware` (no CORS; loopback `Host` and same-origin `Origin` only). Temporary workspaces carry `.clrsig-owner`, refreshed by the copy of the app that opened them (`temp_workspace.go`); cleanup removes only folders nobody refreshed for 3 minutes.
 - **Opening a workspace** (`onWorkspaceOpened` in `App.tsx`): the Workspace tab is created leftmost and stays active, the first request opens after it. Page tabs outlive a workspace, so "open the first request" ignores them.
@@ -505,6 +513,20 @@ You can edit these files directly in any text editor. `{{variable}}` references 
 ---
 
 ## Development
+
+### The fast loop: run what your change can affect
+
+```bash
+python scripts/test_changed.py            # what changed since origin/main: committed, edited, new
+python scripts/test_changed.py --list     # only print the plan
+python scripts/test_changed.py --all      # everything: the gate before a push or a tag
+```
+
+It maps the changed files to the tests that read them (Go modules with Go's test cache, which skips a package whose code and imports did not change; the frontend type check and only the unit tests of changed files; the browser tests only when the frontend or its browser tests changed; document and script tests for documents, workflows and scripts; the package test where `dpkg-deb` and `desktop-file-validate` exist). A path it does not know is **reported, never ignored**. It is a fast loop, not the gate: CI on `main` and every release run everything, and `--all` is always right. The mapping is `plan_for` in `scripts/test_changed.py`, with its tests in `scripts/test_test_changed.py`; add a rule there when you add a kind of file that a test reads.
+
+**CI runs by itself again** (since 2026-12-09, B-210): on every push to `main` and every pull request, and the vulnerability scan also weekly. You can still start them by hand: `gh workflow run CI --ref main`, `gh workflow run "Vulnerability scan" --ref main`. The demo GIF job (`"Regenerate demo GIF"`, it commits a file) and the sandbox's CI still start only when asked. Use `python3 scripts/test_changed.py` while you work and `--all` before a push you care about.
+
+In CI, the macOS leg of the Action self-test runs only when `action.yml`, `clrsig-action/action.yml`, `examples/` or `ci.yml` changed (the `changes` job), because macOS runners are scarce; when the change cannot be determined it runs.
 
 ### Run all Go tests
 
@@ -644,8 +666,8 @@ cd apps/desktop/e2e && npx playwright test --grep "@screenshot"
 
 Then verify manually:
 
-- [ ] Version bumped in `apps/desktop/frontend/src/components/AboutDialog.tsx` and `apps/desktop/wails/help/user-guide.md`
-- [ ] Release notes entry added in `AboutDialog.tsx` (`RELEASE_NOTES` array)
+- [ ] Version bumped in `apps/desktop/wails/help/changelog.md` and `apps/desktop/wails/help/user-guide.md`
+- [ ] Release notes entry added at the top of `help/changelog.md`
 - [ ] Screenshots in `docs/images/` look correct in the README (the screenshot suites rewrite them)
 - [ ] `docs/process/release-process.md` section 2 and 4 walked through (CI green on the exact commit you tag, Docker `--version`, the tap bump commit)
 

@@ -11,6 +11,8 @@ import (
 type OperationResultIO struct {
 	LastPassed bool   `json:"lastPassed"`
 	LastRunAt  string `json:"lastRunAt,omitempty"`
+	// FailedIn names the environments the operation is failing in, in the view of all environments.
+	FailedIn []string `json:"failedIn,omitempty"`
 	// LastDurationMs and SlowestDurationMs are response times in milliseconds (absent when none was recorded).
 	LastDurationMs    int64 `json:"lastDurationMs,omitempty"`
 	SlowestDurationMs int64 `json:"slowestDurationMs,omitempty"`
@@ -44,22 +46,28 @@ type AccumulatedCoverageIO struct {
 	Missed           []string                     `json:"missed"`
 	OperationResults map[string]OperationResultIO `json:"operationResults,omitempty"`
 	Quality          *QualityIO                   `json:"quality,omitempty"`
+	// Environments hold each environment's own results. operationResults are those of all of them
+	// together: failing when the latest result in any environment failed.
+	Environments []CoverageEnvironmentIO `json:"environments"`
 }
 
-// coverageKey / coverageDirPath / loadStoredCoverage / saveStoredCoverage /
-// mergeExercised are thin aliases kept here so scenario_service.go call sites
+// CoverageEnvironmentIO is one environment's results of a spec.
+type CoverageEnvironmentIO struct {
+	Key              string                       `json:"key"`
+	Label            string                       `json:"label"`
+	LastRunAt        string                       `json:"lastRunAt,omitempty"`
+	OperationResults map[string]OperationResultIO `json:"operationResults"`
+}
+
+// coverageDirPath / loadStoredCoverage / saveStoredCoverage are thin aliases kept here so the scenario service call sites
 // remain unchanged while the real logic lives in packages/core/coverage.
 
-func coverageKey(specFile string) string          { return coverage.Key(specFile) }
 func coverageDirPath(workspacePath string) string { return coverage.DirPath(workspacePath) }
-func loadStoredCoverage(wsPath, specFile string) coverage.StoredCoverage {
-	return coverage.Load(wsPath, specFile)
+func loadStoredCoverage(wsPath, specFile string, bases ...string) coverage.StoredCoverage {
+	return coverage.Load(wsPath, specFile, bases...)
 }
 func saveStoredCoverage(wsPath string, cov coverage.StoredCoverage) error {
 	return coverage.Save(wsPath, cov)
-}
-func mergeExercised(existing, newOps []string) []string {
-	return coverage.MergeExercised(existing, newOps)
 }
 
 // computeCoverage combines the stored coverage with the spec's operations into the report and
@@ -88,17 +96,6 @@ func buildAccumulatedCoverageIO(stored coverage.StoredCoverage, spec *openapi.Sp
 	if missed == nil {
 		missed = []string{}
 	}
-	var opResults map[string]OperationResultIO
-	if len(r.OperationResults) > 0 {
-		opResults = make(map[string]OperationResultIO, len(r.OperationResults))
-		for k, v := range r.OperationResults {
-			or_ := OperationResultIO{LastPassed: v.LastPassed, LastDurationMs: v.LastDurationMs, SlowestDurationMs: v.SlowestDurationMs}
-			if !v.LastRunAt.IsZero() {
-				or_.LastRunAt = v.LastRunAt.Format(time.RFC3339)
-			}
-			opResults[k] = or_
-		}
-	}
 	return AccumulatedCoverageIO{
 		SpecFile:         r.SpecFile,
 		Covered:          r.Covered,
@@ -110,7 +107,8 @@ func buildAccumulatedCoverageIO(stored coverage.StoredCoverage, spec *openapi.Sp
 		LastRunAt:        lastRun,
 		Exercised:        r.Exercised,
 		Missed:           missed,
-		OperationResults: opResults,
+		OperationResults: operationResultsIO(r.OperationResults),
+		Environments:     environmentsIO(r.Environments),
 		Quality:          buildQualityIO(q),
 	}
 }
@@ -159,17 +157,6 @@ func reportToIO(r coverage.Report) AccumulatedCoverageIO {
 	if missed == nil {
 		missed = []string{}
 	}
-	var opResults map[string]OperationResultIO
-	if len(r.OperationResults) > 0 {
-		opResults = make(map[string]OperationResultIO, len(r.OperationResults))
-		for k, v := range r.OperationResults {
-			or_ := OperationResultIO{LastPassed: v.LastPassed, LastDurationMs: v.LastDurationMs, SlowestDurationMs: v.SlowestDurationMs}
-			if !v.LastRunAt.IsZero() {
-				or_.LastRunAt = v.LastRunAt.Format(time.RFC3339)
-			}
-			opResults[k] = or_
-		}
-	}
 	return AccumulatedCoverageIO{
 		SpecFile:         r.SpecFile,
 		Covered:          r.Covered,
@@ -181,43 +168,48 @@ func reportToIO(r coverage.Report) AccumulatedCoverageIO {
 		LastRunAt:        lastRun,
 		Exercised:        exercised,
 		Missed:           missed,
-		OperationResults: opResults,
+		OperationResults: operationResultsIO(r.OperationResults),
+		Environments:     environmentsIO(r.Environments),
 	}
 }
 
-// accumulateCoverage merges one run's coverage into the workspace store for specFile and returns
-// the new accumulated view. Scenario runs and conformance runs share it, so the Contracts page
-// counts both the same way.
-func accumulateCoverage(wsPath, specFile string, spec *openapi.Spec, cr *openapi.ScenarioCoverageResult, runPassed bool) (AccumulatedCoverageIO, bool) {
-	exercised := make([]string, 0, len(cr.Exercised))
-	for _, op := range cr.Exercised {
-		exercised = append(exercised, op.String())
+func operationResultsIO(results map[string]coverage.OperationResult) map[string]OperationResultIO {
+	if len(results) == 0 {
+		return nil
 	}
-	stored := loadStoredCoverage(wsPath, specFile)
-	stored.TotalRuns++
-	stored.LastRunAt = time.Now()
-	if runPassed {
-		stored.PassedRuns++
-	} else {
-		stored.FailedRuns++
-	}
-	stored.Exercised = mergeExercised(stored.Exercised, exercised)
-	stored.TotalOps = cr.Total
-	now := time.Now()
-	if stored.OperationResults == nil {
-		stored.OperationResults = make(map[string]coverage.OperationResult)
-	}
-	for _, er := range cr.ExercisedResults {
-		prev := stored.OperationResults[er.String()]
-		stored.OperationResults[er.String()] = coverage.OperationResult{
-			LastPassed:        er.Passed,
-			LastRunAt:         now,
-			StatusCodes:       coverage.MergeStatusCodes(prev.StatusCodes, er.StatusCodes),
-			HadAuth:           prev.HadAuth || er.HadAuth,
-			LastDurationMs:    coverage.MergeDuration(prev, er.LastDurationMs, er.SlowestDurationMs),
-			SlowestDurationMs: max(prev.SlowestDurationMs, er.SlowestDurationMs),
+	out := make(map[string]OperationResultIO, len(results))
+	for k, v := range results {
+		item := OperationResultIO{LastPassed: v.LastPassed, FailedIn: v.FailedIn, LastDurationMs: v.LastDurationMs, SlowestDurationMs: v.SlowestDurationMs}
+		if !v.LastRunAt.IsZero() {
+			item.LastRunAt = v.LastRunAt.Format(time.RFC3339)
 		}
+		out[k] = item
 	}
+	return out
+}
+
+func environmentsIO(views []coverage.EnvironmentView) []CoverageEnvironmentIO {
+	out := []CoverageEnvironmentIO{}
+	for _, v := range views {
+		item := CoverageEnvironmentIO{Key: v.Key, Label: v.Label, OperationResults: operationResultsIO(v.OperationResults)}
+		if item.OperationResults == nil {
+			item.OperationResults = map[string]OperationResultIO{}
+		}
+		if !v.LastRunAt.IsZero() {
+			item.LastRunAt = v.LastRunAt.Format(time.RFC3339)
+		}
+		out = append(out, item)
+	}
+	return out
+}
+
+// accumulateCoverage records one run in the workspace store for specFile and returns the new
+// accumulated view. Scenario runs and conformance runs share it, so the Contracts page counts both
+// the same way. envFile is the environment file the run used, or empty. bases are the folders a
+// relative specFile was written against.
+func accumulateCoverage(wsPath, specFile, envFile string, spec *openapi.Spec, cr *openapi.ScenarioCoverageResult, runPassed bool, bases ...string) (AccumulatedCoverageIO, bool) {
+	stored := loadStoredCoverage(wsPath, specFile, bases...)
+	stored.Record(coverage.Run{Environment: coverage.EnvironmentKey(wsPath, envFile), Passed: runPassed, Coverage: cr, At: time.Now()})
 	if err := saveStoredCoverage(wsPath, stored); err != nil {
 		return AccumulatedCoverageIO{}, false
 	}

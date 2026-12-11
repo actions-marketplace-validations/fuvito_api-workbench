@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,6 +49,7 @@ func cliWorkspace(t *testing.T) (*CliBuilderService, string) {
 		"scenarios/ping.yaml":      cliTestScenario,
 		"scenarios/sub/other.json": `{"schemaVersion":"1","title":"x","steps":[]}`,
 		"environments/ci.yaml":     cliTestEnv,
+		"requests/ping.yaml":       "method: GET\nurl: http://x\n",
 		"api/openapi.yaml":         cliTestSpec,
 		"notes.yaml":               "just: notes\n",
 		"node_modules/x/spec.yaml": cliTestSpec,
@@ -69,25 +71,62 @@ func TestCliBuilder_Catalog(t *testing.T) {
 	svc, _ := cliWorkspace(t)
 	cat := svc.GetCliCatalog()
 	names := []string{}
+	const all = "text,json,junit,html,markdown"
+	const coverage = "text,json,csv,markdown,html"
+	// Commands without an entry here have no format input.
+	formats := map[string]string{
+		"run": all, "conform": all, "diff": all, "validate": "text,json", "impact": "text,json",
+		"coverage list": coverage, "coverage quality": coverage, "bundle run": "text,json,junit,html,markdown,github",
+		"generate": "text,json", "request": "text,json", "import": "text,json",
+	}
+	sections := map[string]string{
+		"run": "Run and check", "conform": "Run and check", "validate": "Run and check",
+		"diff": "Changes", "impact": "Changes",
+		"coverage list": "Coverage", "coverage quality": "Coverage", "coverage reset": "Coverage",
+		"bundle validate": "Files and setup", "bundle run": "Files and setup", "bundle import": "Files and setup",
+		"bundle export": "Files and setup", "generate": "Files and setup", "request": "Files and setup",
+		"init": "Files and setup", "init github-actions": "Files and setup", "config show": "Files and setup", "import": "Files and setup",
+	}
 	for _, c := range cat {
 		names = append(names, c.Name)
 		if c.Goal == "" || len(c.ExitCodes) == 0 || len(c.Inputs) == 0 {
 			t.Errorf("%s: catalog entry incomplete: %+v", c.Name, c)
+		}
+		if c.Section != sections[c.Name] {
+			t.Errorf("%s: section = %q, want %q", c.Name, c.Section, sections[c.Name])
 		}
 		have := map[string]CliInputIO{}
 		for _, in := range c.Inputs {
 			have[in.Name] = in
 		}
 		format, hasFormat := have["format"]
-		if !hasFormat || strings.Join(format.Enum, ",") != "text,json,junit,html,markdown" || format.Default != "text" {
-			t.Errorf("%s: format input = %+v", c.Name, format)
+		want, wantsFormat := formats[c.Name]
+		if hasFormat != wantsFormat || (hasFormat && (strings.Join(format.Enum, ",") != want || format.Default != "text")) {
+			t.Errorf("%s: format input = %+v, want %q", c.Name, format, want)
 		}
-		if out, ok := have["output"]; !ok || out.Kind != "outputFile" {
+		if out, ok := have["output"]; ok && out.Kind != "outputFile" && out.Kind != "outputDir" {
 			t.Errorf("%s: output input = %+v", c.Name, out)
 		}
 	}
-	if strings.Join(names, ",") != "run,conform,diff" {
+	want := "run,conform,validate,diff,impact,coverage list,coverage quality,coverage reset," +
+		"bundle validate,bundle run,bundle import,bundle export,generate,request,init,init github-actions,config show,import"
+	if strings.Join(names, ",") != want {
 		t.Errorf("commands = %v", names)
+	}
+}
+
+func TestCliBuilder_NotesExplainCommandsWithoutAForm(t *testing.T) {
+	svc, _ := cliWorkspace(t)
+	notes := svc.GetCliNotes()
+	names := []string{}
+	for _, n := range notes {
+		names = append(names, n.Name)
+		if n.Goal == "" || n.Why == "" || len(n.Example) == 0 {
+			t.Errorf("%s: note incomplete: %+v", n.Name, n)
+		}
+	}
+	if strings.Join(names, ",") != "mcp,telemetry" {
+		t.Errorf("notes = %v", names)
 	}
 }
 
@@ -113,6 +152,9 @@ func TestCliBuilder_ContextListsWorkspaceFiles(t *testing.T) {
 	}
 	if got := labels(ctx.Environments); got != "environments/ci.yaml" {
 		t.Errorf("environments = %s", got)
+	}
+	if got := labels(ctx.Requests); got != "requests/ping.yaml" {
+		t.Errorf("requests = %q", got)
 	}
 	if got := labels(ctx.Specs); got != "api/openapi.yaml" {
 		t.Errorf("specs = %s (notes.yaml is not a spec, node_modules is skipped)", got)
@@ -184,5 +226,32 @@ func TestCliBuilder_BuildReportsProblems(t *testing.T) {
 	}
 	if out.Argv == nil || out.Renderings == nil || out.Needs == nil || out.Explanation.Parts == nil {
 		t.Error("lists must be non-nil so the UI can iterate them")
+	}
+}
+
+// The screenshots of the builder are made from the real catalog, not from a hand-written copy
+// of it. Run `UPDATE_CLI_FIXTURE=1 go test -run TestCliCatalogFixture` in apps/desktop/wails
+// after the catalog changes; without it the test fails when the file is out of date.
+func TestCliCatalogFixtureIsCurrent(t *testing.T) {
+	svc, _ := cliWorkspace(t)
+	got, err := json.MarshalIndent(map[string]any{"catalog": svc.GetCliCatalog(), "notes": svc.GetCliNotes()}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	got = append(got, '\n')
+	path := filepath.Join("..", "e2e", "fixtures", "cli-catalog.json")
+	if os.Getenv("UPDATE_CLI_FIXTURE") == "1" {
+		if err := os.WriteFile(path, got, 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("%v: run with UPDATE_CLI_FIXTURE=1 to create it", err)
+	}
+	norm := func(b []byte) string { return strings.ReplaceAll(string(b), "\r\n", "\n") }
+	if norm(want) != norm(got) {
+		t.Errorf("%s is out of date: run `UPDATE_CLI_FIXTURE=1 go test -run TestCliCatalogFixtureIsCurrent` in apps/desktop/wails", path)
 	}
 }

@@ -157,7 +157,7 @@ func TestMCPConformSendsWritesOnlyWhenBothAllowIt(t *testing.T) {
 			if c.refused != "" {
 				return
 			}
-			if note := strings.HasPrefix(text, "READ-ONLY"); note != (len(c.sent) == len(reads)) {
+			if note := strings.HasPrefix(text, mcpTextNotice+"\nREAD-ONLY"); note != (len(c.sent) == len(reads)) {
 				t.Errorf("the reply must say it was read-only exactly when it was:\n%s", text)
 			}
 		})
@@ -178,7 +178,7 @@ func TestMCPToolListOffersAllowWrites(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`"allowWrites"`, "Read-only unless", "--allow-writes", "including requests that change data"} {
+	for _, want := range []string{`"allowWrites"`, "Read-only unless", "--allow-writes", "is then not run at all", "can still change data"} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("the tool list does not say %q", want)
 		}

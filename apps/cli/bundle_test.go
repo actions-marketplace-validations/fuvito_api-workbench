@@ -309,15 +309,6 @@ scenarios:
 	}
 }
 
-func TestBundleRun_UnusableSpecIsAWarningNotAFailure(t *testing.T) {
-	srv := pingServer(t)
-	doc := fmt.Sprintf("schemaVersion: \"1\"\nspecFile: http://127.0.0.1:1/openapi.yaml\nscenarios:\n  - title: S\n    steps:\n      - {label: a, request: {method: GET, url: \"%s/x\"}}\n", srv.URL)
-	out, err := execBundle(t, "bundle", "run", writeTempFile(t, "b.yaml", doc))
-	if err != nil || !strings.Contains(out, "warning: could not load spec") || !strings.Contains(out, "1/1 scenarios passed") {
-		t.Errorf("%v\n%s", err, out)
-	}
-}
-
 func TestBundleValidate(t *testing.T) {
 	out, err := execBundle(t, "bundle", "validate", writeTempFile(t, "ok.yaml", bundleFor("http://x")))
 	if err != nil || !strings.Contains(out, "Bundle is valid: 1 environment(s), 1 request(s), 2 scenario(s), 0 warning(s)") {

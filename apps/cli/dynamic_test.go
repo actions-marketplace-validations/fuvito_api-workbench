@@ -252,7 +252,7 @@ func TestRun_JSONAndJUnitCarryTheSeed(t *testing.T) {
 			} `xml:"properties>property"`
 		} `xml:"testsuite"`
 	}
-	if err := xml.Unmarshal([]byte(out[strings.Index(out, "<?xml"):]), &ju); err != nil || len(ju.Suites[0].Props) != 1 || ju.Suites[0].Props[0].Value != "99" {
+	if err := xml.Unmarshal([]byte(out[strings.Index(out, "<?xml"):]), &ju); err != nil || len(ju.Suites[0].Props) != 2 || ju.Suites[0].Props[0].Value != "99" {
 		t.Errorf("junit seed property: %+v (%v)", ju, err)
 	}
 }

@@ -1,13 +1,11 @@
 name: Regenerate demo GIF
 
+# Automatic runs are off (2026-12-02): there are no users yet, and waiting for a macOS runner turned
+# green changes red. This workflow starts only when asked:  gh workflow run "Regenerate demo GIF" --ref main
+# Before a release run the full local check (python scripts/test_changed.py --all) and start this
+# workflow once. To turn automatic runs back on, restore the triggers (backlog B-210).
+# It used to run on a push that touched docs/demo.tape, apps/cli, examples or packages/core.
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'docs/demo.tape'
-      - 'apps/cli/**'
-      - 'examples/**'
-      - 'packages/core/**'
   workflow_dispatch:
 
 jobs:

@@ -171,18 +171,11 @@ func Violations(r *ConformResult, neg *NegativeResult) []Violation {
 func ViolationsFor(r *ConformResult, neg *NegativeResult, failOn checks.Severity) []Violation {
 	seen := map[string]bool{}
 	var out []Violation
-	var secrets []string
+	var secrets, names []string
 	if r != nil {
-		secrets = r.Secrets
+		secrets, names = r.Secrets, r.Names
 	}
-	mask := func(s string) string {
-		for _, sec := range secrets {
-			if sec != "" {
-				s = strings.ReplaceAll(s, sec, "***")
-			}
-		}
-		return s
-	}
+	mask := func(s string) string { return redact.HideValues(s, secrets, names, redact.Mask) }
 	add := func(v Violation) {
 		// a baseline is committed to the repository, so a secret never reaches it
 		v.Detail, v.Where, v.Rule, v.Summary = mask(v.Detail), mask(v.Where), mask(v.Rule), mask(v.Summary)
@@ -227,10 +220,14 @@ func ViolationsFor(r *ConformResult, neg *NegativeResult, failOn checks.Severity
 	}
 	if neg != nil {
 		for _, p := range neg.Probes {
-			if p.Skipped || p.Error != "" || p.Passed() {
+			if !p.FailsRun(failOn) {
 				continue
 			}
+			// a doubtful answer that counts is recorded under its own check
 			id := probeChecks[string(p.Kind)]
+			if !p.Failed() {
+				id = p.WarningCheck()
+			}
 			if id == "" {
 				id = "other"
 			}
@@ -412,21 +409,37 @@ func Compare(current []Violation, b *Baseline) BaselineDiff {
 	return CompareChecked(current, b, nil)
 }
 
-// CheckedOperations lists the operations a run really sent, written as a baseline names them. A
-// baseline entry for any other operation says nothing about this run: it is neither known nor
-// fixed.
+// AnsweredNothing reports that no operation got an answer: none was sent, or every one sent ended
+// in an error. Such a run says nothing about the API, so no baseline can be recorded from it.
+func (r *ConformResult) AnsweredNothing() bool {
+	for _, op := range r.Operations {
+		if !op.Skipped && op.Blocked == "" && op.Error == "" {
+			return false
+		}
+	}
+	return true
+}
+
+// CheckedOperations lists the operations a run really got an answer from, written as a baseline
+// names them. A baseline entry for any other operation says nothing about this run: it is neither
+// known nor fixed.
 func CheckedOperations(r *ConformResult, neg *NegativeResult) map[string]bool {
 	checked := map[string]bool{}
+	unanswered := map[string]bool{}
 	if r != nil {
 		for _, op := range r.Operations {
-			if !op.Skipped && op.Blocked == "" {
+			switch {
+			case op.Skipped || op.Blocked != "":
+			case op.Error != "":
+				unanswered[op.Method+" "+op.Path] = true
+			default:
 				checked[op.Method+" "+op.Path] = true
 			}
 		}
 	}
 	if neg != nil {
 		for _, p := range neg.Probes {
-			if !p.Skipped {
+			if !p.Skipped && p.Error == "" && !unanswered[p.Method+" "+p.Path] {
 				checked[p.Method+" "+p.Path] = true
 			}
 		}

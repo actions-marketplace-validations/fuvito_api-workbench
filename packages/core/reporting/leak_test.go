@@ -143,7 +143,7 @@ func TestNoConformOutputCarriesWhatOnlyTheResponseHolds(t *testing.T) {
 				}
 				for _, op := range result.Operations {
 					// what the desktop page and the MCP server receive
-					outputs["page findings"] = asJSON(reporting.Explain(op, result.Secrets))
+					outputs["page findings"] = asJSON(reporting.Explain(op, result.Secrets, result.Names))
 					for i, v := range op.Violations {
 						outputs[fmt.Sprintf("violation %d", i)] = v.Error()
 					}

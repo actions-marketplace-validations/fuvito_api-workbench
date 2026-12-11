@@ -1,27 +1,18 @@
+import { COMBINED_ENVIRONMENTS_NOTE } from '@/lib/runEnvironment'
+import { methodClass } from '@/lib/methodColors'
 import { useState, useEffect, useCallback, useRef } from 'react'
 import { RotateCcw, RefreshCw, BarChart2, AlertCircle, ChevronDown, ChevronRight, Download, ChevronDown as ChevronDownSm } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { AccumulatedCoverage } from '@/lib/bridge'
 import { getAccumulatedCoverage, resetAccumulatedCoverage, saveContentToFile, openInSystemViewer, exportCoverageReport } from '@/lib/bridge'
 import { QualityPanel } from './QualityPanel'
+import { inputCls } from '@/lib/styles'
 import { parseOp, specLabel, operationOutcomes, share } from '@/lib/coverage-report'
 
 type Props = {
   workspacePath: string
   specFile?: string | null
   refreshTrigger?: number
-}
-
-const METHOD_COLOR: Record<string, string> = {
-  GET: 'text-sky-400', POST: 'text-emerald-400', PUT: 'text-amber-400',
-  PATCH: 'text-orange-400', DELETE: 'text-red-400', HEAD: 'text-purple-400',
-  OPTIONS: 'text-pink-400',
-}
-
-const METHOD_BG: Record<string, string> = {
-  GET: 'bg-sky-400/10', POST: 'bg-emerald-400/10', PUT: 'bg-amber-400/10',
-  PATCH: 'bg-orange-400/10', DELETE: 'bg-red-400/10', HEAD: 'bg-purple-400/10',
-  OPTIONS: 'bg-pink-400/10',
 }
 
 
@@ -54,7 +45,7 @@ function StatTile({ label, count, total, hint, tone }: {
         <span className="text-sm tabular-nums text-[var(--color-muted-foreground)]">{share(count, total)}%</span>
       </div>
       <div className="text-[11px] text-[var(--color-muted-foreground)] mt-0.5">
-        {hint} <span className="opacity-70">· of {total}</span>
+        {hint} <span>· of {total}</span>
       </div>
     </div>
   )
@@ -73,18 +64,17 @@ function relTime(iso: string): string {
 function OpRow({ op, covered, lastResult }: {
   op: string
   covered: boolean
-  lastResult?: { lastPassed: boolean; lastRunAt: string; lastDurationMs?: number; slowestDurationMs?: number }
+  lastResult?: { lastPassed: boolean; lastRunAt: string; lastDurationMs?: number; slowestDurationMs?: number; failedIn?: string[] }
 }) {
   const { method, path } = parseOp(op)
   return (
     <div className={cn(
       'flex items-center gap-3 px-4 py-2 border-b border-[var(--color-border)] last:border-0 text-xs',
-      !covered && 'opacity-60',
     )}>
       <span className={cn(
         'font-mono font-bold w-16 shrink-0 px-1.5 py-0.5 rounded text-center text-[11px]',
-        METHOD_COLOR[method] ?? 'text-[var(--color-foreground)]',
-        METHOD_BG[method] ?? '',
+        methodClass(method),
+        'method-tint',
       )}>
         {method}
       </span>
@@ -98,7 +88,7 @@ function OpRow({ op, covered, lastResult }: {
         {lastResult
           ? lastResult.lastPassed
             ? <span className="text-emerald-400 font-semibold">✓ Pass</span>
-            : <span className="text-red-400 font-semibold">✗ Fail</span>
+            : <span className="text-red-400 font-semibold" title={lastResult.failedIn?.length ? `Failing in: ${lastResult.failedIn.join(', ')}` : undefined}>✗ Fail</span>
           : <span className="text-[var(--color-muted-foreground)]">—</span>}
       </span>
       <span className="w-24 shrink-0 text-right text-[var(--color-muted-foreground)] tabular-nums">
@@ -131,12 +121,21 @@ function TableHeader() {
 // ── Per-spec detail ───────────────────────────────────────────────────────────
 
 function SpecDetailPanel({
-  entry,
+  entry: all,
+  environment,
+  onEnvironment,
   onReset,
 }: {
   entry: AccumulatedCoverage
+  /** The key of the environment shown, or empty for all of them. */
+  environment: string
+  onEnvironment: (key: string) => void
   onReset: () => void
 }) {
+  const environments = all.environments ?? []
+  const view = environments.find(e => e.key === environment)
+  // coverage is that of every run; the results are those of the environment shown
+  const entry = view ? { ...all, operationResults: view.operationResults, lastRunAt: view.lastRunAt } : all
   const [confirmingReset, setConfirmingReset] = useState(false)
   const [coveredOpen, setCoveredOpen] = useState(true)
   const [missedOpen, setMissedOpen] = useState(true)
@@ -156,6 +155,15 @@ function SpecDetailPanel({
       {/* Totals: four equal tiles. Covered only says an operation was called; passing and failing say
           what happened, so a fully covered spec can still show failures. */}
       <div className="px-6 py-5 border-b border-[var(--color-border)]">
+        {environments.length > 1 && (
+          <label className="flex flex-wrap items-center gap-2 mb-3 text-xs">
+            <span className="text-[10px] font-semibold uppercase tracking-widest text-[var(--color-muted-foreground)]">Environment</span>
+            <select value={view?.key ?? ''} onChange={e => onEnvironment(e.target.value)} className={cn(inputCls, 'text-xs max-w-full')}>
+              <option value="">All environments</option>
+              {environments.map(e => <option key={e.key} value={e.key}>{e.label}</option>)}
+            </select>
+          </label>
+        )}
         {/* Two pairs that each add up: Covered + Not covered = all operations; Passing + Failing = Covered. */}
         <div className="grid grid-cols-2 gap-8">
           <div className="grid grid-cols-2 gap-3">
@@ -167,7 +175,17 @@ function SpecDetailPanel({
             <StatTile label="Failing" count={out.failing} total={out.total} hint="covered, last result failed" tone="fail" />
           </div>
         </div>
-        {out.noResult > 0 && (
+        {environments.length > 1 && (
+          <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+            {view ? 'Passing and Failing are the results of this environment. Coverage and run counts are those of every environment.' : COMBINED_ENVIRONMENTS_NOTE}
+          </p>
+        )}
+        {view && out.noResult > 0 && (
+          <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
+            {out.noResult} covered operation{out.noResult === 1 ? ' was' : 's were'} not run in this environment.
+          </p>
+        )}
+        {!view && out.noResult > 0 && (
           <p className="mt-2 text-[11px] text-[var(--color-muted-foreground)]">
             {out.noResult} covered operation{out.noResult === 1 ? ' has' : 's have'} no recorded result yet; run the scenarios again.
           </p>
@@ -214,6 +232,8 @@ function SpecDetailPanel({
         </div>
       </div>
 
+      <div className="overflow-x-auto @3xl:overflow-visible">
+      <div className="min-w-[56rem] @3xl:min-w-0">
       {(covered.length > 0 || missed.length > 0) && <TableHeader />}
 
       <div className="divide-y divide-[var(--color-border)]">
@@ -227,7 +247,7 @@ function SpecDetailPanel({
             >
               {coveredOpen ? <ChevronDown size={11} className="text-emerald-400 shrink-0" /> : <ChevronRight size={11} className="text-emerald-400 shrink-0" />}
               <span className="text-[10px] font-semibold uppercase tracking-widest text-emerald-400">Covered</span>
-              <span className="text-[10px] text-emerald-400/60 tabular-nums">{covered.length}</span>
+              <span className="text-[10px] text-emerald-400/80 tabular-nums">{covered.length}</span>
             </button>
             {coveredOpen && covered.map(op => (
               <OpRow key={op} op={op} covered={true} lastResult={entry.operationResults?.[op]} />
@@ -263,6 +283,8 @@ function SpecDetailPanel({
           </div>
         )}
       </div>
+      </div>
+      </div>
 
       {entry.quality && <QualityPanel quality={entry.quality} />}
     </div>
@@ -273,7 +295,7 @@ function SpecDetailPanel({
 
 // The reports are built by the Go core (the same renderers the CLI uses); this menu only saves or
 // opens what comes back.
-function ExportMenu({ specFile }: { specFile: string }) {
+function ExportMenu({ specFile, environment }: { specFile: string; environment: string }) {
   const [open, setOpen] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const ref = useRef<HTMLDivElement>(null)
@@ -281,7 +303,7 @@ function ExportMenu({ specFile }: { specFile: string }) {
   async function fetchReport(format: 'csv' | 'markdown' | 'html'): Promise<string | null> {
     setError(null)
     try {
-      const res = await exportCoverageReport(specFile, format)
+      const res = await exportCoverageReport(specFile, format, environment)
       if (res.error) {
         setError(res.error)
         return null
@@ -374,6 +396,9 @@ function downloadText(text: string, filename: string, type: string) {
 
 export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) {
   const [specEntry, setSpecEntry] = useState<AccumulatedCoverage | null>(null)
+  // the choice belongs to a spec: another spec starts with all environments
+  const [choice, setChoice] = useState({ spec: '', key: '' })
+  const environment = choice.spec === specFile && specEntry?.environments?.some(e => e.key === choice.key) ? choice.key : '' 
   const [loading, setLoading] = useState(false)
 
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -413,22 +438,22 @@ export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) 
   }
 
   return (
-    <div className="flex flex-col h-full overflow-hidden">
+    <div className="@container flex flex-col h-full overflow-hidden">
       {/* Header */}
       <div className="shrink-0 flex items-center gap-3 px-4 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-background)]">
         <BarChart2 size={15} className="text-emerald-400 shrink-0" />
         {specFile ? (
           <>
             <div className="flex-1 min-w-0 flex items-baseline gap-1.5">
-              <span className="text-sm font-semibold text-[var(--color-foreground)] shrink-0">{specLabel(specFile)}</span>
+              <span className="text-sm font-semibold text-[var(--color-foreground)] min-w-0 truncate" title={specLabel(specFile)}>{specLabel(specFile)}</span>
               {specFile !== specLabel(specFile) && (
-                <span className="text-xs text-[var(--color-muted-foreground)] truncate" title={specFile}>
+                <span className="hidden @3xl:inline text-xs text-[var(--color-muted-foreground)] truncate" title={specFile}>
                   ({specFile})
                 </span>
               )}
             </div>
             <div className="shrink-0 flex items-center gap-2">
-              {specEntry && <ExportMenu specFile={specFile} />}
+              {specEntry && <ExportMenu specFile={specFile} environment={environment} />}
               <button
                 type="button"
                 onClick={refresh}
@@ -450,12 +475,12 @@ export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) 
         <div className="flex flex-col items-center justify-center flex-1 gap-3">
           <BarChart2 size={36} className="text-[var(--color-muted-foreground)] opacity-20" />
           <p className="text-sm text-[var(--color-muted-foreground)]">Select a spec from the sidebar</p>
-          <p className="text-xs text-[var(--color-muted-foreground)] opacity-60">
+          <p className="text-xs text-[var(--color-muted-foreground)]">
             Click a spec in the Contracts panel to view its details
           </p>
         </div>
       ) : specEntry ? (
-        <SpecDetailPanel entry={specEntry} onReset={handleReset} />
+        <SpecDetailPanel entry={specEntry} environment={environment} onEnvironment={key => setChoice({ spec: specFile ?? '', key })} onReset={handleReset} />
       ) : loading ? (
         <div className="flex flex-col items-center justify-center flex-1 gap-3">
           <RefreshCw size={20} className="animate-spin text-[var(--color-muted-foreground)]" />
@@ -470,7 +495,7 @@ export function CoverageTab({ workspacePath, specFile, refreshTrigger }: Props) 
         <div className="flex flex-col items-center justify-center flex-1 gap-3">
           <BarChart2 size={36} className="text-[var(--color-muted-foreground)] opacity-20" />
           <p className="text-sm text-[var(--color-muted-foreground)]">No data for this spec yet</p>
-          <p className="text-xs text-[var(--color-muted-foreground)] opacity-60">
+          <p className="text-xs text-[var(--color-muted-foreground)]">
             Run a scenario with <code className="font-mono">specFile: {specFile}</code>
           </p>
         </div>

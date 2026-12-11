@@ -65,8 +65,11 @@ export function CoverageSidebarPanel({ workspacePath, selectedSpecFile, onSelect
           <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
             <BarChart2 size={20} className="text-[var(--color-muted-foreground)] opacity-30" />
             <p className="text-xs text-[var(--color-muted-foreground)]">Nothing recorded in Contracts yet</p>
-            <p className="text-[11px] text-[var(--color-muted-foreground)] opacity-60">
-              Run a scenario that names a specFile, or run Check Conformance with "Add to Contracts coverage", and the results appear here
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+              It shows how much of an OpenAPI spec your runs cover: run a scenario that names a specFile, or Check Conformance with "Add to Contracts coverage".
+            </p>
+            <p className="text-[11px] text-[var(--color-muted-foreground)]">
+              A scenario without a spec does not appear here, and that is not a problem: see its result on the scenario and on the Workspace page.
             </p>
           </div>
         ) : entries.map(entry => {

@@ -93,7 +93,9 @@ func main() {
 	fmt.Println("  POST   /admin/reset          restore the sample users and rate limit counters (testing only)")
 	fmt.Println()
 
-	if err := http.ListenAndServe(":8080", mux); err != nil {
+	// this computer only: the sample passwords are public, and listening on every address makes
+	// Windows ask about the firewall at each new build
+	if err := http.ListenAndServe("localhost:8080", mux); err != nil {
 		fmt.Println("server error:", err)
 	}
 }

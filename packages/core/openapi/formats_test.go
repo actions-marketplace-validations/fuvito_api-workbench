@@ -116,8 +116,8 @@ paths:
 	}
 
 	wrong := strings.Replace(doc, `example: "123"`, `example: 5`, 1)
-	if _, err := openapi.ParseBytes([]byte(wrong), "yaml"); err == nil {
-		t.Error("an example of the wrong type is still refused")
+	if other, err := openapi.ParseBytes([]byte(wrong), "yaml"); err != nil || other.IgnoredExampleProblem() == "" {
+		t.Errorf("an example of the wrong type is accepted and reported: %v", err)
 	}
 	if clean, err := openapi.ParseBytes([]byte(formatSpec), "yaml"); err != nil || clean.IgnoredExampleProblem() != "" {
 		t.Errorf("no problem when the examples are fine: %v", err)

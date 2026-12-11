@@ -19,6 +19,25 @@ const overview = {
 }
 
 test.describe('Workspace page', () => {
+  test('keeps the results of each environment apart', async ({ page }) => {
+    await gotoApp(page)
+    const line = (name: string, failed: number) => ({
+      environment: { state: 'file', name, path: `environments/${name}.yaml` },
+      scenarios: 1, passed: 1 - failed, failed, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-21T10:00:00Z',
+    })
+    await page.evaluate(o => { (window as any).__bridge.workspaceOverview = o }, {
+      ...overview,
+      lastRun: { at: '2026-11-21T10:00:00Z', scenario: 'Users', status: 'passed', environment: line('before', 0).environment, environments: [line('after', 1), line('before', 0)] },
+    })
+    await page.getByRole('navigation', { name: 'Activity' }).getByRole('button', { name: 'Workspace' }).click()
+
+    const results = page.getByRole('list', { name: 'Results by environment' }).getByRole('listitem')
+    await expect(results).toHaveCount(2)
+    await expect(results.nth(0)).toContainText('after: 1 scenario, 1 failed')
+    await expect(results.nth(1)).toContainText('before: 1 scenario, none failed')
+    await expect(page.getByTestId('last-run')).toContainText('Latest: PASSED Users · before')
+  })
+
   test('is the first rail item and shows the state of the workspace', async ({ page }) => {
     await gotoApp(page)
     await page.evaluate(o => { (window as any).__bridge.workspaceOverview = o }, overview)
@@ -235,7 +254,7 @@ test.describe('Workspace page', () => {
     await page.getByRole('tab', { name: /Workspace/ }).click()
     await lit('Workspace')
     await expect(sidebar).toHaveCount(0)
-    await page.getByRole('button', { name: 'Check Conformance' }).click()
+    await rail.getByRole('button', { name: 'Check Conformance' }).click()
     await expect(page.getByRole('tab', { name: /Check Conformance|Conformance/ }).first()).toBeVisible()
     await lit('Check Conformance')
     await notLit('Workspace')
@@ -268,5 +287,36 @@ test.describe('Workspace page', () => {
     await expect(sidebar).toBeVisible()
     await expect(rail.getByRole('button', { name: 'Scenarios' })).toHaveAttribute('aria-current', 'page')
     await expect(sidebar.getByRole('button', { name: 'Run Log' }).or(sidebar.getByText('Run Log'))).toBeVisible()
+  })
+})
+
+test.describe('Workspace page — what do you want to do', () => {
+  const empty = { ...overview, requests: 0, scenarios: 0, specs: [], attention: [] }
+
+  for (const [state, data, contractButton] of [
+    ['with content', overview, 'Open Scenarios'],
+    ['empty', empty, 'Create your first scenario'],
+  ] as const) {
+    test(`shows both main buttons without scrolling at 900 x 600, ${state}`, async ({ page }) => {
+      await page.setViewportSize({ width: 900, height: 600 })
+      await gotoApp(page)
+      await page.evaluate(o => { (window as any).__bridge.workspaceOverview = o }, data)
+      await page.getByRole('navigation', { name: 'Activity' }).getByRole('button', { name: 'Workspace' }).click()
+
+      const start = page.getByRole('region', { name: 'What do you want to do?' })
+      await expect(page.getByTestId('workspace-reminder')).toBeVisible()
+      for (const name of [contractButton, 'Check Conformance']) {
+        await expect(start.getByRole('button', { name, exact: true })).toBeInViewport({ ratio: 1 })
+      }
+    })
+  }
+
+  test('leads from an empty workspace to naming the first scenario', async ({ page }) => {
+    await gotoApp(page)
+    await page.evaluate(o => { (window as any).__bridge.workspaceOverview = o }, empty)
+    await page.getByRole('navigation', { name: 'Activity' }).getByRole('button', { name: 'Workspace' }).click()
+
+    await page.getByRole('button', { name: 'Create your first scenario' }).click()
+    await expect(page.getByTestId('sidebar').getByRole('textbox').last()).toBeFocused()
   })
 })

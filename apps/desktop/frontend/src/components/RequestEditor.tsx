@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react'
 import { cn } from '@/lib/utils'
 import { inputCls, selectCls } from '@/lib/styles'
-import { METHOD_COLOR, HTTP_METHODS, HTTP_REQUEST_HEADERS } from '@/lib/httpUtils'
+import { HTTP_METHODS, HTTP_REQUEST_HEADERS } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import type { HttpMethod } from '@/lib/httpUtils'
 import type { KVPair, BodyState, AuthState } from '@/types'
 import { KeyValueEditor } from '@/components/KeyValueEditor'
@@ -73,7 +74,7 @@ export function RequestEditor({
         <select
           value={method}
           onChange={e => onMethodChange(e.target.value as HttpMethod)}
-          className={cn(selectCls, 'font-mono font-semibold px-2 py-1', METHOD_COLOR[method])}
+          className={cn(selectCls, 'font-mono font-semibold px-2 py-1', methodClass(method))}
         >
           {HTTP_METHODS.map(m => (
             <option key={m} value={m}>{m}</option>
@@ -95,7 +96,7 @@ export function RequestEditor({
           className={cn(inputCls, 'font-mono px-3 py-1')}
           // The URL is the most important field: it keeps a usable width and the timeout and redirect
           // options wrap to a second line when the window is narrow, instead of squeezing it.
-          wrapperClassName="min-w-[16rem]"
+          wrapperClassName="min-w-[min(16rem,100%)]"
           envVarNames={envVarNames}
         />
 
@@ -108,7 +109,7 @@ export function RequestEditor({
             onChange={e => onTimeoutChange(e.target.value === '' ? 0 : Number(e.target.value))}
             placeholder="default"
             className={cn(
-              'w-16 text-right',
+              'w-20 text-right',
               inputCls, 'px-2 py-1',
             )}
           />
@@ -190,14 +191,14 @@ export function RequestEditor({
       )}
 
       {/* Tabs */}
-      <div className="flex border-b border-[var(--color-border)] px-3 shrink-0">
+      <div className="flex overflow-x-auto border-b border-[var(--color-border)] px-3 shrink-0">
         {(['Query Params', 'Headers', 'Body', 'Auth'] as const).map(tab => (
           <button
             key={tab}
             type="button"
             onClick={() => setActiveTab(tab)}
             className={cn(
-              'flex items-center gap-1 px-3 py-1.5 text-xs border-b-2 transition-colors',
+              'shrink-0 whitespace-nowrap flex items-center gap-1 px-3 py-1.5 text-xs border-b-2 transition-colors',
               activeTab === tab
                 ? 'border-[var(--color-accent)] text-[var(--color-foreground)]'
                 : 'border-transparent text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]',

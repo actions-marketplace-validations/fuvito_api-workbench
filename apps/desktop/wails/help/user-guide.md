@@ -1,6 +1,6 @@
 # Clear Signal User Guide
 
-**Version:** 0.13.5
+**Version:** 0.28.8
 
 ---
 
@@ -13,7 +13,7 @@
 5. [Environments and variables](#5-environments-and-variables)
 6. [Sending requests and reading responses](#6-sending-requests-and-reading-responses)
 7. [Importing an OpenAPI specification](#7-importing-an-openapi-specification)
-8. [Scenarios and API Contract Validation](#8-scenarios-and-api-contract-validation)
+8. [Scenarios and Contract Validation](#8-scenarios-and-contract-validation)
 9. [Contracts — coverage tracking](#9-contracts--coverage-tracking)
 10. [CLI usage](#10-cli-usage)
 11. [CI/CD integration](#11-cicd-integration)
@@ -41,23 +41,58 @@ The app always starts on the landing page; recent workspaces are listed there. T
 
 **Recent workspaces:** The landing page (shown when no workspace is open) lists your recently used workspaces. If you have opened a workspace before, a **Resume** button appears at the top — it reopens the most recent workspace in one click. The File menu → Recent Workspaces submenu lists up to ten recent paths from anywhere in the app.
 
+### Tips
+
+The first time a workspace opens after the app starts (not on the landing page, before one is open), a **Tips** window shows short highlights: what Contract Validation and Spec Conformance are, and things the app and `clrsig` can do, each with a command to copy or a picture of the app (with sample data) where one helps. The first time, the two purposes come first; after that the order is random. Move with **Previous** and **Next** or the arrow keys, and close it with **Close** or Escape.
+
+Tick **Don't show tips when the app starts** to stop it. **Help → Tips…** opens the tips at any time, with or without a workspace; clear the box there to see them at start again.
+
 ### The Workspace page
 
 Opening a workspace (File → Open or New Workspace, a recent entry, or Help → Dev Servers) opens the **Workspace** page as the leftmost tab, followed by the workspace's first request (if it has one), and leaves the Workspace page active. It is the first item in the Activity Rail, so you can come back to it at any time; the tabs you already had open stay open behind it. Its icon opens the Workspace sidebar (see below).
 
-**Every rail icon works the same way.** Workspace, Requests, Scenarios, Contracts, Check Conformance and CLI Command Builder each have a sidebar on the left and a tab on the right. Clicking an icon shows its sidebar and brings back the tab you last had open under that icon (the last request, the last scenario or Run Results tab, the Workspace page, and so on); if nothing is open under it yet, the sidebar shows and your current tab stays. Clicking the lit icon again collapses the sidebar. Clicking a tab lights its icon and points the sidebar at that icon; it never opens or closes the sidebar, so a collapse you chose is kept. The last tab of each icon is remembered for the session only. **The Workspace sidebar** shows the workspace name, an environment selector (the same choice as in the status bar) with where the choice came from, the **Needs attention** list (one line each; clicking one shows the Workspace page at that item) and the counts of requests, scenarios and specs (clicking a count shows that icon's sidebar). It reads the same snapshot as the Workspace page, so the two always agree. **The Check Conformance sidebar** lists the workspace's spec files and environments (the first row, *Active environment*, means the one chosen in the status bar); clicking one fills the matching field on the page and shows the page, the choice on the page is marked, and after a run a *Last result* card shows Covered, Passing and Failing (click it to go back to the report). **The CLI Builder sidebar** lists the commands (`clrsig run`, `conform`, `diff`, ...) with their one-line goals; clicking one selects it on the page, and the selected command is marked. Both only pick inputs: every option stays on the page.
+**The Activity Rail** is the bar on the far left. From the top it holds **Workspace**, set apart as the home page, then **Requests**, **Scenarios**, **Check Conformance** and **Contracts**, and at the bottom **CLI Command Builder**, Settings and Help. It shows names beside the icons; **Collapse** leaves only the icons, and the app remembers your choice.
 
-The page shows, at a glance:
+**Every rail icon works the same way.** Workspace, Requests, Scenarios, Check Conformance, Contracts and CLI Command Builder each have a sidebar on the left and a tab on the right. Clicking an icon shows its sidebar and brings back the tab you last had open under that icon (the last request, the last scenario or Run Results tab, the Workspace page, and so on); if nothing is open under it yet, the sidebar shows and your current tab stays. Clicking the lit icon again collapses the sidebar. Clicking a tab lights its icon and points the sidebar at that icon; it never opens or closes the sidebar, so a collapse you chose is kept. The last tab of each icon is remembered for the session only. **The Workspace sidebar** shows the workspace name, an environment selector (the same choice as in the status bar) with where the choice came from, the **Needs attention** list (one line each; clicking one shows the Workspace page at that item) and the counts of requests, scenarios and specs (clicking a count shows that icon's sidebar). It reads the same snapshot as the Workspace page, so the two always agree. **The Check Conformance sidebar** lists the workspace's spec files and environments (the first row, *Active environment*, means the one chosen in the status bar); clicking one fills the matching field on the page and shows the page, the choice on the page is marked, and after a run a *Last result* card shows Covered, Passing and Failing (click it to go back to the report). **The CLI Builder sidebar** lists the commands (`clrsig run`, `conform`, `validate`, `diff`, `impact`, `coverage list`, `coverage quality`, `coverage reset`, `bundle validate`, `bundle run`, `bundle import`, `bundle export`, `generate`, `request`, `init`, `init github-actions`, `config show`, `import`) under their headings, with their one-line goals; clicking one selects it on the page, and the selected command is marked. Both only pick inputs: every option stays on the page.
+
+**What do you want to do?** is at the top of the page. Every button here only opens something: nothing is run, sent or imported until you do it on the page or panel that opens.
+
+| Card or line | Button | What it opens |
+|---|---|---|
+| **Contract Validation**: check that what worked still works. No spec needed. | **Open Scenarios** | The Scenarios sidebar and the last scenario tab |
+| The same card, in a workspace with no scenarios | **Create your first scenario** | The Scenarios sidebar, with the name box for a new scenario |
+| | **Browse templates** | The scenario template gallery |
+| **Spec Conformance**: check that an API behaves as its OpenAPI spec says. | **Check Conformance** | The Check Conformance page; press Run there |
+| Or try a single endpoint | **Send a request** | The Requests sidebar and a new, unsaved request |
+| In a workspace with no requests and no scenarios: have an OpenAPI spec or a collection? | **Import it as requests** | The import choices: OpenAPI spec, Postman collection, Insomnia export |
+
+A Contract Validation run checks what your scenarios assert. Consumer needs that no test covers are not protected.
+
+Below it, the page shows, at a glance:
 
 - **A reminder line** at the top: which environment is active and where that choice came from (*remembered for this workspace*, *chosen this session*, *temporary workspace, not remembered* or *none chosen*), and how many things need attention. Dismiss it with the cross.
 - **Needs attention:** things that would make a run fail or mislead. Each says what is wrong, where, why it matters and how to fix it, with a button that goes there. The items are: no environment selected although scenarios use placeholders only an environment can supply; a placeholder that a scenario uses but the selected environment does not define (and nothing in the scenario defines either); an environment value that refers to a process variable (`${NAME}`) that is not set; a scenario that cannot be parsed or fails validation; a `requestRef` whose request file is missing; a `specFile` that does not exist (or lies outside the workspace, shown as information); and a spec whose last recorded run had failing operations. The page informs; it never blocks a run.
 - **Specs** that scenarios name, whether each file is found, missing, outside the workspace or a URL (URLs are never fetched here), and the Contracts totals recorded for it.
-- **Last results:** the most recent scenario run in this workspace and how many scenarios failed the last time they ran. This comes from the run log kept on disk, so it survives a restart.
+- **Last results:** the latest scenario run, then one line for each environment with how many scenarios it has and how many failed there (see [which run counts](#which-run-counts)). This comes from the run log kept on disk, so it survives a restart.
 - **Contents and Environment:** counts of requests, scenarios, environments and specs, and the environment's variables as *set* or *unset*. A secret value is never shown.
 
 Only what is sent counts as a use of a placeholder (URL, headers, query, body, auth and assertions, including the request files a step points at); notes, labels and descriptions do not. The page reads the workspace when it opens, whenever you come back to its tab, after a scenario run, when you change the environment, and when you press **Refresh**. It only reads; it never changes a file.
 
 When you close or switch workspaces and have unsaved tabs, the confirmation also tells you what will be remembered (for example *The environment "Staging" will be remembered for this workspace.*).
+
+### Dev Servers
+
+**Help → Dev Servers** starts a sample API on your computer and opens a temporary workspace for it.
+
+**Demo Server** is a well-behaved sample API; its temporary workspace includes its spec as `specs/openapi.yaml` (which its scenarios use too, so scenario runs and conformance runs share one Contracts card) and an environment that supplies every value the spec needs, so **Check Conformance** can choose that spec and run (reads only, all of which pass).
+
+**Conformance Server** is a deliberately imperfect one for trying Spec Conformance: its spec (**Help → Dev Servers → Conformance Server API Spec**) is correct, but six operations break it, one for each kind of problem the check finds: `GET /products/{id}` returns `price` as a string, `GET /categories` omits the required `name`, `GET /orders` returns `id` as a string, `GET /widgets` is served as `text/plain` although the spec says JSON, `GET /inventory` never sends the required `X-Total-Count` header, and `GET /status` answers `503`, which the spec does not declare. Download `/openapi.yaml` and `/environment.yaml` from the server's address (shown in the status bar) and run `clrsig conform openapi.yaml --env environment.yaml --base-url http://localhost:PORT`: exactly those six fail. The environment sets `id` and `name`, which the generated requests use as placeholders. For the desktop, choose **Help → Dev Servers → Start Conformance Server**: like the Demo Server, it starts the server and opens a temporary workspace with the spec and a `local` environment, with a sample scenario and requests, so **Check Conformance** and the Scenarios panel work at once (stopping the server removes that workspace and reopens your previous one; stop the Demo Server first, since only one temporary workspace can be open).
+
+Both temporary workspaces hold a `clrsig.yaml` (spec, environment, the server's port, read-only), so in that folder `clrsig conform` and `clrsig run` need no arguments; the Demo Server's `run` covers its full-coverage scenarios, which pass. If a server's usual port is taken, **Settings → Dev servers** lets you set a fixed port for each (0 picks a free one automatically); a fixed port that is already in use stops the server and says so.
+
+To see the app wait, open **6-misc** in the Demo Server’s workspace: **Slow Request** is answered after 2 seconds, and **Timeout Request** gives up after 3 seconds of a 5 second wait, so it fails on purpose.
+
+**Contract Validation Server:** a shop API with **no spec**, for trying Contract Validation. Its temporary workspace has scenarios for an API you **use** and one you **serve**, and two environments: `before`, selected when it opens, where everything passes, and `after`, a later release. Switch the environment and run again: a renamed field, a number sent as text, a changed status value and status code, a renamed token (the step that needs it is not sent) and a changed error body are caught. A new field is harmless and passes. A changed currency also passes, because nothing asserts it: add the assertion the last scenario describes to catch it. Reports say **Spec: none used**. Only one dev server workspace can be open at a time.
 
 ---
 
@@ -192,13 +227,15 @@ Variables marked `secret: true` in an environment file are redacted in the respo
   secret: true
 ```
 
-The application substitutes `${VAR}` references from the process environment **when a run starts**, never when an environment file is read or saved, so the real value is never written back to disk. Write `$${VAR}` for the literal text `${VAR}`. If a referenced variable is not set on the machine, the text is left as written and `clrsig run`, `conform`, `request` and `bundle run` print one warning naming it (it is a warning, not an error, so an unused variable cannot fail a run).
+The application substitutes `${VAR}` references from the process environment **when a run starts**, never when an environment file is read or saved, so the real value is never written back to disk. Write `$${VAR}` for the literal text `${VAR}`. If a referenced variable is not set on the machine, the text is left as written and `clrsig run`, `conform`, `request` and `bundle run` print one warning naming it (it is a warning, not an error, so an unused variable cannot fail a run). **A request that uses such a value is not sent**, also through a variable built from it: the step or operation fails and names the process variable. This holds in the app, `run`, `bundle run`, `conform`, `request` and `mcp`; a negative probe that would carry it is skipped. A value given with `--var`, or extracted by a step, takes its place. `$${VAR}`, and `${VAR}` written directly in a request, are plain text and are sent. A variable that is set but empty counts as set. An assertion that uses such a value does not hold the request back. Up to 0.17.0 the request was sent with the text of the reference.
 
 Secret values are also kept out of **reports**: wherever one would appear (an assertion's actual value, an error message), it is replaced by `***`, in every format. See [Secrets in reports](#secrets-in-reports).
 
 ---
 
 ## 6. Sending requests and reading responses
+
+**A request with a value nothing defines is not sent.** If a `{{name}}` in the address, a parameter, a header, the body or the authentication has no value, the app says `not sent: no value for {{name}}` instead of sending the braces to the server; **Run folder** does the same for each request. Add the value to the environment, or choose an environment that has it. Releases up to 0.13.5 sent it as written.
 
 1. Set the HTTP method (GET, POST, PUT, PATCH, DELETE, HEAD, OPTIONS) using the dropdown.
 2. Enter the URL. Pasting a URL containing a query string (e.g. `https://api.example.com/items?page=1&limit=20`) automatically extracts the parameters into the **Query Params** tab.
@@ -222,7 +259,7 @@ The per-request timeout field (bottom-left of the editor) overrides the global d
 
 The right panel shows:
 
-- **Status code** — colour-coded: green (2xx), blue (3xx), amber (4xx), red (5xx). Error responses show **Network Error** in red.
+- **Status code** — colour-coded: green (2xx), blue (3xx), amber (4xx), red (5xx). A request with no response shows why in one of three ways: **Network Error** in red (the connection or the answer failed), **Not Sent** (nothing went to the network, for example a `{{name}}` with no value or an address that cannot be used), or **Cancelled** (you stopped it). The message below says what happened. Releases up to 0.15.0 called all three Network Error. For a server name that cannot be looked up, a refused connection, a TLS or certificate problem and a timeout, a short account above the message says what happened and what to check. After a timeout, the server may still have received the request and acted on it.
 - **Duration and size** — total round-trip time and response body size.
 - **Timing breakdown** — a stacked bar showing DNS lookup, TCP connect, TLS handshake, time-to-first-byte, and body transfer time. Hover each segment for the exact millisecond value.
 - **Body** — JSON responses are syntax-highlighted and pretty-printed. Click the toggle to switch between pretty and raw view. The search icon (Ctrl+F) opens an in-panel find bar. The copy icon copies the body to the clipboard.
@@ -240,7 +277,11 @@ Open the **Requests** panel and switch to its **History** view (next to the requ
 - **Re-run button (↺):** hover over any entry to reveal a re-run button on the right edge. Clicking it restores the request *and* immediately sends it, so you can replay a previous call in one click.
 - **Clear history** shows a confirmation prompt before removing all entries.
 
-Network errors (DNS failure, connection refused, TLS errors, timeout) are recorded in history with a **Network Error** status and 0ms duration, so failed requests appear alongside successful ones.
+For a name that cannot be looked up, a refused connection, a TLS or certificate problem and a timeout, a plain explanation with what to check is shown above the unchanged error, on the request screen, in a scenario step, and in scenario reports. Its ID (`CS-NET-001` to `CS-NET-004`) is listed in **What We Check**.
+
+Three more explanations use what the run or the response shows: a value that was missing because an earlier step did not extract it (`CS-HINT-001`), a `429` or `503` that says how long to wait (`CS-HINT-002`), and what a `401` shows about sign-in (`CS-HINT-003`). In a scenario they appear only on a step that failed, and not about a status the step asserts and got. The last two also appear for a single request. They state what was seen and what to check, not the cause.
+
+Network errors (DNS failure, connection refused, TLS errors, timeout) are recorded in history with a **Network Error** status and 0ms duration, so failed requests appear alongside successful ones. A request that was not sent is not recorded.
 
 ---
 
@@ -260,9 +301,27 @@ POST/PUT/PATCH operations get a JSON body template built from the request schema
 - Any other property becomes a `{{placeholder}}` named after it, **typed**: `"{{title}}"` for a string, and a bare `{{price}}` for a number, boolean, array or object, so that setting `price` to `9.99`, `inStock` to `true` or `tags` to `["a","b"]` in the environment produces valid JSON. Because a bare placeholder is not valid JSON until it is filled in, the **Format** button understands them.
 - `allOf` schemas are merged (properties and required lists); for `oneOf` and `anyOf` the first branch is used; an array body becomes an array of the item template; nested objects and arrays stay one placeholder holding a JSON value.
 
+**A spec must be one document.** A `$ref` to another file or web address is not read, in the app or in any command; the error says so. Combine a split spec into one file first, for example with Redocly CLI: `redocly bundle openapi.yaml -o bundled.yaml`.
+
 If a placeholder has no value when a request runs, it is not sent (see "Operations that cannot be sent" under `conform`).
 
 After import, the workspace panel refreshes and you can open any generated request by clicking it in the tree.
+
+### Start from a spec: a new workspace
+
+If you have an OpenAPI spec and no workspace yet, **File > Start from a Spec…** (also on the first screen, and on the Workspace page of an empty workspace) makes one:
+
+1. Choose the spec: a file, or its web address. The dialog shows its title and number of operations.
+2. Choose the server the requests go to. The address the spec declares is filled in.
+3. Choose the folder, leave **Make read-only smoke scenarios** ticked or clear it, press **Preview**, read what will be made, then press **Create**.
+
+It makes a copy of the spec in `specs/`, `clrsig.yaml`, `environments/local.yaml` and `ci.yaml`, a `scenarios/` folder and one request file per operation. **A file that is already there is never changed.** Nothing is sent to the API. The values the requests need (a token, an id) are listed in the dialog and, as comments, in the environment files. **Open and Check Conformance** goes on to a check that sends only `GET` and `HEAD`; **Open and run the smoke scenarios** runs the scenario files just made, with the workspace's active environment (the local one for a new workspace).
+
+**Smoke scenarios** go into `scenarios/smoke/`, one file per tag. Each step is a `GET` or `HEAD` operation, and checks the status the spec declares and the response against the spec. An operation gets no step, and the dialog lists it with the reason, when it may change data, needs a request body, needs a value or a sign-in the environment does not have, declares no `2xx` response, or when its response could not be matched to it in the spec. **A pass shows only that those reads answered as the spec says.** It says nothing about writes, signing in, data handed from one request to the next, or needs of your consumers that the spec and these checks do not cover. Parameter values are the spec's examples: if your server does not have one, the step fails; change the value in the scenario. Some APIs change things on a `GET`: run them only against a server where that is acceptable.
+
+A secured operation, or one with an id and no example, gets a step only if `environments/local.yaml` in the folder already has the value. Scenario files are never replaced: to make them again after adding a value, delete the file first. On the command line, `clrsig init --smoke --spec <file or address>` makes the same files.
+
+It needs OpenAPI 3.0 or 3.1; for Swagger 2.0 use the import above. A spec is only needed for what this does: to check that something that worked still works, write a scenario, with or without a spec.
 
 ### Importing a bundle (environments + scenarios)
 
@@ -276,6 +335,8 @@ A **bundle** is one document that holds environments, reusable requests and seve
 6. If some files already exist, choose **Rename** (keep both, saved as `name-2.yaml`), **Skip** or **Overwrite**.
 7. Click **Import**.
 
+**Copy CLI command** copies the `clrsig bundle import` command that does the same with your choices. If you pasted the bundle, or changed it after opening the file, save its text as `bundle.yaml` first, as the note says.
+
 The result is ordinary request, scenario and environment files under `requests/`, `scenarios/` and `environments/`. Nothing is written until you click Import, and a bundle with any problem is not imported at all. Select the new environment afterwards. The bundle format is described in the Format Spec under **Bundle File**.
 
 ### Exporting a bundle
@@ -283,7 +344,7 @@ The result is ordinary request, scenario and environment files under `requests/`
 **File → Export → Bundle (environments + requests + scenarios)…** saves everything in the open workspace as one bundle file — handy for sharing a test suite, moving it to another workspace, or giving an AI assistant your existing tests as context.
 
 - Choose where to save it. A confirmation lists how many environments, requests and scenarios were written.
-- **Values marked secret are replaced with `CHANGE_ME`.** A credential written directly in a request or scenario is not, so read the file before sharing it. The workspace is not changed, and the message tells you how many values were replaced. After importing such a bundle, put the real values in the environment files: until then, `CHANGE_ME` is what gets sent (`clrsig bundle run` alone refuses to send it).
+- **Values marked secret are replaced with `CHANGE_ME`.** A credential written directly in a request or scenario is not, so read the file before sharing it. The workspace is not changed, and the message tells you how many values were replaced. After importing such a bundle, put the real values in the environment files: until then those secrets have no value, and a request that uses one is not sent.
 - Files that cannot be read (for example a request with a YAML error) are skipped and listed in the message.
 - Import the file in another workspace with **File → Import → Bundle…**; scenarios keep working with the requests they refer to.
 
@@ -291,11 +352,27 @@ Unlike **Export Workspace** (a ZIP of the raw files, secrets included), a bundle
 
 ---
 
-## 8. Scenarios and API Contract Validation
+## 8. Scenarios and Contract Validation
 
-A **scenario** is a YAML or JSON file that runs a sequence of HTTP requests in order, extracts values from responses, passes them to later steps via `{{variable}}` interpolation, and asserts that each response matches the declared contract.
+A **scenario** is a YAML or JSON file that runs a sequence of HTTP requests in order, extracts values from responses, passes them to later steps via `{{variable}}` interpolation, and asserts that each response is what you rely on.
 
-Scenarios are the primary tool for **Spec Conformance Testing**: proving that your API honours its OpenAPI specification end-to-end, in a repeatable, automatable way.
+Clear Signal has two purposes. Both apply whether you **use** an API or **serve** one.
+
+| | **Contract Validation** | **Spec Conformance** |
+|---|---|---|
+| The question | Is a working agreement still kept? Can I still use these endpoints as before, and will my change break a consumer? | Does the implementation behave as the spec says, with no drift? |
+| Needs a spec? | **No.** A spec helps. | **Yes.** |
+| Main tools | Scenarios and requests with your assertions, run again against a non-production environment | `clrsig conform` and the Check Conformance page; a scenario with a `specFile:` also compares its responses |
+
+Without a spec, only what your assertions say is checked, so a change nothing asserts goes unnoticed, and only the needs of consumers that your scenarios cover are protected.
+
+Scenarios are the main tool for **Contract Validation**. With a `specFile:` (or `--spec`) they also serve **Spec Conformance**, because each response is compared with the spec as well.
+
+**No spec is information, not a problem.** When a scenario runs without a spec, the app and every report say so (**Spec: none used**), and the verdict and exit code do not change. When a spec **is** named or asked for and cannot be loaded, that is a problem: nothing is sent.
+
+**A run that sends nothing is not a pass.** A scenario with no steps, or with every step disabled or skipped, is shown as **NOTHING CHECKED**, here, in **Run All** and in every report; the exit code of `clrsig run` stays `0`. It is not added to coverage; the run log shows it as **Not run**. In reports, JSON has `outcome` (`passed`, `failed`, `nothing-checked`) after `reportVersion` and `clrsigVersion`; use it to gate a script. Reports in every format also say which responses were not compared with the spec, or that no spec was used (`specUsed` in JSON).
+
+**A spec that cannot be loaded stops the run.** When a scenario names a `specFile:` that is missing, cannot be reached or does not parse, the app sends nothing and says so under the header (**Scenario could not start**), as `clrsig run` does. **Run All** counts it as failed, shows the reason, and an exported report holds it as a failure. Releases up to 0.16.1 ran it without the check, with a separate warning, and could show it as passed.
 
 ### Scenario file format
 
@@ -422,7 +499,7 @@ steps:
       - {type: status, operator: eq, expected: 200}
 ```
 
-Keep the client secret out of the file: in the environment, give `clientSecret` the value `${CLIENT_SECRET}` with `secret: true`, and set `CLIENT_SECRET` in your CI secrets. Reports mask secret environment values, and an extracted value whose name looks secret (`accessToken`) is masked too. The token is fetched once per scenario run; put the token step first in each scenario that needs it. Values that contain `&`, `=` or other special characters must be URL-encoded in a form body. Flows that need a browser (authorization code, PKCE) are not supported: paste a token into an environment variable instead.
+Keep the client secret out of the file: in the environment, give `clientSecret` the value `${CLIENT_SECRET}` with `secret: true`, and set `CLIENT_SECRET` in your CI secrets. Reports mask secret environment values, and an extracted value whose name looks secret (`accessToken`) is masked too. The token is fetched once per scenario run; put the token step first in each scenario that needs it. Values that contain `&`, `=` or other special characters must be URL-encoded in a form body. Flows that need a browser (authorization code, PKCE) are not supported: paste a token into an environment variable instead. A variable name that happens to contain a secret value stays readable; the value is masked wherever it stands on its own.
 
 ### Step fields
 
@@ -433,7 +510,7 @@ Keep the client secret out of the file: in the environment, give `clientSecret` 
 | `request` | Inline request definition. Alternatively, use `requestRef: path/to/file.yaml` to reference a saved request file. Use one or the other, never both. |
 | `extractions` | Pull values from the response into runtime variables for subsequent steps. |
 | `assertions` | Checks that must pass for the step to succeed. |
-| `failPolicy` | What to do if an assertion fails: `stop` (default — skips remaining steps), `continue` (keeps going), `skip` (skips this step if a previous one failed). |
+| `failPolicy` | What to do if an assertion fails: `stop` (default — skips remaining steps), `continue` (keeps going), `skip` (skips **this** step if the step before it failed). Only that step counts: after a failure and then a passing step, a `skip` step runs. It also runs when the step before it was itself skipped by `skip`. A disabled step does not count. |
 | `disabled` | `true` skips the step without counting it as a failure. |
 | `validateSpec` | With `specFile` set, validate this step's response against the spec (default `true`). `false` opts the step out. |
 | `timeoutMs` | Timeout for this step in milliseconds; overrides the request's own `timeout` and the global default. |
@@ -473,7 +550,27 @@ Keep the client secret out of the file: in the environment, give `clientSecret` 
 
 Open a scenario tab and click **Run** in the scenario header bar. While the scenario is running the button changes to **Stop** (amber square icon) — click it at any time to cancel the in-flight run. Steps that have already completed are preserved in the results view; the remaining steps are marked cancelled.
 
-After a run, select a step to see exactly what happened: a blue **Request** section shows the request as it was sent (the URL with its query parameters, the headers and the body, with variables and dynamic values filled in) and a green **Response** section shows the status, time, headers and body that came back. Credentials are masked in the request: `Authorization`, cookies, API keys, tokens and any value of a secret variable appear as `***`. The same two sections appear for each step in the run log.
+After a run, select a step to see exactly what happened: a blue **Request** section shows the request as it was sent (the URL with its query parameters, the headers and the body, with variables and dynamic values filled in) and a green **Response** section shows the status, time, headers and body that came back. Credentials are masked in the request: `Authorization`, cookies, API keys, tokens and any value of a secret variable appear as `***`. In the run log, the same two sections appear only for a run whose result is still saved, which is the latest run of that scenario; other rows show a summary and say so. If the environment you chose cannot be read, nothing is sent and the result says which file and why.
+
+**Cookies are not kept between steps** (from 0.28.6; up to 0.28.5 the app, unlike `clrsig`, sent them back by itself). For a session, add an extraction to the login step (source `header`, path `Set-Cookie`, variable `sessionCookie`) and give the later steps a header `Cookie: {{sessionCookie}}`.
+
+#### Which run counts
+
+The same scenario often runs against several environments, so the app keeps a current result **for each scenario in each environment**. A pass in one never replaces a failure in another.
+
+| Latest run | What happens to the current result in that environment |
+|---|---|
+| A run from the first step, passed or failed | It replaces it. This is how a failure is cleared; the failure stays in the run log |
+| A run from a later step, or a cancelled run, in which something failed | It becomes failed. The request that **Cancel** cut off does not count as a failure |
+| A run from a later step, or a cancelled run, in which nothing failed | A failure **stays**. A scenario with only such runs is **not fully run** |
+| A run that sent nothing | Nothing is cleared. The log shows **Not run** and why |
+
+- Runs are grouped by **environment file**, not by server address. If you point one file at another system, the results stay in one group. Each run log row shows where its requests went when you expand it.
+- **Notes after a run.** When a run passes, a note above the scenario can say that its current result in another environment is a failure, that a partial run left a failure standing, or that a changed scenario or spec replaced a failure. The notes state what ran; they do not say whether anything is fixed. **Run All** does not show them: read the Workspace page.
+- **Runs logged by earlier releases** are shown as **Environment not recorded** until the scenario has a run from the first step in any environment. After that they are only in the run log. That run may have used another environment than the old failure.
+- An environment whose file is gone keeps its line, marked **environment file not found**. Scenarios that no longer exist are not counted.
+- **Contracts keeps results per environment too:** across all environments an operation is Failing if its latest run in any of them failed (see Contracts). Runs of `clrsig` are not in the run log, but their coverage is recorded when they are given `--workspace`.
+- **What the log keeps:** the environment's file and name, `scheme://host:port` of the requests (`[redacted]` if it holds a known secret value), the first step, whether the run was cancelled, the seed of random values, and a keyed mark that says whether the scenario or spec changed. It keeps **no environment or variable values**, and for a run that sent nothing a fixed reason instead of the error text. The mark's key is `~/.clrsig/history.key`; it does not protect against someone who can read that folder.
 
 ### Running all scenarios (Run All)
 
@@ -522,6 +619,10 @@ Click the **Contracts** icon (bar chart) in the Activity Rail to open the sideba
 
 Click a spec card to view its full detail in the main area.
 
+Contracts shows how much of an OpenAPI spec your runs cover, so a scenario without a `specFile` does not appear here. This is not a problem: Contract Validation needs no spec. See those results on the scenario itself and under **Last results** on the [Workspace page](#the-workspace-page).
+
+A spec file is one card however its path was written, named by its path from the workspace root. A spec given as a web address has a card of its own, apart from a file of the same name, and each card says which it is.
+
 ### The Contracts tab (main area)
 
 At the top, four equal tiles give the totals, each as a count and its share of all operations in the spec:
@@ -529,7 +630,9 @@ At the top, four equal tiles give the totals, each as a count and its share of a
 - **Covered**: operations that at least one scenario calls.
 - **Not covered**: operations no scenario calls (the same list as the *Not covered* section of the table).
 - **Passing**: covered operations whose most recent result passed.
-- **Failing**: covered operations whose most recent result failed.
+- **Failing**: covered operations whose most recent result failed in at least one environment.
+
+**Environments.** Results are kept per environment file. With **All environments** (the default), an operation is Failing if its latest run in **any** environment failed, so a pass with one does not clear a failure with another; point at **✗ Fail** to see where. When more than one environment has results, an **Environment** choice above the totals shows one alone: coverage stays that of all runs, and an operation not run there has no result. Exports follow the choice and name it. Results recorded by earlier releases are listed as *Earlier runs, environment not recorded* and count until the operation is run again. If you rename or delete an environment file, its results stay until **Reset data**. Different server addresses behind one file are one environment.
 
 They come in two pairs that add up: Covered plus Not covered make up the whole spec, and Passing plus Failing make up Covered. Being covered only says an operation was called, so a spec at 100% coverage can still show failures. Below the tiles, the **Scenario runs** line counts whole scenario runs (runs, passed, failed, last run), which is a different thing from operation results.
 
@@ -551,10 +654,12 @@ Below the operations table, Clear Signal shows four collapsible quality-signal s
 
 | Signal | Meaning |
 |---|---|
-| **Happy-path only** | Only 2xx responses have been observed — no error paths have been tested |
+| **Happy-path only** | Only 2xx responses have been observed although the spec declares errors. In the app these are the rows tagged **only 2xx seen** under *Error responses never triggered* |
 | **Error responses never triggered** | The spec declares non-2xx status codes for this operation, but none have ever been returned |
 | **Secured — never tested with auth** | The operation requires authentication (per the spec's security schemes) but has always been called without credentials |
 | **Never exercised** | These operations have not been reached by any recorded run |
+
+The signals overlap: every happy-path-only operation also has an error response never triggered. The totals therefore count **operations with at least one gap**, each once. In the app, operations never exercised are the **Not covered** rows of the table; they are counted but not listed again.
 
 A compact summary of the same gaps also appears inline in the scenario result view after any run that has a `specFile`.
 
@@ -562,7 +667,7 @@ A compact summary of the same gaps also appears inline in the scenario result vi
 
 - **Reset data** — clears all accumulated coverage for the selected spec.
 - **Export** (dropdown button) — three formats:
-  - **Export CSV** — comma-separated file with one row per operation: method, path, coverage, last result, last run time, quality flags, missing status codes, and a **Status** column (*Passing*, *Failing*, *Covered (no result)* or *Not covered*) so you can count the four totals in a spreadsheet.
+  - **Export CSV** — comma-separated file with one row per operation: method, path, coverage, last result, last run time, quality flags, missing status codes, and a **Status** column (*Passing*, *Failing*, *Covered (no result)*, *Not run in this environment* or *Not covered*) so you can count the four totals in a spreadsheet, and **Environment** and **Failing In** columns.
   - **Export Markdown** — Markdown report suitable for pasting into a wiki, PR description, or README. Starts with the same four totals as the page (Covered, Not covered, Passing, Failing, each with its share of all operations), then the scenario run counts, the operations table, and all quality gap sections.
   - **Export HTML** — full HTML report opened in your default browser, ready for print-to-PDF. Includes the same content as the Markdown report with styling.
 
@@ -571,6 +676,20 @@ The command line produces the same reports, and its `coverage list` and `coverag
 ### Auto-refresh
 
 The tab refreshes automatically whenever you switch to it and after any scenario run completes (individual or run-all).
+
+### The Check Conformance page
+
+Open it from **Check Conformance** (shield icon) in the Activity Rail. Spec Conformance without a terminal: choose a spec, a base URL (it starts as the spec's first server) and an environment, then **Run conformance check**. Every operation is called once and its response is checked against the spec. The Summary panel on the right holds **Export report** and the four totals (Covered, Not covered, Passing, Failing). An operation whose request still has a `{{placeholder}}` with no value is not sent: it shows as **NOT SENT**, is counted under Not covered, never as Passing, the headline says "N could not be checked", and a **Missing values** box lists every name once with a button that adds them to *Variable overrides*.
+
+The report lists the operations that break the spec first, each with what the spec expected, what the server sent, why that fails and a suggested fix (the validator's own message is under *Technical detail*), then the passing operations, then those that were not run.
+
+By default only read requests (GET, HEAD) are sent; tick **Also send write requests** to include POST, PUT, PATCH and DELETE, and the page tells you how many writes that is first. The spec and the environment must be files inside the open workspace (the page lists only those; to use another spec, copy it into the workspace, for example into `specs/`). A base URL that is not on your computer needs an explicit confirmation. While it runs, a progress bar shows how many operations are done and which one is current.
+
+Under **Options** you can limit the run to tags or path prefixes, set the request timeout, override environment variables for this run (one `name=value` per line, never saved, not part of Get CLI command), add negative probes (malformed or unauthorized requests the server should refuse; the page lists any it accepted), stop after the first failure, and add the run to Contracts coverage (only offered when no tag or path filter is set, so a partial run cannot skew the totals).
+
+**Export report** saves the latest result as HTML, JUnit XML, JSON or Markdown, made by the same code as `clrsig conform`. **Get CLI command** opens the CLI Command Builder with this page's choices already filled in (spec, base URL, environment, filters, probes, timeout, and `--read-only` unless you ticked writes), so the command it shows does what the page just did.
+
+**Baseline** (Options): choose a baseline file in the workspace and the violations recorded in it are accepted, only new ones fail the run, and the result shows how many are known, new and fixed against it; after a run, **Record as baseline** saves its violations (version 2, replacing a file only after you confirm; not available while tags or path prefixes limit the run, as with `--write-baseline`). A baseline from clrsig 0.8.9 or earlier still works and is flagged as old. A run in which no operation got an answer cannot be recorded.
 
 ---
 
@@ -586,7 +705,7 @@ You do not have to assemble a command by hand. The **CLI Command Builder** is a 
 
 **Open it** from the terminal icon (**CLI Command Builder**) near the bottom of the Activity Rail, or from the terminal button in a scenario's header bar, which opens it with that scenario already chosen.
 
-1. **Pick what you want to do** — run scenarios (one file or a whole folder), check an API against its OpenAPI spec, or detect breaking changes between two specs.
+1. **Pick what you want to do.** The commands are listed under headings: **Run and check** (run scenarios, check an API against its OpenAPI spec, check scenario files for mistakes without sending anything), **Changes** (detect breaking changes between two specs, find which of your scenarios a spec change breaks) **Coverage** (list coverage per spec, show what your tests have not proven about one, forget what was recorded for one) and **Files and setup** (check, run, import and export a bundle; make one request file per operation of a spec; send one saved request; set up a project with `init`; get a GitHub Actions workflow; see what a command takes from the project file with `config show`; bring in a Postman or Insomnia export with `import`). At the bottom, **Also exists** lists `mcp` (lets an AI assistant use clrsig) and `telemetry` (opt in or out of usage telemetry) with what they are for and a command to copy; they have no form because there is nothing to build or check. The heading of the command you chose is open; click another heading to see its commands. The sidebar lists the same commands under the same headings.
 2. **Fill in the fields.** Each one says in plain words what it is and what is expected. Choose files from the **Workspace…** list (it shows the scenarios, environments and OpenAPI documents found in your workspace), browse for any other file, or type a path or web address. Less common options are under **More options**.
 3. **Read the result** on the right: the command, a list of anything to fix, and an explanation.
 4. **Copy** it into your terminal or CI pipeline. **Copy** stays disabled while there is a problem to fix.
@@ -601,6 +720,8 @@ What the builder does for you:
 - **Variables to set in CI.** If your environment file reads values such as `${API_TOKEN}`, the builder lists them under **Set these where the command runs** and marks the secret ones. Secret values are never shown or stored.
 - **Report format and file name.** Choose `text`, `json`, `junit` or `html`. For a non-text format, the builder suggests a file such as `reports/run-user-lifecycle.html`; click **Use …** to take it. It tells you when a file will be overwritten or a folder created. See [Output formats](#output-formats).
 - **An explanation of every part.** *Part by part* says what each piece of the command means, *What you get* says what is printed or written, and *Exit codes* says what each exit code means and what a pipeline does with it.
+
+**Commands that delete, replace or send for real** show a warning in the list of things to check: `coverage reset` (deletes what was recorded for a spec), `generate` with the replace option and `bundle import` with `overwrite` (replace files), `bundle export` with the keep-secrets option (writes your secret values), and `bundle run` and `request` (send requests, including DELETE, to the addresses in the file). A warning does not stop you from copying the command. For `request`, **Request file** lists the files in the workspace's `requests` folder.
 
 The builder only builds and explains; it does not run anything. In a pipeline, give each `clrsig` command its own step with its own report file, so every result keeps its own log and exit code, and upload the reports together.
 
@@ -682,7 +803,7 @@ Report commands choose their format with `--format` (`-f`) and print to the scre
 | `junit` | CI test dashboards and pull-request annotations (Jenkins, GitHub, GitLab, CircleCI) | `run`, `conform`, `diff`, `bundle run` |
 | `html` | A report a person can open in a browser, attach to a ticket or keep as a CI artifact | `run`, `conform`, `diff`, `bundle run` |
 | `markdown` | Pull-request comments and the GitHub job summary | `run`, `conform`, `diff`, `bundle run` |
-| `github` | GitHub Actions workflow commands: every finding appears on the pull request and in the log, with the check ID in the title and, when the spec is a file in the repository, on the line of the operation (it prints nothing else, ends with one summary notice, and is meant for the screen: it is not accepted as a `--report` file). For `run`, a failed assertion, an unsent request or a response that breaks the spec is annotated on the line of its step in the scenario file | `conform`, `run` |
+| `github` | GitHub Actions workflow commands: every finding appears on the pull request and in the log, with the check ID in the title and, when the spec is a file in the repository, on the line of the operation (it prints nothing else, ends with one summary notice, and is meant for the screen: it is not accepted as a `--report` file). For `run` and `bundle run`, a failed assertion, an unsent request or a response that breaks the spec is annotated on the line of its step in the scenario or bundle file. For `diff`, each change is annotated on the operation in the new spec (a removed operation on the file): a change at or above `--fail-on` is an error | `conform`, `run`, `bundle run`, `diff` |
 | `csv` | Spreadsheets (the Contracts coverage data) | `coverage list`, `coverage quality` (which also take `markdown` and `html`) |
 
 ```bash
@@ -738,6 +859,7 @@ Scenario: User lifecycle
          ✓ status eq 200
          ✓ schema #/components/schemas/User
 
+Spec: none used; responses were checked by your assertions only
 PASSED  3 passed, 0 failed, 0 skipped  (5/5 assertions passed)  72ms
 ```
 
@@ -799,7 +921,7 @@ clrsig bundle export --workspace ./my-workspace -o bundle.yaml
 | `--format text\|json\|junit\|html` | Report format. `junit` produces one document with a test suite per scenario; `html` one page covering every scenario. |
 | `--output <file>` | Write the report to a file. |
 
-Exit codes: `0` every scenario passed, `1` at least one failed, `2` the bundle is invalid or could not be read.
+Exit codes: `0` every scenario passed, `1` at least one failed, `2` the bundle is invalid or could not be read, or a spec it names cannot be loaded (nothing is sent).
 
 **`bundle validate`** prints errors and warnings with their location and exits `1` if there are errors. **`bundle import`** accepts `--on-conflict rename|skip|overwrite` (default `rename`), `--spec-file` and `--dry-run` to preview the files without writing them.
 
@@ -822,27 +944,27 @@ clrsig conform openapi.yaml --base-url http://localhost:8080 --negative --format
 | `--base-url`, `-b` | Server to send requests to (overrides the spec's `servers[0]`). |
 | `--env`, `-e` | Environment file for variable resolution (for example an auth token). |
 | `--tags`, `--paths` | Only run operations with these comma-separated tags, or whose path (as the spec writes it) starts with one of these prefixes, so `/latency/` also selects `/latency/{ms}`. A parameter can be written as in the spec (`/latency/{ms}`) or as in a generated request (`/latency/{{ms}}`); the same applies to `--max-response-time-for`. A filter that matches no operation is an error (exit code 2), not a pass. On Windows Git Bash set `MSYS_NO_PATHCONV=1`, or the shell rewrites an argument that starts with `/`. |
-| `--negative` | Also send negative probes: dropped required fields, wrong types, missing auth, missing parameters. |
+| `--negative` | Also send negative probes: dropped required fields, wrong types, missing auth, missing parameters. A refusal with another `4xx` than expected is a warning, and a `429` leaves the probe not checked. |
 | `--explain` | Under each failing operation, say in plain language what the spec expected, what the server sent, why that fails and what to change. Off by default, so existing logs do not change; the JSON (`findings`), HTML, Markdown and JUnit reports always include it. |
 | `--list` | **Send nothing to the API.** List every operation with the values its request needs and the ones nothing provides. See "What will a run need?" below. |
 | `--read-only` | Send only GET and HEAD requests. POST, PUT, PATCH and DELETE operations (and their negative probes) are skipped and never sent, so the check cannot create, change or delete data. Off by default: without it `conform` sends every operation. |
-| `--setup <scenario>` | Run a scenario before the check, usually a login. What its steps extract (a token, an id) is available to the generated requests as `{{name}}`, so secured operations are sent instead of being reported as not sent. It runs against the same environment (a `--base-url` fills `{{baseUrl}}` for it when the environment has none), a `--var` of the same name wins over an extracted value, and if the scenario fails the check does not start (exit code `2`, with the setup's own report). Extracted values are never printed; one named like a credential (`token`, `password`, `apiKey`...) is masked in every report. In the desktop, **Run a scenario first** in Check Conformance → Options. |
+| `--setup <scenario>` | Run a scenario before the check, usually a login. What its steps extract (a token, an id) is available to the generated requests as `{{name}}`, so secured operations are sent instead of being reported as not sent. It runs against the same environment (a `--base-url` fills `{{baseUrl}}` for it when the environment has none), a `--var` of the same name wins over an extracted value, and if the scenario fails the check does not start (exit code `2`, with the setup's own report). Extracted values are never printed; one named like a credential (`token`, `password`, `apiKey`...) is masked in every report. In the desktop, **Run a scenario first** in Check Conformance → Options. Extracted values are used exactly as the server sent them: `${NAME}` and `{{name}}` in them are not read. |
 | `--changed-against <git-ref>` | Check only the operations that are **new or changed** compared with the spec at that git ref, for pull requests (`origin/main`). It needs git and a local spec file, and in CI a checkout with full history. The comparison is the one `clrsig diff` makes, so a change to a schema several operations share counts for each of them. A pull request that does not touch the API passes with `NOTHING CHECKED`. It follows the spec only: a server fault with no spec change is not seen, so keep a full run on your main branch. With `--baseline`, entries of operations that were not checked are neither known nor fixed, and `--write-baseline` is refused on a run limited by this flag, `--tags` or `--paths`. |
 | `--fail-on <level>` | `failure` (the default) or `warning`. Every finding has a severity: a **failure** fails the run (exit code 1), a **warning** is shown (`WARN`, `PASSED with 2 warnings`, a `severity` field in JSON) but does not fail it, a **note** is information. With `--fail-on warning` warnings fail the run too. Today every check is a failure; warning-level checks arrive in later releases. In the desktop, the Check Conformance page has **Fail on warnings** in Options. |
 | `--coverage` | Append a coverage summary. |
 | `--fail-fast` | Stop after the first violation or execution error. |
 | `--request-timeout` | Per-request timeout in milliseconds (default `10000`). |
 | `--max-response-time` | Fail an operation whose response takes longer than this many milliseconds (default: no limit). The response is still compared with the spec, so a slow response with a wrong body reports both. Limits are wall-clock: leave a margin. |
-| `--max-response-time-for` | A different limit for the operations under a path prefix, as `/prefix=ms` (repeatable), for example `--max-response-time-for /reports=2000`. The longest matching prefix wins over `--max-response-time`; `0` turns the limit off there. |
+| `--max-response-time-for` | A different limit for some operations, repeatable: `/prefix=ms` for the paths under a prefix, `tag:name=ms` for the operations with a tag, or `"GET /reports/{id}=ms"` for one operation (the whole path). If several match, the operation rule wins, then the longest path prefix, then the strictest of the matching tags. Each wins over `--max-response-time`; `0` turns the limit off. A rule that matches no operation changes nothing, so check its spelling with `--list`. |
 | `--format`, `-f` / `--output`, `-o` | `text`, `json`, `junit`, `html` or `markdown`; write the report to a file. |
 | `--report` | `format=file`, repeatable: also write a report in another format from the same run. |
 | `--var` | `name=value`, repeatable: set or override an environment variable for this run. |
-| `--write-baseline` | Record today's violations in a file (YAML, or JSON for a `.json` name) and exit `0`. |
+| `--write-baseline` | Record today's violations in a file (YAML, or JSON for a `.json` name) and exit `0`. When no operation got an answer, nothing is written, a file that is there is unchanged, and the exit code is `2`. When only some got none, a warning names them and the file's earlier entries for them are kept. |
 | `--baseline` | Accept the violations recorded in that file: only **new** ones fail the run, and fixed ones are reported. |
 
-Exit codes: `0` all operations conformed, `1` violations or execution failures, `2` spec parse or configuration error, or a `--tags` / `--paths` filter that matches no operation. A run that checked nothing (an empty spec, or every operation skipped) prints `NOTHING CHECKED`, never `PASSED`. With `--baseline`, a run whose only failures are known ones prints `PASSED with N known violations`.
+Exit codes: `0` all operations conformed, `1` violations or execution failures, `2` spec parse or configuration error, or a `--tags` / `--paths` filter that matches no operation. A run that checked nothing (an empty spec, or every operation skipped) is `NOTHING CHECKED` in every report format and in the app, never `PASSED` (releases up to 0.15.0 said so only in the text report). Each report also names the filters that limited the run. In the JSON report, read `outcome` (`passed`, `failed`, `nothing-checked`, `nothing-changed`). With `--baseline`, a run whose only failures are known ones prints `PASSED with N known violations`.
 
-**What a response is checked against.** For every operation the response must match what the spec declares for the status the server answered: the **status** itself (a status the spec does not declare, other than through a `default` response, is a violation), the **Content-Type** (a type the spec does not declare is a violation, and the body is then not compared), every **header** the spec declares (a required header that was not sent, or a header whose value does not fit its type) and the **body** against its schema. Each violation says what is wrong, where it is (the part of the response, such as the header name, the status or the body field, and the matching place in the spec), why it counts as a failure and how to fix it; the screen output shows that explanation with `--explain`, the JSON, HTML, Markdown and JUnit reports always include it. The first problem found is reported: a response with both a header problem and a body problem shows the header problem first, so fix it and run again to see the next. The complete list of what is checked, with an ID, an example and the known gaps for each, is in the **What We Check** tab of this Help panel (menu Help, What We Check). Versions before this release did not look at declared headers at all, and a response whose operation declared any header could pass with a broken body; if a previously green run now fails, record the current state with `--write-baseline` and let `--baseline` fail only on new violations while you fix them.
+**What a response is checked against.** For every operation the response must match what the spec declares for the status the server answered: the **status** itself (a status the spec does not declare, other than through a `default` response, is a violation), the **Content-Type** (a type the spec does not declare is a violation, and the body is then not compared), every **header** the spec declares (a required header that was not sent, or a header whose value does not fit its type) and the **body** against its schema. Each violation says what is wrong, where it is (the part of the response, such as the header name, the status or the body field, and the matching place in the spec), why it counts as a failure and how to fix it; the screen output shows that explanation with `--explain`, the JSON, HTML, Markdown and JUnit reports always include it. The first problem found is reported: a response with both a header problem and a body problem shows the header problem first, so fix it and run again to see the next. The complete list of what is checked, with an ID, an example and the known gaps for each, is in the **What We Check** tab of this Help panel (menu Help, What We Check). The tab opens on a table of every row: **search** by an ID from a report or by any words (a row must hold them all), pick a **section** such as the known gaps, and open a row to read all of it. **Full document** shows the same list as one text, which Copy and Download give. Versions before this release did not look at declared headers at all, and a response whose operation declared any header could pass with a broken body; if a previously green run now fails, record the current state with `--write-baseline` and let `--baseline` fail only on new violations while you fix them.
 
 **What will a run need?** Before the first run, ask:
 
@@ -873,7 +995,7 @@ clrsig conform openapi.yaml -b http://localhost:8080 --write-baseline conform-ba
 clrsig conform openapi.yaml -b http://localhost:8080 --baseline conform-baseline.yaml         # in CI
 ```
 
-**Formats.** A response (or generated request) value is checked against `format` for `date`, `date-time`, `email`, `uuid`, `ipv4` and `ipv6` (base64 `byte` as before); a mismatch is a constraint failure (CS-RESP-007) that names the format and the field. Other formats are accepted as the OpenAPI specification allows. A spec whose own `example` breaks `email`, `uuid`, `ipv4` or `ipv6` still loads (its examples are then not checked).
+**Formats.** A response (or generated request) value is checked against `format` for `date`, `date-time`, `email`, `uuid`, `ipv4`, `ipv6`, `uri` and `hostname` (base64 `byte` as before); a mismatch is a constraint failure (CS-RESP-007) that names the format and the field. Other formats are accepted as the OpenAPI specification allows. A `uri` needs a scheme, such as `https://`; declare a relative link as `uri-reference`, which is not checked. A spec whose own `example` breaks `email`, `uuid`, `ipv4`, `ipv6`, `uri` or `hostname` still loads (its examples are then not checked).
 
 **`clrsig init`.** In a project folder, `clrsig init --spec specs/openapi.yaml --base-url http://localhost:8080` creates `clrsig.yaml`, `environments/local.yaml`, `environments/ci.yaml` (its token is a `${API_TOKEN}` reference, never a value) and empty `scenarios/`, `requests/` and `specs/` folders, then `clrsig conform` needs no flags. It only creates what is missing: an existing file or folder is kept, so running it again changes nothing, and `--dry-run` writes nothing. It does not fetch a URL given as `--spec` and never touches `.github/`. `clrsig init github-actions` prints a ready workflow (using the spec and environment from `clrsig.yaml`, read-only unless the file says otherwise); `--write` saves it to `.github/workflows/clrsig.yml` and refuses to replace a file that exists. With `--spec` pointing at a local file, the new environment files also list the values the spec's requests take, **as comments** with the operations that use each: remove the `#` from the ones you need and fill them in (credentials are marked `secret: true`, and in `ci.yaml` read from a process variable such as `${API_KEY}`). Until then those operations are reported as not sent. An environment file that already exists is never changed, and a spec given as a URL is not fetched: use `clrsig conform --list` in both cases.
 
@@ -881,7 +1003,9 @@ clrsig conform openapi.yaml -b http://localhost:8080 --baseline conform-baseline
 
 A violation is recorded by the **check** that found it (for example `CS-RESP-005`), the operation and the field, not by the wording of the message, so upgrading clrsig does not turn recorded violations into new ones. A baseline written by clrsig 0.8.9 or earlier (`schemaVersion: "1"`) still works and is flagged as old; run `--write-baseline` once to upgrade it. A baseline in the new format cannot be read by an older clrsig.
 
-The baseline summary (`Baseline: 12 known, 1 new, 3 fixed`, with each new and fixed violation) is printed to stderr, so `--format json` on stdout stays machine-readable. When violations are fixed, run `--write-baseline` again to remove them, so quality can only improve; a regression of a fixed one then fails. A violation is identified by its operation (`GET /users/{id}`), its kind (`request`, `response`, `error`, `probe`) and the field and rule that broke, not by ids or timestamps, so the file does not change between runs. The JUnit/HTML/JSON reports still list every violation; only the exit code follows the baseline. Secrets never appear in the file.
+The baseline summary (`Baseline: 12 known, 1 new, 3 fixed`, with each new and fixed violation) is printed to stderr, so `--format json` on stdout stays machine-readable. When violations are fixed, run `--write-baseline` again to remove them, so quality can only improve; a regression of a fixed one then fails. A violation is identified by its operation (`GET /users/{id}`), its kind (`request`, `response`, `error`, `probe`) and the field and rule that broke, not by ids or timestamps, so the file does not change between runs. The JUnit/HTML/JSON reports still list every violation; only the exit code follows the baseline. Secrets never appear in the file. An operation that got no answer was not checked, so its recorded violations are counted neither as known nor as fixed.
+
+If some operations or probes get no answer while you record, the baseline is still written (an endpoint may be meant not to answer), the missing answers are recorded as such, **the earlier entries for them are kept**, and a warning in the terminal, or under **Record as baseline** in the app, names them. Record again once everything answers.
 
 ### `clrsig diff` and `clrsig impact`
 
@@ -909,7 +1033,11 @@ clrsig validate scenarios
 
 `generate` writes one request file per spec operation. It does not replace a file that exists with other content: nothing is written and it exits `2`; `--force` replaces such files (releases up to 0.13.3 replaced them without asking). The desktop **Import OpenAPI** button never replaces a file either; it gives the new one another name. `request` executes one saved request file and prints the response; one with a `{{name}}` that nothing defines is not sent (exit `1`). `validate` checks scenario files for errors without sending anything (exit `1` for errors, `2` for a file that cannot be read); like `run`, it accepts files and folders (sub-folders included unless `--no-recursive`), skipping files that are not scenarios. All three accept `--format text|json`.
 
-`validate --spec <openapi-file>` checks the spec document itself (scenarios are then optional): an operation without an `operationId` (CS-SPEC-001), a schema whose `required` lists a property it does not declare (CS-SPEC-002) and an example that breaks its format (CS-SPEC-003). Errors fail the check, warnings print as notes and fail it only with `--strict`. These are problems in the spec, not the server, so fix them before reading conformance violations; Check Conformance shows them as **Spec health** as soon as you choose a spec.
+`validate --spec <openapi-file>` checks the spec document itself (scenarios are then optional): an operation without an `operationId` (CS-SPEC-001), a schema whose `required` lists a property it does not declare (CS-SPEC-002) an example or default that does not fit its schema (CS-SPEC-003), and two paths that differ only in a parameter name (CS-SPEC-005). A published spec with these two faults still loads and can be checked against. Errors fail the check, warnings print as notes and fail it only with `--strict`. These are problems in the spec, not the server, so fix them before reading conformance violations; Check Conformance shows them as **Spec health** as soon as you choose a spec.
+
+**The Spec Report page (from 0.28.5).** **Spec Report** in the left bar tells what is wrong, doubtful or worth a look in an OpenAPI document; nothing is sent to the API it describes. Choose a spec of the workspace (also in the page’s sidebar), or paste an `https` address or choose any file with **Browse…** and press **Show report** (up to 64 MB; no workspace needed). From 0.28.6 the app’s spec lists and **Start from a Spec** take the same size (before: 4 MB and 10 MB), and a list names a spec it leaves out. **Spec report** under the spec on **Check Conformance**, and beside **Details in Setup** when a scenario that names a spec could not start, open the same page. It shows 100 findings of each check; **Download HTML** or **Download Markdown** holds all. In 0.28.3 and 0.28.4 the report was a window opened by those links.
+
+**Spec report (from 0.28.3).** On the command line, `clrsig validate --spec <spec> --format html` (or `markdown`) writes that page; it takes no scenario files. The result says whether the spec loads and counts the errors and warnings (above the findings for a refused spec, below them otherwise). A spec that is **refused** lists every fault found in one pass (CS-SPEC-006), and each wrong example or default is named, not only the first. Each finding gives the line where the operation, path or component starts, which is not always the line of the faulty field. "In one pass" is not a promise of every fault: a document that cannot be read, or with a `$ref` that cannot be followed, stops at the first, so run it again after correcting. Text output lists 20 findings of each check and counts the rest; `--format json` holds them all, with `check`, `severity`, `where`, `line`, `why` and `fix`, and `loads` for the spec. Exit codes are unchanged. **Possible problems (from 0.28.3):** a component nothing refers to (CS-SPEC-007), a success response without a schema (CS-SPEC-008) and a secured operation without a `401` or `403` (CS-SPEC-009). They **may or may not be errors**, are listed apart (`possible` in JSON), and change neither the verdict nor an exit code, also with `--strict`.
 
 `validate --strict` also reports scenarios that are valid but weak, as warnings that fail the check (exit `1`): a step with no assertions that extracts nothing (it passes whenever the request is answered), and a value a step extracts that no later step uses. With `--env <file>` (or `environment:` in `clrsig.yaml`) it also names a `{{name}}` that nothing defines: not a scenario variable, not extracted by an earlier step and not in the environment. Without `--strict` the command is unchanged. `--format json` gives each file a `warnings` list, and `valid` is false when there are any. It also warns when a scenario's `specFile` does not exist and, with `--env`, about a `${NAME}` in the environment that no process variable sets. The **Workspace page** lists the same findings (without the environment check, which it reports separately) as an information item per weak scenario under Needs attention, with the open-scenario button.
 
@@ -920,7 +1048,7 @@ clrsig import postman collection.json --output requests/
 clrsig import insomnia export.json --output requests/ --dry-run
 ```
 
-Converts a Postman collection (v2.1) or an Insomnia export (v4) into request files, in the same layout the desktop app's **Import** menu uses: `<output>/<collection>/<folders>/<request>.yaml` (default output folder: `requests`). Scripts are not converted: `clrsig import` warns for each request that had a Postman test or pre-request script (the desktop import does not show warnings). It never overwrites: a name that is taken gets `-2`, `-3` … `--dry-run` lists the files that would be written. `--format json` gives the list for scripts. Exit codes: `0` converted, `1` some requests could not be written, `2` the file is unreadable or not a supported export.
+Converts a Postman collection (v2.1) or an Insomnia export (v4) into request files, in the same layout the desktop app's **Import** menu uses: `<output>/<collection>/<folders>/<request>.yaml` (default output folder: `requests`). Scripts are not converted: `clrsig import` and the desktop import warn for each request that had a Postman test or pre-request script. It never overwrites: a name that is taken gets `-2`, `-3` … `--dry-run` lists the files that would be written. `--format json` gives the list for scripts. Exit codes: `0` converted, `1` some requests could not be written, `2` the file is unreadable or not a supported export.
 
 ### `clrsig coverage`
 
@@ -943,7 +1071,9 @@ clrsig mcp
 
 Starts a Model Context Protocol server on stdin/stdout, exposing the tools `conform`, `run_scenario`, `diff` and `coverage` so AI agents such as Claude Desktop or Cursor can run Clear Signal for you. It opens no network port.
 
-The `conform` tool is **read-only**: only `GET` and `HEAD` are sent, and the other operations show as `SKIP`, not checked. To let it send writes, start the server with `clrsig mcp --allow-writes`; the agent must then also set `allowWrites: true` on the call, and a project file with `conform.readOnly: true` (the one of the folder the server runs in, or beside the spec) still forbids them. `run_scenario` is not limited: it sends whatever the scenario says. Releases up to 0.13.4 sent every operation through `conform`, writes included.
+The `run_scenario` tool checks responses against its `specFile` argument, otherwise the scenario’s own `specFile:`. A spec that cannot be read or parsed is an error and nothing is sent. **Releases up to 0.15.0 could report such a run as passed without checking the spec.**
+
+From 0.26.0 the server has three limits, closed until you open them: files are read only inside one folder (the folder the server started in, or `--root`; a server started in a home folder refuses to start without it); connections go only to this machine and the hosts named with `--allow-host`; `${NAME}` reads only the process variables named with `--allow-env`. (From the next release, replies also start with a notice that quoted values come from the tested server and are data, not instructions, and very long lines and replies are shortened.) **If an agent tests a server on another machine, or uses a token from a variable, add those two flags when you upgrade.** The `conform` tool is **read-only**: only `GET` and `HEAD` are sent, and the other operations show as `SKIP`, not checked. To let it send writes, start the server with `clrsig mcp --allow-writes`; the agent must then also set `allowWrites: true` on the call, and a project file with `conform.readOnly: true` (the one of the folder the server runs in, or beside the spec) still forbids them. `run_scenario` follows the same rule, for a whole scenario: when an enabled step is not `GET` or `HEAD` (a sign-in `POST` too, also through `requestRef`) and writes are not allowed, **nothing is run**, and the reply names those steps. It also looks for the project file beside the scenario. A scenario that only reads runs; asking for writes where they are not allowed is refused. This does not limit `clrsig run` or the app, and it does not make an agent safe: a `GET` can change data, or carry a secret to any address. Through `mcp`, a multipart `file` field attaches a file only from the folder the server started in or the folder of `--config`, never when that folder is as broad as your home folder (up to 0.20.0: any file); a file in those folders can still be sent anywhere. Up to 0.19.0 `run_scenario` sent whatever the scenario said. Releases up to 0.13.4 sent every operation through `conform`, writes included.
 
 ### `clrsig telemetry`
 
@@ -966,7 +1096,7 @@ The CLI is the natural integration point for pipelines. Build it as part of your
 The quickest route needs no Go toolchain — use the published Action:
 
 ```yaml
-- uses: fuvito/api-workbench@v0.13.5
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: openapi.yaml
@@ -978,7 +1108,7 @@ The quickest route needs no Go toolchain — use the published Action:
 ### Building the CLI yourself
 
 ```yaml
-name: Spec Conformance Testing
+name: Spec Conformance
 
 on:
   push:
@@ -1040,10 +1170,13 @@ Secrets are injected from environment variables at runtime. No secrets appear in
 
 Open via the gear icon at the bottom of the Activity Rail (the icon bar on the far left of the window).
 
+The settings are in five groups, listed on the left: **Appearance**, **Left bar**, **Network**, **Dev servers** and **Privacy**. Choose a group to see its settings; the dialog opens on the group you used last, and a small dot beside a group (or a setting) means it differs from the default. **Save** saves every group and **Cancel** discards every group; moving between groups changes nothing by itself. If Save finds a problem (a proxy address that is not an address, a port that is out of range or in use), it opens the group that has it. The table below follows the groups.
+
 | Setting | Description |
 |---|---|
-| **Theme** | Dark or light. Applied immediately; reverts if you cancel. |
+| **Theme** | Light or dark. Light the first time the app runs. Applied immediately; reverts if you cancel. |
 | **Font size** | Scales all text in the editor and response viewer (10–20 px). |
+| **Show in the left bar** | Which of Requests, Scenarios, Check Conformance, Spec Report, Contracts and CLI Command Builder the Activity Rail lists. All are listed by default. Four buttons tick the boxes for you: **Everything**, **Requests only**, **Contract Validation** (hides Check Conformance, Spec Report and the CLI Command Builder) and **Spec Conformance** (hides Scenarios and the CLI Command Builder); they are shortcuts, not modes. Applied when you save. It changes only what the bar lists: nothing is switched off, a hidden page still opens from a link (the icon shows while you are on that page), and Workspace, Settings and Help are always shown. |
 | **Default timeout** | Request timeout in milliseconds (applies when the per-request timeout is 0). |
 | **Proxy URL** | HTTP/HTTPS proxy for all outbound requests (e.g. `http://proxy:8080`). Leave empty to use the system proxy. |
 | **TLS skip verify** | Disable certificate verification. Use only for local development with self-signed certificates. |
@@ -1134,27 +1267,26 @@ auth:
 
 ### Scenario file
 
-See [Section 8](#8-scenarios-and-api-contract-validation) for the full scenario format.
+See [Section 8](#8-scenarios-and-contract-validation) for the full scenario format.
 
 ---
 
 ## 14. Creating files with AI assistance
 
-The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help** menu) has four tabs:
+The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help** menu) has five tabs:
 
 | Tab | What it is |
 |---|---|
 | **User Guide** | This guide. |
 | **Format Spec** | The complete file format specification, including the bundle format. **Copy Format Spec** and **Download** put it on your clipboard or save it as a Markdown file. |
-| **Check Conformance** (Activity Rail, shield icon) | Spec Conformance Testing without a terminal: choose a spec, a base URL (it starts as the spec's first server) and an environment, then **Run conformance check**. Every operation is called once and its response is checked against the spec. The Summary panel on the right holds **Export report** and the four totals (Covered, Not covered, Passing, Failing). An operation whose request still has a `{{placeholder}}` with no value is not sent: it shows as **NOT SENT**, is counted under Not covered, never as Passing, the headline says "N could not be checked", and a **Missing values** box lists every name once with a button that adds them to *Variable overrides*. The report lists the operations that break the spec first, each with what the spec expected, what the server sent, why that fails and a suggested fix (the validator's own message is under *Technical detail*), then the passing operations, then those that were not run. By default only read requests (GET, HEAD) are sent; tick **Also send write requests** to include POST, PUT, PATCH and DELETE, and the page tells you how many writes that is first. The spec and the environment must be files inside the open workspace (the page lists only those; to use another spec, copy it into the workspace, for example into `specs/`). A base URL that is not on your computer needs an explicit confirmation. While it runs, a progress bar shows how many operations are done and which one is current. Under **Options** you can limit the run to tags or path prefixes, set the request timeout, override environment variables for this run (one `name=value` per line, never saved, not part of Get CLI command), add negative probes (malformed or unauthorized requests the server should refuse; the page lists any it accepted), stop after the first failure, and add the run to Contracts coverage (only offered when no tag or path filter is set, so a partial run cannot skew the totals). **Export report** saves the latest result as HTML, JUnit XML, JSON or Markdown, made by the same code as `clrsig conform`. **Get CLI command** opens the CLI Command Builder with this page's choices already filled in (spec, base URL, environment, filters, probes, timeout, and `--read-only` unless you ticked writes), so the command it shows does what the page just did. **Baseline** (Options): choose a baseline file in the workspace and the violations recorded in it are accepted, only new ones fail the run, and the result shows how many are known, new and fixed against it; after a run, **Record as baseline** saves its violations (version 2, replacing a file only after you confirm; not available while tags or path prefixes limit the run, as with `--write-baseline`). A baseline from clrsig 0.8.9 or earlier still works and is flagged as old. |
-| **Dev Servers** (Help menu) | **Demo Server** is a well-behaved sample API; its temporary workspace includes its spec as `specs/openapi.yaml` (which its scenarios use too, so scenario runs and conformance runs share one Contracts card) and an environment that supplies every value the spec needs, so **Check Conformance** can choose that spec and run (reads only, all of which pass). **Conformance Server** is a deliberately imperfect one for trying Spec Conformance Testing: its spec (`View API Spec`) is correct, but six operations break it, one for each kind of problem the check finds: `GET /products/{id}` returns `price` as a string, `GET /categories` omits the required `name`, `GET /orders` returns `id` as a string, `GET /widgets` is served as `text/plain` although the spec says JSON, `GET /inventory` never sends the required `X-Total-Count` header, and `GET /status` answers `503`, which the spec does not declare. Download `/openapi.yaml` and `/environment.yaml` from the server's address (shown in the status bar) and run `clrsig conform openapi.yaml --env environment.yaml --base-url http://localhost:PORT`: exactly those six fail. The environment sets `id` and `name`, which the generated requests use as placeholders. For the desktop, choose **Help → Dev Servers → Start Conformance Server**: like the Demo Server, it starts the server and opens a temporary workspace with the spec and a `local` environment, with a sample scenario and requests, so **Check Conformance** and the Scenarios panel work at once (stopping the server removes that workspace and reopens your previous one; stop the Demo Server first, since only one temporary workspace can be open). If a server's usual port is taken, **Settings → Dev servers** lets you set a fixed port for each (0 picks a free one automatically); a fixed port that is already in use stops the server and says so. |
 | **Example Scenario** | A complete, runnable scenario that uses every feature of the format, with its environment and a reusable request. It runs against the built-in Demo Server. **Copy scenario** and **Download** give you just the scenario YAML. |
-| **AI Prompt** | Instructions for an AI assistant that turns an OpenAPI or Swagger document into a ready-to-import bundle. **Copy AI Prompt** and **Download** give you the complete prompt (instructions + format spec + example scenario). |
+| **AI Prompt** | Instructions for an AI assistant that turns an OpenAPI or Swagger document into a ready-to-import bundle. **Copy AI Prompt** gives you the instructions, starting with links to this release’s format spec and example scenario on GitHub. **Download** saves one file with the instructions and both documents, for an assistant that cannot open web pages. |
+| **What We Check** | Every failure, warning and "not checked" outcome Clear Signal reports, and the failures it cannot catch. Search the table by ID or by any word, or read it as a document. **Copy** and **Download** give you the list. |
 
 ### Generating tests from an OpenAPI document
 
 1. Open the **AI Prompt** tab.
-2. Click **Copy AI Prompt** and paste it into a new conversation in ChatGPT, Claude, Gemini or any other assistant. Or click **Download** and attach the saved Markdown file to the chat instead.
+2. Click **Copy AI Prompt** and paste it into a new conversation in ChatGPT, Claude, Gemini or any other assistant. The assistant opens the two linked documents first. If it cannot (no web access), it is told to ask you for them: click **Download** and attach the saved file to the chat.
 3. Give the assistant your API: paste the OpenAPI/Swagger document, or give it a URL to the document. (If the assistant cannot open web pages it will ask you to paste the document.)
 4. Answer its few questions — which environments you want, how authentication works, whether tests may create and delete data, and what to focus on. It then proposes a list of scenarios; reply `go` to generate them.
 5. The assistant replies with **one code block**: a bundle containing an environment, optional reusable requests and several scenarios, followed by notes on what to fill in.
@@ -1203,6 +1335,146 @@ The Help panel (the `?` icon at the bottom of the Activity Rail, or the **Help**
 
 ## 16. Troubleshooting
 
+**Examples to try:** in the Demo Server’s workspace, `scenarios/5-troubleshooting/` and `requests/9-troubleshooting/` fail on purpose to show each explanation of a failed request. For a timeout on the request screen, use `6-misc/Timeout Request`.
+
+### Upgrading to 0.21.0
+
+No project file format, report format or exit code changed, and `clrsig` commands are unchanged. The app adds columns to its run history in `~/.clrsig/` and creates a key file there, `history.key`.
+
+| If | Now | What to do |
+|---|---|---|
+| You read **Last results** on the Workspace page | There is one line for each environment, and a pass in one does not replace a failure in another ([which run counts](#which-run-counts)) | Run a scenario again from the first step in the environment where it failed |
+| You have runs from an earlier release | They show as **Environment not recorded** until the scenario has a run from the first step in any environment; then they are only in the run log. That run may use another environment than an old failure | Check the run log for old failures you still care about, and run those scenarios in the same environment as before |
+| A run sends nothing | The run log now shows it as **Not run** | Nothing |
+| You go back to 0.20.2 or earlier | It shows **Not run** entries as failed runs | Nothing is lost; upgrade again to read them correctly |
+
+### Upgrading to 0.20.2
+
+No file format version, report format or exit code changed. `clrsig run` is unchanged.
+
+| If | Now | What to do |
+|---|---|---|
+| In the app, the environment you choose for a scenario **cannot be parsed** | **Nothing is sent.** Before, the run used the workspace’s active environment without saying so | Fix the file or choose another environment. Run again any scenario that passed while the file was broken: it may have run against another system |
+| You open an **older row** in the Run Log | It shows a summary. Before, it could show a newer run’s steps | Nothing. Rows of results saved by earlier versions show a summary too |
+
+### Upgrading to 0.20.1
+
+No file format version, report format or exit code changed. This affects only **`clrsig mcp`**; `clrsig run` and the app attach files as before.
+
+| If | Now | What to do |
+|---|---|---|
+| An agent runs a step that attaches a file from **outside** the folder the server started in (and outside the folder of `--config`) | The request is **not sent** and the step fails | Move the file into the project, or start the server with `--config /path/to/project/clrsig.yaml` |
+| Your agent app starts the server in your **home folder**, a folder that contains it or the top of a drive | **No file** is attached from it | Add `--config` with the project’s `clrsig.yaml` to the server’s `args` |
+| You ran an agent through an earlier release with access to files you cannot afford to lose | It could have sent them | Replace the secrets in files that account could read, if you did not trust what the agent was given |
+
+### Upgrading to 0.20.0
+
+No file format version, report format or exit code changed. This affects only AI agents that use **`clrsig mcp`**; `clrsig run`, `bundle run` and the app run scenarios as before.
+
+| If | Now | What to do |
+|---|---|---|
+| An agent runs a scenario with a step that is **not `GET` or `HEAD`**, a sign-in `POST` included | **Nothing is sent**, and the reply names those steps | If the agent may change that server’s data, add `--allow-writes` to the server’s `args`. The agent must also set `allowWrites: true` |
+| Such a scenario belongs to a project with **`conform.readOnly: true`** | It cannot run through MCP | Run it with `clrsig run`, or remove the setting if writes are acceptable |
+| Your server **already starts with `--allow-writes`** | The flag now covers `run_scenario` too: an agent that asks can run scenarios that write | Remove the flag if you meant it for neither |
+
+### Upgrading to 0.19.0
+
+No file format version and no exit code of `run`, `bundle run` or `conform` changed.
+
+| If | Now | What to do |
+|---|---|---|
+| You run **`clrsig validate`** on a scenario whose `specFile:` is a file that does not exist | It is **not valid** and the command exits `1`, also without `--strict`. `run` already refused such a scenario | Fix the path or remove `specFile:` |
+| A tool reads the **JUnit** report of a run without a spec | The suite has a `spec` property that says no spec was used. No test case changed | Allow for the property |
+| A tool reads the **JSON** report of a run | It has a new field, `specUsed` | Nothing, unless it refuses unknown fields |
+| You compare **text, Markdown, HTML or GitHub** output | A run without a spec has a line or count that says so | Nothing |
+
+### Upgrading to 0.18.0
+
+No file format version and no report format changed. Runs that passed can now fail.
+
+| If | Now | What to do |
+|---|---|---|
+| A request uses a value built on a `${NAME}` that is **not set** | It is **not sent**. The step, operation or request fails and names the variable, and the exit code is `1` | Set the variable (in CI, check the secret’s name) or give the value with `--var`. If you want the text itself, write `$${NAME}` in the environment value |
+| You used **`conform --setup`**, or **Run a scenario first** in the app | What the setup scenario extracts is used exactly as the server sent it: `${NAME}` and `{{name}}` in it are not read | **Security:** in 0.9.1 to 0.17.0 a server you checked this way could be sent your process variables and environment values. If you ran it against a server you do not fully trust, replace the secrets that were in that process environment and in the selected environment |
+
+### Upgrading to 0.17.0
+
+No file format version changed, and no exit code changed.
+
+| If | Now | What to do |
+|---|---|---|
+| A CI step reads the **JUnit** report of `run` or `bundle run`, and a scenario sends nothing | The report has a case `nothing checked` with an **error**, although the command still exits `0`. A pipeline that fails on JUnit errors now fails | Enable a step, or remove the scenario from the run |
+| A script reads the **JSON** report of `run` or `bundle run` | `passed` is `false` when nothing was checked. New fields: `reportVersion`, `clrsigVersion`, `outcome`, `counts`, and per step `spec` and `explanation`. With several scenarios, those that checked nothing are not counted as passed | Gate on `outcome` (`passed`, `failed`, `nothing-checked`) |
+| You use the **desktop app** with a scenario whose spec cannot be loaded | It is not run | Fix the `specFile:`, or remove it |
+| A script reads the text of **`coverage quality`** | The closing line counts operations with gaps, each once | Prefer `--format json`, whose fields did not change |
+
+### Upgrading to 0.16.1
+
+These fix false passes, so runs that passed can now fail.
+
+**The command line:** `clrsig run` and `clrsig bundle run` now stop, **before sending anything**, with exit code `2` when a spec they are told to use cannot be loaded (`--spec` or `specFile:`; a missing file, an address that does not answer, or a document that does not parse, such as a spec split across files). Until now they printed a warning, ran without the check and could pass. Fix the path or the spec, or remove it if you do not want responses checked. In 0.16.1 the desktop app still ran such a scenario and showed the spec error beside the result; later releases do not run it.
+
+**The GitHub Action.** You get its fix only by moving to the `v0.16.1` tag or a later one.
+
+| If your step | Now | What to do |
+|---|---|---|
+| has `command: run` and a `spec:` input | Every response is compared with that spec, which **replaces** the `specFile:` of each scenario. Until now the input was ignored, so a step that passed can fail | Check the new failures: earlier passes did not compare with this spec. To keep each scenario’s own spec, remove `spec:` |
+| has `command: conform` and `max-response-time-for:` | The limits are applied, so a slow operation can fail | Adjust the limits |
+| has `command: run` and `max-response-time-for:` | The step no longer fails with `unknown flag`. The input does nothing with `run` | Use a `duration` assertion in the scenario |
+
+
+### Upgrading to 0.16.0
+
+No file format version changed. These fix results that looked better than they were, so check them first:
+
+| If | Now | What to do |
+|---|---|---|
+| A CI step reads the **JUnit** report, and a `conform` run checks nothing (`--read-only` on a spec with only writes, or a spec with no operations) | The report has a case `nothing checked` with an **error**, although the command still exits `0`. A pipeline that fails on JUnit errors now fails | Fix the filters or the spec, or drop the step. A pull request that changed no operation (`--changed-against`) is not failed |
+| A script reads the `conform` **JSON** report | `passed` is `false` when nothing was checked. New fields come first: `reportVersion`, `clrsigVersion`, `outcome`, `filters`, `counts` | Read `outcome` (`passed`, `failed`, `nothing-checked`, `nothing-changed`). For `nothing-changed`, `passed` stays `true` |
+| You publish the **HTML or Markdown** report | A run that checked nothing says `NOTHING CHECKED`. An unanswered negative probe is a failure, and a run whose violations are all in the baseline says `PASSED with N known violations` | Nothing, unless something reads the verdict text |
+| An AI agent runs scenarios with **`clrsig mcp`** | `run_scenario` checks the scenario’s own `specFile:` and loads `requestRef` requests, so a run that passed can fail. A spec that cannot be read is an error | **Do not trust earlier passes from this tool:** run those scenarios again |
+
+
+No file format version changed. Some runs that passed can now fail, so check these first:
+
+| If | Now | What to do |
+|---|---|---|
+| A request, scenario or environment file has a key the format does not have, such as a misspelling | The file is refused, with the spelling probably meant | Correct the key. Start a key of your own with `x-`. |
+| A response or example declared as `format: uri` or `hostname` does not fit it, such as a relative link declared `uri` | It is a violation | Fix the value, or declare `uri-reference` in the spec. |
+| You use `conform --negative --fail-on warning` | A refusal that may be for another reason, and a rate-limited probe, fail the run | See CS-PROBE-007 and CS-PROBE-008 in What We Check. |
+
+A `clrsig.yaml` that uses a response-time rule for a tag or an operation is refused by releases before this one.
+
+**If you saved a scenario from the visual editor in 0.14.1 or earlier**, compare it with your version control: the save could drop `x-` keys, an assertion’s `name`, and a step request’s `title` and `timeout`, and could write a list or object under `expected` as text.
+
+### Upgrading to 0.14.0 or later
+
+**Use 0.14.1, not 0.14.0.** When a scenario named its spec with a `../` path and another file existed at that path as read from the workspace folder, 0.14.0 could move older coverage to that other spec. 0.14.1 does not move it back. If `clrsig coverage list` shows the full path of a file outside your workspace that your tests did not mean: put back your copy of `.clrsig-coverage` from before the upgrade, before running 0.14.1 on it; or, without a copy, run `clrsig coverage reset <that full path> --workspace <folder>`, which removes that entry with its older results.
+
+No file format changed, and you do not have to convert anything. Some things that used to pass now stop, so check these after you upgrade, in your pipelines first:
+
+| If | Now | What to do |
+|---|---|---|
+| A step runs `coverage quality --fail-on-gaps` before anything was recorded | It fails | Record coverage in the same job, or keep the workspace folder between jobs. |
+| A `coverage` command names a workspace folder that does not exist | Exit `2` | Correct the name, or create the folder. |
+| A request, scenario or environment file says a `schemaVersion` other than `"1"` | It is refused | Correct it to `"1"`. A file with no version is still read. |
+| A request uses a `{{name}}` that nothing defines (`clrsig request`, the request editor, Run folder) | Not sent | Give the value. Text that must go out with `{{` `}}` can no longer be sent this way. |
+| A secret still holds the `CHANGE_ME` of a bundle export | It has no value, and a request that uses it is not sent | Put the real value in the environment, or use `--var`. |
+| A scenario uses an HTTP method that does not exist, or `validate` cannot read a file | `validate` reports it; an unreadable file is exit `2` | Correct the file or the path. |
+| A job counted on `coverage quality -f csv`, `markdown` or `html` failing on gaps | It exits `0` | Add `--fail-on-gaps`. |
+
+**Coverage you have recorded.** Spec files are now named by their path from the workspace root. Each older entry is renamed the first time it is read, when its spec can be told for certain; otherwise it is kept under its old name. **Do not go back to 0.13.5 or earlier on the same workspace:** it does not find renamed entries and starts new ones. If a CI system caches the workspace, pin one version for that cache. To be able to go back, copy the workspace's `.clrsig-coverage` folder before you upgrade.
+
+### The app on Linux
+
+The Linux downloads are a `.deb` package (Ubuntu 22.04 or newer, Debian), a `.tar.gz` for other distributions, and the plain executable named `clrsig`. They need the GTK 3 and WebKitGTK 4.1 libraries; the `.deb` installs them for you.
+
+- **`.deb`:** `sudo apt install ./clear-signal_<version>_amd64.deb` (keep the `./`). The app is **Clear Signal** in the application launcher, or `clear-signal` in a terminal; `clrsig` is the command-line program. `sudo apt remove clear-signal` removes both.
+- **`.tar.gz`:** unpack it and run `sh install.sh`. It installs for you only, under `~/.local`, without `sudo`; `sh uninstall.sh` removes exactly that. It tells you if a library is missing (on Ubuntu or Debian: `sudo apt install libgtk-3-0 libwebkit2gtk-4.1-0`) and if `~/.local/bin` is not on your `PATH`.
+- **Plain executable:** `chmod +x clrsig`, then run it; install the libraries above first.
+- **Check the download** against the `.sha256` file next to it: `echo "$(cat FILE.sha256)  FILE" | sha256sum -c -`. The packages are not signed.
+- Ubuntu 20.04 and older cannot install the `.deb`: they have no WebKitGTK 4.1.
+
 ### The app does not open after `wails dev`
 
 - Ensure a C compiler (`gcc`) is installed and on your PATH.
@@ -1233,9 +1505,9 @@ The Wails devserver (port 34115) allows only `localhost`, IP literals, and its o
 
 The executor tests use `httptest.NewServer` and require a free port. No external network access is required; all tests run against `localhost`. If the CI runner restricts networking, the tests will fail — ensure the runner allows loopback connections.
 
-### A `{{variable}}` appears literally in the sent request
+### `not sent: no value for {{variable}}`
 
-The variable is not defined in the active environment. Check the environment editor (pencil icon in the status bar) and confirm the variable name matches exactly, including case.
+The variable is not defined in the active environment. Check that an environment is chosen in the status bar, then open the environment editor (pencil icon) and confirm the name matches exactly, including case. A secret that still holds `CHANGE_ME` after a bundle import counts as not defined.
 
 ### The workspace sidebar is empty after opening a workspace
 

@@ -16,6 +16,7 @@ const (
 	KindDir        Kind = "dir"        // an existing folder
 	KindPath       Kind = "path"       // an existing file or folder
 	KindOutputFile Kind = "outputFile" // a file the command will create
+	KindOutputDir  Kind = "outputDir"  // a folder the command will create or write into
 	KindURL        Kind = "url"        // an http(s) URL
 	KindEnum       Kind = "enum"       // one of a fixed set of values
 	KindInt        Kind = "int"
@@ -32,6 +33,8 @@ const (
 	RoleEnvironment Role = "environment"
 	RoleSpec        Role = "spec"
 	RoleWorkspace   Role = "workspace"
+	RoleBundle      Role = "bundle"
+	RoleRequest     Role = "request"
 )
 
 // Group separates the inputs a user nearly always sets from the optional ones.
@@ -81,6 +84,11 @@ type Input struct {
 	// Deferred inputs are part of the real CLI (and the parity test) but are not yet
 	// offered by the builder UI.
 	Deferred bool
+
+	// Warns is shown, as a warning that does not block the command, when the input is given
+	// with a value other than its default (or, if WarnsOn is set, with exactly that value).
+	Warns   string
+	WarnsOn string
 }
 
 // ExitCode is one process exit status and what it means.
@@ -90,12 +98,36 @@ type ExitCode struct {
 	ForCI   string // what a pipeline does with it
 }
 
+// Section groups the commands in the builder's list: the page and the sidebar show the
+// commands under these headings, in this order.
+const (
+	SectionRun      = "Run and check"
+	SectionChanges  = "Changes"
+	SectionCoverage = "Coverage"
+	SectionFiles    = "Files and setup"
+)
+
 // Command describes one clrsig command.
 type Command struct {
-	Name    string // as typed after clrsig, e.g. "run"
+	// Name is as typed after clrsig. A sub-command has its whole path, e.g. "coverage quality".
+	Name    string
+	Section string // the heading it is listed under, one of the Section constants
 	Goal    string // what the user wants to do, in plain words
 	Summary string // one or two sentences on what the command does
 	When    string // when to use it
+
+	// Sends is true when the command sends requests to an API. Only those can have a {{name}}
+	// that nothing defines, so only those are checked for it.
+	Sends bool
+	// Warning is shown whenever the command is built: what it deletes, replaces or sends for real.
+	Warning string
+	// FindsProblems is true when finding problems in its input files is the command's job
+	// (validate), so a problem in one is a note for the builder, not an error that blocks the
+	// command.
+	FindsProblems bool
+	// NeedsOneOf names inputs of which at least one must be given (validate takes scenarios,
+	// a spec to check, or both).
+	NeedsOneOf []string
 
 	Inputs    []Input
 	Outputs   []string // what the command prints or writes

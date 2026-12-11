@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Search, X, Play, FilePlus, FolderPlus, PlayCircle, Loader2, LayoutTemplate, CopyPlus, Trash2, ChevronDown, ChevronRight, Folder, FolderOpen, RefreshCw } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import type { ScenarioInfo } from '@/lib/bridge'
@@ -87,6 +87,8 @@ type Props = {
   onRenamingFolderChange: (path: string | null) => void
   onScenarioContextMenu: (e: React.MouseEvent, path: string, name: string) => void
   onFolderContextMenu?: (e: React.MouseEvent, folderPath: string, name: string) => void
+  startCreating?: boolean
+  onCreatingStarted?: () => void
 }
 
 // ── Scenario row ──────────────────────────────────────────────────────────────
@@ -395,11 +397,18 @@ export function WorkspaceScenarioSection({
   renamingScenarioPath, onRenamingChange,
   renamingFolderPath, onRenamingFolderChange,
   onScenarioContextMenu, onFolderContextMenu, activeScenarioPath, dirtyScenarioPaths,
+  startCreating, onCreatingStarted,
 }: Props) {
   const [creatingScenario, setCreatingScenario] = useState(false)
   const [creatingFolder, setCreatingFolder] = useState(false)
   const [scenarioQuery, setScenarioQuery] = useState('')
   const [rootDragOver, setRootDragOver] = useState(false)
+
+  useEffect(() => {
+    if (!startCreating) return
+    setCreatingScenario(true)
+    onCreatingStarted?.()
+  }, [startCreating, onCreatingStarted])
 
   const filteredScenarios = scenarioQuery
     ? scenarios.filter(s => !s.isFolder && s.title.toLowerCase().includes(scenarioQuery.toLowerCase()))

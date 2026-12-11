@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -65,7 +66,8 @@ With several scenarios you get one combined report and one exit code.
 Exit codes:
   0  every scenario passed
   1  at least one scenario failed
-  2  a file could not be read or parsed, nothing was found, or a configuration error`,
+  2  a file or a spec could not be read or parsed (nothing is run), nothing was found, or a
+     configuration error`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			args, err := applyProjectConfig(cmd, args)
@@ -165,7 +167,19 @@ func runScenarios(cmd *cobra.Command, args []string, o runOptions) error {
 		return err
 	}
 
-	loader := newSpecLoader(cmd)
+	// Every spec is read before a single request is sent, as the scenarios are.
+	loader := newSpecLoader()
+	var specProblems []string
+	for i, p := range paths {
+		_, loadSrc, _ := scenarioSpec(p, scenarios[i], o.specFile)
+		if _, err := loader.load(loadSrc, filepath.Dir(p)); err != nil && !slices.Contains(specProblems, err.Error()) {
+			specProblems = append(specProblems, err.Error())
+		}
+	}
+	if len(specProblems) > 0 {
+		return unusableSpecs(specProblems)
+	}
+
 	var runs []*scenarioRun
 	keys := seedKeys(paths, scenarios)
 	for i, p := range paths {
@@ -216,9 +230,9 @@ func runScenarios(cmd *cobra.Command, args []string, o runOptions) error {
 }
 
 func loadScenario(path string, timeoutMs int) (*domain.Scenario, error) {
-	data, err := os.ReadFile(path)
+	data, err := readNamedFile("scenario file", path)
 	if err != nil {
-		return nil, fmt.Errorf("reading scenario: %w", err)
+		return nil, err
 	}
 	s, err := serialization.ParseScenarioFile(data, path)
 	if err != nil {
@@ -236,9 +250,9 @@ func loadRunEnvironment(envFile string) (*domain.Environment, error) {
 	if envFile == "" {
 		return nil, nil
 	}
-	envData, err := os.ReadFile(envFile)
+	envData, err := readNamedFile("environment file", envFile)
 	if err != nil {
-		return nil, fmt.Errorf("reading environment: %w", err)
+		return nil, err
 	}
 	env, err := serialization.ParseEnvironmentFile(envData, envFile)
 	if err != nil {
@@ -247,26 +261,27 @@ func loadRunEnvironment(envFile string) (*domain.Environment, error) {
 	return env, nil
 }
 
+// scenarioSpec says which spec a scenario is checked against: --spec, which is relative to the
+// current directory, or else the specFile: of the scenario, which is relative to the scenario file.
+// ref stays as written; coverage works out which file it means from base.
+func scenarioSpec(scenarioPath string, s *domain.Scenario, specFlag string) (ref, loadSrc, base string) {
+	if specFlag != "" {
+		return specFlag, cwdSpecPath(specFlag), "."
+	}
+	return s.SpecFile, s.SpecFile, filepath.Dir(scenarioPath)
+}
+
 // executeScenario runs one scenario, computes its spec coverage and, with --workspace,
 // accumulates that coverage.
 func executeScenario(cmd *cobra.Command, scenarioPath, seedKey string, s *domain.Scenario, env *domain.Environment, loader *specLoader, o runOptions) *scenarioRun {
-	// --spec overrides specFile: from the scenario. A --spec path is relative to the current
-	// directory; a specFile: inside the scenario is relative to the scenario file.
-	// specRef stays as written because it is also the key coverage is accumulated under.
-	specRef := s.SpecFile
-	loadSrc := s.SpecFile
-	if o.specFile != "" {
-		specRef = o.specFile
-		loadSrc = cwdSpecPath(o.specFile)
-	}
-
-	loadedSpec := loader.load(loadSrc, filepath.Dir(scenarioPath))
+	specRef, loadSrc, specBase := scenarioSpec(scenarioPath, s, o.specFile)
+	loadedSpec, _ := loader.load(loadSrc, filepath.Dir(scenarioPath)) // read before the first request
 	runner := newScenarioRunner(loadedSpec).WithEngine(o.engine, seedKey)
 
 	// Steps that use requestRef need their request files loaded first. Look next to the
 	// scenario, then in the requests/ folder beside its scenarios/ folder, then in the
 	// workspace's requests/ folder when --workspace is given.
-	refDirs := []string{filepath.Dir(scenarioPath), filepath.Join(filepath.Dir(scenarioPath), "..", "requests")}
+	refDirs := requestRefDirs(scenarioPath)
 	if o.workspacePath != "" {
 		refDirs = append(refDirs, filepath.Join(o.workspacePath, "requests"))
 	}
@@ -275,64 +290,43 @@ func executeScenario(cmd *cobra.Command, scenarioPath, seedKey string, s *domain
 	}
 	result := runner.Run(context.Background(), s, env)
 	result.RevealExtracted = o.showExtracted
+	result.ToolVersion = version
 
 	var cov *openapi.ScenarioCoverageResult
 	if loadedSpec != nil && (o.showCoverage || o.workspacePath != "") {
-		var executed []openapi.ExecutedRequest
-		for _, sr := range result.Steps {
-			if sr.Request != nil && sr.Response != nil {
-				executed = append(executed, openapi.ExecutedRequest{
-					Method:     string(sr.Request.Method),
-					URL:        sr.Request.URL,
-					StatusCode: sr.Response.StatusCode,
-					HadAuth:    sr.Request.Auth != nil,
-					Passed:     sr.Passed,
-					DurationMs: sr.Response.Duration.Milliseconds(),
-				})
-			}
-		}
-		cov = loadedSpec.ScenarioCoverage(executed)
+		cov = loadedSpec.ScenarioCoverage(executedRequests(result))
 	} else if o.showCoverage && loadedSpec == nil {
 		fmt.Fprintln(cmd.ErrOrStderr(), "warning: --coverage requires a spec (use --spec or add specFile: to the scenario)")
 	}
 
-	if o.workspacePath != "" && loadedSpec != nil && cov != nil {
-		accumulateCoverage(cmd, o.workspacePath, specRef, result, cov)
+	// a run that sent nothing says nothing about the spec, so it is not counted in its coverage
+	if o.workspacePath != "" && loadedSpec != nil && cov != nil && !result.NothingChecked() {
+		accumulateCoverage(cmd, o.workspacePath, specRef, specBase, coverage.EnvironmentKey(o.workspacePath, o.envFile), result, cov)
 	}
 	return &scenarioRun{path: scenarioPath, result: result, cov: cov, specRef: specRef}
 }
 
-func accumulateCoverage(cmd *cobra.Command, workspacePath, specRef string, result *scenario.Result, cov *openapi.ScenarioCoverageResult) {
-	stored := coverage.Load(workspacePath, specRef)
-	stored.TotalRuns++
-	stored.LastRunAt = time.Now()
-	if result.Passed {
-		stored.PassedRuns++
-	} else {
-		stored.FailedRuns++
-	}
-	var exercised []string
-	for _, op := range cov.Exercised {
-		exercised = append(exercised, op.String())
-	}
-	stored.Exercised = coverage.MergeExercised(stored.Exercised, exercised)
-	stored.TotalOps = cov.Total
-	// Merge per-operation quality signals (status codes seen, auth presence).
-	now := time.Now()
-	if stored.OperationResults == nil {
-		stored.OperationResults = make(map[string]coverage.OperationResult)
-	}
-	for _, er := range cov.ExercisedResults {
-		prev := stored.OperationResults[er.String()]
-		stored.OperationResults[er.String()] = coverage.OperationResult{
-			LastPassed:        er.Passed,
-			LastRunAt:         now,
-			StatusCodes:       coverage.MergeStatusCodes(prev.StatusCodes, er.StatusCodes),
-			HadAuth:           prev.HadAuth || er.HadAuth,
-			LastDurationMs:    coverage.MergeDuration(prev, er.LastDurationMs, er.SlowestDurationMs),
-			SlowestDurationMs: max(prev.SlowestDurationMs, er.SlowestDurationMs),
+// executedRequests is what a scenario run sent and got answered, as coverage counts it.
+func executedRequests(result *scenario.Result) []openapi.ExecutedRequest {
+	var executed []openapi.ExecutedRequest
+	for _, sr := range result.Steps {
+		if sr.Request != nil && sr.Response != nil {
+			executed = append(executed, openapi.ExecutedRequest{
+				Method:     string(sr.Request.Method),
+				URL:        sr.Request.URL,
+				StatusCode: sr.Response.StatusCode,
+				HadAuth:    sr.Request.Auth != nil,
+				Passed:     sr.Passed,
+				DurationMs: sr.Response.Duration.Milliseconds(),
+			})
 		}
 	}
+	return executed
+}
+
+func accumulateCoverage(cmd *cobra.Command, workspacePath, specRef, specBase, envKey string, result *scenario.Result, cov *openapi.ScenarioCoverageResult) {
+	stored := coverage.Load(workspacePath, specRef, specBase)
+	stored.Record(coverage.Run{Environment: envKey, Passed: result.Passed, Coverage: cov, At: time.Now()})
 	if err := coverage.Save(workspacePath, stored); err != nil {
 		fmt.Fprintf(cmd.ErrOrStderr(), "warning: could not save coverage: %v\n", err)
 	}

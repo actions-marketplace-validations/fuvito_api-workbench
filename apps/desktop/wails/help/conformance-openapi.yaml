@@ -3,7 +3,7 @@ info:
   title: Clear Signal Conformance Server
   version: "1.0.0"
   description: >
-    A deliberately imperfect API for trying Spec Conformance Testing. Most
+    A deliberately imperfect API for trying Spec Conformance. Most
     operations match this spec; six do not, each in a different way. The
     list of known violations is in the user guide. Requests are generated
     with {{placeholders}} for path parameters, so run the check with an

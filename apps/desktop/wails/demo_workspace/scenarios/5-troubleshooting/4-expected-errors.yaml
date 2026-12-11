@@ -1,0 +1,25 @@
+schemaVersion: "1"
+title: Explanations - expected errors stay quiet
+description: >
+  Every step here PASSES, and none shows an explanation, because each asks for the error it gets.
+
+steps:
+  - label: A 401 the test expects
+    request:
+      method: GET
+      url: "{{baseUrl}}/auth/profile"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "401"
+    failPolicy: continue
+
+  - label: A 429 the test expects
+    request:
+      method: GET
+      url: "{{baseUrl}}/status/429?retryAfter=30"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "429"
+    failPolicy: continue

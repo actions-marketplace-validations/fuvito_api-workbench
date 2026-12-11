@@ -521,6 +521,16 @@ describe('ScenarioViewer — running', () => {
     expect(await screen.findByTitle('View run statistics')).toBeInTheDocument()
   })
 
+  it('says what a pass means beside an earlier failure', async () => {
+    const note = 'Passed in "before". This scenario’s current result in "after" is a failure.'
+    b.runScenario.mockResolvedValue(resultOf([{ passed: true }], { runNotes: [note] }))
+    mount()
+    await loaded()
+    expect(screen.queryByRole('status', { name: 'Earlier results' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Run/ }))
+    expect(await screen.findByRole('status', { name: 'Earlier results' })).toHaveTextContent('in "after" is a failure')
+  })
+
   it('lets the user change the environment before running', async () => {
     b.runScenario.mockResolvedValue(resultOf([{ passed: true }]))
     mount({ environments: [{ name: 'local', path: '/e/local.yaml' }, { name: 'prod', path: '/e/prod.yaml' }] })
@@ -538,18 +548,6 @@ describe('ScenarioViewer — running', () => {
     await waitFor(() => expect(within(list()).getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true'))
   })
 
-  it('shows spec warnings from the result', async () => {
-    b.runScenario.mockResolvedValue(resultOf([{ passed: true }], { specError: 'cannot fetch spec' }))
-    mount()
-    await loaded()
-    fireEvent.click(screen.getByRole('button', { name: /^Run/ }))
-    expect(await screen.findByRole('img', { name: 'Setup warning' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Setup' }))
-    fireEvent.click(screen.getByRole('tab', { name: 'result' }))
-    expect(screen.getByText('cannot fetch spec')).toBeInTheDocument()
-    expect(screen.getByText('specFile warning:')).toBeInTheDocument()
-  })
-
   it('shows a setup error under the header and opens its details in Setup', async () => {
     b.runScenario.mockResolvedValue(resultOf([], { passed: false, error: 'variable "x" is bad' }))
     mount()
@@ -557,7 +555,19 @@ describe('ScenarioViewer — running', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Run/ }))
     expect(await screen.findByText('Scenario could not start.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Setup' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getAllByText(/variable "x" is bad/).length).toBeGreaterThan(0)
+    // under the header and in the Setup result: the reason is there without a click
+    expect(screen.getAllByText(/variable "x" is bad/).length).toBeGreaterThan(1)
+  })
+
+  it('offers the spec report beside a run that could not start, when the scenario names a spec', async () => {
+    b.loadScenario.mockResolvedValue(detail({ specFile: 'api.yaml' }))
+    b.runScenario.mockResolvedValue({ ...resultOf([]), error: 'nothing was sent' })
+    const onOpenSpecReport = vi.fn()
+    mount({ onOpenSpecReport })
+    await loaded()
+    fireEvent.click(screen.getByRole('button', { name: /^Run/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Spec report' }))
+    expect(onOpenSpecReport).toHaveBeenCalled()
   })
 
   it('shows accumulated coverage returned by the run', async () => {

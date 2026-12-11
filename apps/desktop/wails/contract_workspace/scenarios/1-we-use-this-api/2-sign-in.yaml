@@ -1,0 +1,39 @@
+schemaVersion: "1"
+title: Sign in and read the account
+description: >
+  A later step often depends on a value an earlier one reads. In "after" the token has another name,
+  so the second step is not sent.
+
+steps:
+  - label: Sign in
+    notes: We read the token from "access_token".
+    request:
+      method: POST
+      url: "{{baseUrl}}/token"
+      body:
+        type: json
+        content: '{"username":"{{shopUser}}","password":"{{shopPassword}}"}'
+    extractions:
+      - {name: shopToken, source: jsonpath, path: $.access_token}
+    assertions:
+      - type: status
+        operator: eq
+        expected: 200
+    failPolicy: continue
+
+  - label: Read the account
+    notes: Uses the token.
+    request:
+      method: GET
+      url: "{{baseUrl}}/account"
+      headers:
+        - {name: Authorization, value: "Bearer {{shopToken}}"}
+    assertions:
+      - type: status
+        operator: eq
+        expected: 200
+      - type: jsonpath
+        path: $.owner
+        operator: eq
+        expected: "shop"
+    failPolicy: continue

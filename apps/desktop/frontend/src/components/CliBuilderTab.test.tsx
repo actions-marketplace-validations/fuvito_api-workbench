@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/react'
 
 vi.mock('@/lib/bridge', () => ({
-  getCliCatalog: vi.fn(), getCliContext: vi.fn(), buildCliCommand: vi.fn(),
+  getCliCatalog: vi.fn(), getCliContext: vi.fn(), getCliNotes: vi.fn(), buildCliCommand: vi.fn(),
   pickCliFile: vi.fn(), pickCliFolder: vi.fn(),
 }))
 
@@ -19,7 +19,7 @@ const exitCodes = [
 
 const catalog: CliCommand[] = [
   {
-    name: 'run', goal: 'Run a scenario', summary: 'Runs a scenario.', when: 'To check a workflow.',
+    name: 'run', section: 'Run and check', goal: 'Run a scenario', summary: 'Runs a scenario.', when: 'To check a workflow.',
     inputs: [
       { name: 'scenario-file', short: '', positional: true, required: true, kind: 'path', role: 'scenario', accepts: ['.yaml'], enum: [], default: '', label: 'Scenario or folder', help: 'The scenario to run.', example: 'scenarios/x.yaml', group: 'essential' },
       { name: 'env', short: 'e', positional: false, required: false, kind: 'file', role: 'environment', accepts: ['.yaml'], enum: [], default: '', label: 'Environment', help: 'Variables.', example: '', group: 'essential' },
@@ -31,7 +31,7 @@ const catalog: CliCommand[] = [
     outputs: ['A report of every step.'], exitCodes,
   },
   {
-    name: 'conform', goal: 'Check an API against its spec', summary: 'Sends a request per operation.', when: 'To prove an API matches its spec.',
+    name: 'conform', section: 'Run and check', goal: 'Check an API against its spec', summary: 'Sends a request per operation.', when: 'To prove an API matches its spec.',
     inputs: [
       { name: 'spec', short: '', positional: true, required: true, kind: 'fileOrURL', role: 'spec', accepts: [], enum: [], default: '', label: 'OpenAPI spec', help: 'The spec.', example: '', group: 'essential' },
       { name: 'base-url', short: 'b', positional: false, required: false, kind: 'url', role: '', accepts: [], enum: [], default: '', label: 'Server address', help: 'Where the API is running.', example: 'http://localhost:8080', group: 'essential' },
@@ -39,7 +39,7 @@ const catalog: CliCommand[] = [
     outputs: ['A pass/fail line per operation.'], exitCodes,
   },
   {
-    name: 'diff', goal: 'Detect breaking changes between two specs', summary: 'Compares specs.', when: 'Before shipping.',
+    name: 'diff', section: 'Run and check', goal: 'Detect breaking changes between two specs', summary: 'Compares specs.', when: 'Before shipping.',
     inputs: [
       { name: 'base-spec', short: '', positional: true, required: true, kind: 'fileOrURL', role: 'spec', accepts: [], enum: [], default: '', label: 'Current spec', help: 'Baseline.', example: '', group: 'essential' },
     ],
@@ -53,6 +53,7 @@ const context: CliContext = {
   scenarioFolders: [{ path: '/repo/ws/scenarios', label: 'scenarios/ — 3 scenarios' }],
   environments: [{ path: '/repo/ws/environments/ci.yaml', label: 'environments/ci.yaml' }],
   specs: [],
+  requests: [],
 }
 
 function built(over: Partial<CliBuildOutput> = {}): CliBuildOutput {
@@ -78,6 +79,7 @@ beforeEach(() => {
   vi.resetAllMocks()
   b.getCliCatalog.mockResolvedValue(catalog)
   b.getCliContext.mockResolvedValue(context)
+  b.getCliNotes.mockResolvedValue([])
   b.buildCliCommand.mockResolvedValue(built())
   b.pickCliFile.mockResolvedValue('')
   b.pickCliFolder.mockResolvedValue('')
@@ -90,6 +92,21 @@ async function ready(servers?: { label: string; url: string }[]) {
 }
 
 describe('CliBuilderTab', () => {
+  it('lists the commands that have no form under Also exists, with a copyable example', async () => {
+    b.getCliNotes.mockResolvedValue([{ name: 'mcp', goal: 'Let an AI assistant use clrsig', why: 'It needs a setting in the AI client.', example: ['clrsig mcp'] }])
+    await ready()
+    const also = screen.getByLabelText('Also exists')
+    expect(also).toHaveTextContent('Let an AI assistant use clrsig')
+    expect(also).toHaveTextContent('It needs a setting in the AI client.')
+    fireEvent.click(screen.getByRole('button', { name: 'Copy clrsig mcp' }))
+    expect(navigator.clipboard.writeText).toHaveBeenCalledWith('clrsig mcp')
+  })
+
+  it('shows no Also exists section when there is nothing to list, or the notes cannot be read', async () => {
+    await ready()
+    expect(screen.queryByLabelText('Also exists')).toBeNull()
+  })
+
   it('offers every goal and builds with the workspace run-from folder', async () => {
     await ready()
     expect(screen.getByRole('radio', { name: /Run a scenario/ })).toBeChecked()

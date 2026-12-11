@@ -33,12 +33,12 @@ function renderTree(over: Partial<React.ComponentProps<typeof TreeNode>> = {}, n
 describe('MethodBadge', () => {
   it('renders the method with its colour class', () => {
     render(<MethodBadge method="GET" />)
-    expect(screen.getByText('GET').className).toContain('text-emerald-400')
+    expect(screen.getByText('GET').className).toContain('method-get')
   })
 
-  it('falls back to the muted colour for unknown methods', () => {
+  it('gives an unknown method the shared fallback colour', () => {
     render(<MethodBadge method="TRACE" />)
-    expect(screen.getByText('TRACE').className).toContain('text-[var(--color-muted-foreground)]')
+    expect(screen.getByText('TRACE').className).toContain('method-other')
   })
 })
 
@@ -138,9 +138,13 @@ describe('TreeNode — directories', () => {
     expect(props.onToggleCollapse).toHaveBeenCalledWith('/ws/requests')
   })
 
-  it('shows a dash for files without a method and a 4-char badge otherwise', () => {
-    renderTree({}, { name: 'r', path: '/r', isDir: true, children: [file('a.yaml', 'DELETE'), file('b.yaml')] })
-    expect(screen.getByText('DELE')).toBeInTheDocument()
+  it('shows a dash for files without a method, and never a cut-off method name', () => {
+    renderTree({}, { name: 'r', path: '/r', isDir: true, children: [file('a.yaml', 'DELETE'), file('c.yaml', 'PATCH'), file('d.yaml', 'OPTIONS'), file('b.yaml')] })
+    expect(screen.getByText('DEL')).toBeInTheDocument()
+    expect(screen.getByText('PATCH')).toBeInTheDocument()
+    expect(screen.getByText('OPT')).toBeInTheDocument()
+    expect(screen.queryByText('DELE')).toBeNull()
+    expect(screen.queryByText('PATC')).toBeNull()
     expect(screen.getByText('—')).toBeInTheDocument()
   })
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react'
 import { Search, FileCode, FlaskConical, Globe, FilePlus, FlaskConical as NewScenarioIcon, Terminal } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_COLOR } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import type { FileNode, ScenarioInfo, EnvInfo } from '@/lib/bridge'
 
 function flattenFiles(nodes: FileNode[]): FileNode[] {
@@ -157,7 +157,7 @@ export function QuickOpen({
                   <li key={file.path} ref={isSelected ? selectedRef : undefined}>
                     <button type="button" onClick={() => commit(item)} className={baseClass}>
                       {file.method ? (
-                        <span className={cn('text-[10px] font-mono font-bold w-7 shrink-0', METHOD_COLOR[file.method as keyof typeof METHOD_COLOR] ?? 'text-[var(--color-muted-foreground)]')}>
+                        <span className={cn('text-[10px] font-mono font-bold w-7 shrink-0', methodClass(file.method))}>
                           {file.method.slice(0, 3)}
                         </span>
                       ) : (

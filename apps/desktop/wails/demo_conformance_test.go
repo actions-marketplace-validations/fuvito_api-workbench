@@ -63,8 +63,8 @@ func TestDemoWorkspace_ScenarioAndConformanceRunsShareOneContractsCard(t *testin
 
 	scenarios := NewScenarioService(ws, NewSettingsService())
 	run := scenarios.RunScenario(filepath.Join(res.WorkspacePath, "scenarios", "1-full-coverage", "health.yaml"), "", 0)
-	if run.Error != "" || run.SpecError != "" || run.AccumulatedCoverage == nil {
-		t.Fatalf("scenario run: error=%q specError=%q coverage=%v", run.Error, run.SpecError, run.AccumulatedCoverage)
+	if run.Error != "" || run.AccumulatedCoverage == nil {
+		t.Fatalf("scenario run: error=%q coverage=%v", run.Error, run.AccumulatedCoverage)
 	}
 
 	svc := NewConformanceService(ws, NewSettingsService())
@@ -94,7 +94,7 @@ func TestDemoWorkspace_ScenarioAndConformanceRunsShareOneContractsCard(t *testin
 		t.Fatalf("opening the Contracts card for %q: %+v, %v", cards[0].SpecFile, detail, err)
 	}
 	for _, format := range []string{"markdown", "html", "csv"} {
-		if rep := scenarios.ExportCoverageReport(cards[0].SpecFile, format); rep.Error != "" || rep.Content == "" {
+		if rep := scenarios.ExportCoverageReport(cards[0].SpecFile, format, ""); rep.Error != "" || rep.Content == "" {
 			t.Fatalf("export %s: %q", format, rep.Error)
 		}
 	}

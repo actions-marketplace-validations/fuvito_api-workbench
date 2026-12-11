@@ -5,7 +5,7 @@ import {
   createFolder, deleteFolder, renameFolder, renameRequest, moveRequest,
   listEnvironments, selectEnvironment, getActiveEnvironment, getEnvironment,
   importOpenAPISpec, importOpenAPISpecFromURL,
-  importPostmanCollection, importInsomniaExport,
+  importPostmanCollection, importInsomniaExport, type CollectionImportResult,
   getHistory, clearHistory, listScenarios,
   getRecentWorkspaces, openWorkspaceByPath,
 } from '@/lib/bridge'
@@ -40,6 +40,7 @@ export function useWorkspace(deps: {
   const [envVarMap, setEnvVarMap] = useState<Record<string, string>>({})
   const [importing, setImporting] = useState(false)
   const [importError, setImportError] = useState('')
+  const [importReport, setImportReport] = useState<CollectionImportResult | null>(null)
   const [history, setHistory] = useState<HistoryEntry[]>([])
   const [scenarioList, setScenarioList] = useState<ScenarioInfo[]>([])
   const [recentWorkspaces, setRecentWorkspaces] = useState<string[]>([])
@@ -151,6 +152,29 @@ export function useWorkspace(deps: {
     }
   }
 
+  function closeTabsOfWorkspace(path: string = workspacePath) {
+    if (path) {
+      setTabsState(prev => {
+        const norm = (p: string) => p.replace(/\\/g, '/')
+        const prefix = norm(path).replace(/\/?$/, '/')
+        const remaining = prev.tabs.filter(t =>
+          !norm(t.filePath ?? '').startsWith(prefix) &&
+          !norm(t.scenarioPath ?? '').startsWith(prefix)
+        )
+        if (remaining.length === prev.tabs.length) return prev
+        if (remaining.length === 0) {
+          const blank = createBlankTab()
+          return { tabs: [blank], activeTabId: blank.id }
+        }
+        const activeStillOpen = remaining.some(t => t.id === prev.activeTabId)
+        return {
+          tabs: remaining,
+          activeTabId: activeStillOpen ? prev.activeTabId : remaining[remaining.length - 1].id,
+        }
+      })
+    }
+  }
+
   async function handleCloseWorkspace() {
     try {
       const path = workspacePath
@@ -160,26 +184,7 @@ export function useWorkspace(deps: {
       setEnvironments([])
       setActiveEnv(null)
       setEnvVarMap({})
-      if (path) {
-        setTabsState(prev => {
-          const norm = (p: string) => p.replace(/\\/g, '/')
-          const prefix = norm(path).replace(/\/?$/, '/')
-          const remaining = prev.tabs.filter(t =>
-            !norm(t.filePath ?? '').startsWith(prefix) &&
-            !norm(t.scenarioPath ?? '').startsWith(prefix)
-          )
-          if (remaining.length === prev.tabs.length) return prev
-          if (remaining.length === 0) {
-            const blank = createBlankTab()
-            return { tabs: [blank], activeTabId: blank.id }
-          }
-          const activeStillOpen = remaining.some(t => t.id === prev.activeTabId)
-          return {
-            tabs: remaining,
-            activeTabId: activeStillOpen ? prev.activeTabId : remaining[remaining.length - 1].id,
-          }
-        })
-      }
+      closeTabsOfWorkspace(path)
     } catch (err) {
       console.error('close workspace:', err)
     }
@@ -418,11 +423,19 @@ export function useWorkspace(deps: {
     }
   }
 
+  /** An import that converted everything needs no dialog: the new files say it. */
+  function reportImport(result: CollectionImportResult) {
+    if (result.warnings?.length || result.skipped > 0) setImportReport(result)
+  }
+
   async function handleImportPostman() {
     setImporting(true)
     try {
       const result = await importPostmanCollection()
-      if (!result.error) await refreshFileTree()
+      if (!result.error) {
+        reportImport(result)
+        await refreshFileTree()
+      }
     } catch (err) {
       console.error('postman import failed:', err)
     } finally {
@@ -434,7 +447,10 @@ export function useWorkspace(deps: {
     setImporting(true)
     try {
       const result = await importInsomniaExport()
-      if (!result.error) await refreshFileTree()
+      if (!result.error) {
+        reportImport(result)
+        await refreshFileTree()
+      }
     } catch (err) {
       console.error('insomnia import failed:', err)
     } finally {
@@ -445,7 +461,7 @@ export function useWorkspace(deps: {
   return {
     workspacePath, fileTree, environments, activeEnv, envVarMap, importing, importError, history, scenarioList, recentWorkspaces,
     refreshFileTree, refreshWorkspace, refreshHistory, openFirstFileInTree,
-    handleOpenWorkspace, handleNewWorkspace, handleCloseWorkspace, handleOpenWorkspaceByPath,
+    handleOpenWorkspace, handleNewWorkspace, handleCloseWorkspace, handleOpenWorkspaceByPath, closeTabsOfWorkspace,
     handleSelectFile, handleOpenRequest, handleEnvChange,
     handleClearHistory, handleDuplicateFile, handleMoveFile,
     deletingFilePath, setDeletingFilePath, confirmDeleteFile, handleDeleteFile,
@@ -457,6 +473,7 @@ export function useWorkspace(deps: {
     deletingFolderPath, setDeletingFolderPath, confirmDeleteFolder,
     handleRenameFile, handleRenameFolder,
     handleImportOpenAPI, handleImportPostman, handleImportInsomnia,
+    importReport, setImportReport,
     importFromURLDialog, setImportFromURLDialog,
     importFromURLInput, setImportFromURLInput,
     importFromURLError, setImportFromURLError,

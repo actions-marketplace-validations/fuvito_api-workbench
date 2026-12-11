@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Clock, RotateCcw } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_BADGE, statusColor } from '@/lib/httpUtils'
+import { statusColor } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import { WorkspacePanel } from '@/components/WorkspacePanel'
 import { ScenariosPanel } from '@/components/ScenariosPanel'
 import { CoverageSidebarPanel } from '@/components/CoverageSidebarPanel'
 import type { RailTab } from '@/components/ActivityRail'
 import type { HistoryEntry, FileNode, ScenarioInfo } from '@/lib/bridge'
-import type { FileClipboard, RunAllEntry, RunAllState, FolderRunState } from '@/types'
+import type { FileClipboard, RunAllEntry, RunAllState, FolderRunState, SidebarRequest } from '@/types'
 
 export type { RunAllEntry, RunAllState, FolderRunState }
 
@@ -102,7 +103,10 @@ export type SidebarProps = {
   // The Workspace icon's panel, built by the app because it shares its snapshot with the Workspace page.
   workspacePanel?: React.ReactNode
   conformancePanel?: React.ReactNode
+  specReportPanel?: React.ReactNode
   cliPanel?: React.ReactNode
+  request?: SidebarRequest | null
+  onRequestHandled?: () => void
 }
 
 export function Sidebar({
@@ -121,7 +125,7 @@ export function Sidebar({
   onRunFolder, onRunScenarioFolder, folderRunState, onDismissFolderRun, onCancelFolderRun,
   selectedCoverageSpecFile, onSelectCoverageSpec,
   clipboard, onCopyFile, onCutFile, onPasteToRequestFolder, onPasteToRequestRoot,
-  onMoveScenario, onCopyScenario, onCutScenario, onPasteToScenarioFolder, workspacePanel, conformancePanel, cliPanel,
+  onMoveScenario, onCopyScenario, onCutScenario, onPasteToScenarioFolder, workspacePanel, conformancePanel, specReportPanel, cliPanel, request, onRequestHandled,
 }: SidebarProps) {
   const [confirmingClear, setConfirmingClear] = useState(false)
   const [requestsView, setRequestsView] = useState<'requests' | 'history'>(() => {
@@ -131,6 +135,12 @@ export function Sidebar({
     setRequestsView(v)
     try { localStorage.setItem('ui.requestsView', v) } catch { /* best effort */ }
   }
+  useEffect(() => {
+    if (tab !== 'explorer' || (request !== 'requests' && request !== 'import')) return
+    changeRequestsView('requests')
+    if (request === 'requests') onRequestHandled?.()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, tab])
 
   return (
     <div className="flex flex-col h-full overflow-hidden">
@@ -177,6 +187,8 @@ export function Sidebar({
           onRefresh={onRefresh}
           importing={importing}
           importError={importError}
+          openImportMenu={request === 'import'}
+          onImportMenuOpened={onRequestHandled}
           activeFilePath={activeFilePath}
           dirtyFilePaths={dirtyFilePaths}
           onRunFolder={onRunFolder}
@@ -228,7 +240,7 @@ export function Sidebar({
               <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
                 <Clock size={20} className="text-[var(--color-muted-foreground)] opacity-30" />
                 <p className="text-xs text-[var(--color-muted-foreground)]">No requests yet</p>
-                <p className="text-[11px] text-[var(--color-muted-foreground)] opacity-60">Send a request to see it here</p>
+                <p className="text-[11px] text-[var(--color-muted-foreground)]">Send a request to see it here</p>
               </div>
             ) : (
               <p className="px-3 py-1.5 text-[10px] text-[var(--color-muted-foreground)] italic border-b border-[var(--color-border)]">
@@ -237,7 +249,7 @@ export function Sidebar({
             )}
             {history.length > 0 && groupHistoryByDate(history).map(group => (
               <div key={group.label}>
-                <p className="sticky top-0 px-3 py-0.5 text-[9px] uppercase tracking-wider font-semibold text-[var(--color-muted-foreground)] opacity-60 border-b border-[var(--color-border)] bg-[var(--color-card)]">
+                <p className="sticky top-0 px-3 py-0.5 text-[9px] uppercase tracking-wider font-semibold text-[var(--color-muted-foreground)] border-b border-[var(--color-border)] bg-[var(--color-card)]">
                   {group.label}
                 </p>
                 <ul>
@@ -252,7 +264,7 @@ export function Sidebar({
                         )}
                       >
                         <div className="flex items-center gap-1.5">
-                          <span className={cn('text-[10px] font-mono font-bold shrink-0', METHOD_BADGE[entry.method] ?? 'text-[var(--color-foreground)]')}>
+                          <span className={cn('text-[10px] font-mono font-bold shrink-0', methodClass(entry.method))}>
                             {entry.method}
                           </span>
                           <span className={cn('text-[10px] font-mono', statusColor(entry.statusCode))}>
@@ -313,6 +325,8 @@ export function Sidebar({
           activeScenarioPath={activeScenarioPath}
           dirtyScenarioPaths={dirtyScenarioPaths}
           onRunFolder={onRunScenarioFolder}
+          request={request === 'new-scenario' || request === 'templates' ? request : null}
+          onRequestHandled={onRequestHandled}
         />
       )}
 
@@ -327,6 +341,8 @@ export function Sidebar({
       {tab === 'workspace' && (workspacePanel ?? null)}
 
       {tab === 'conformance' && (conformancePanel ?? null)}
+
+      {tab === 'specreport' && (specReportPanel ?? null)}
 
       {tab === 'cli' && (cliPanel ?? null)}
 

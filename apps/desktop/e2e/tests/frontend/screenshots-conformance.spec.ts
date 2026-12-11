@@ -7,6 +7,7 @@
  * Run with: pnpm test -- --grep @screenshot-conformance
  */
 import { test, gotoApp } from '../../fixtures/test.js'
+import { tipImage } from '../../fixtures/tipImage.js'
 import type { Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -278,7 +279,7 @@ async function openConformance(page: Page, theme: 'dark' | 'light') {
   )
   await gotoApp(page)
   await page.getByRole('button', { name: 'Check Conformance' }).click()
-  await page.getByLabel(/^Spec/).selectOption('/workspace/specs/conformance-openapi.yaml')
+  await page.locator('#conf-spec').selectOption('/workspace/specs/conformance-openapi.yaml')
   await page.getByLabel(/^Environment/).selectOption('/workspace/environments/local.yaml')
   await page.locator('summary', { hasText: 'Options' }).click()
   await page.locator('#conf-baseline').selectOption('/workspace/baselines/conformance.yaml')
@@ -342,7 +343,7 @@ async function openScenarioResult(page: Page, theme: 'dark' | 'light') {
     { theme },
   )
   await gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
   await page.locator('aside').getByRole('button', { name: 'Product lifecycle' }).click()
   await page.getByRole('button', { name: /^Run$/ }).click()
   await page.getByRole('button', { name: 'Setup' }).click()
@@ -357,6 +358,10 @@ for (const theme of ['dark', 'light'] as const) {
   test(`${tag} check conformance page`, async ({ page }) => {
     await openConformance(page, theme)
     await page.screenshot({ path: shot(`15-conformance-results${suffix}.png`), animations: 'disabled' })
+    await tipImage(page.getByTestId('finding-where').first().locator('xpath=ancestor::div[1]'), 'finding', theme)
+    // the tip shows the choice as it is until someone changes it
+    await page.getByRole('checkbox', { name: /Also send write requests/ }).uncheck()
+    await tipImage(page.getByTestId('conform-send-note').locator('xpath=..'), 'read-only', theme)
   })
 
   test(`${tag} scenario spec conformance`, async ({ page }) => {

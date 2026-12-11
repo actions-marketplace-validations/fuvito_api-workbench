@@ -89,19 +89,12 @@ clrsig --version
 
 ---
 
-## macOS Signing (longer term)
+## Signing (done)
 
-The macOS binaries are unsigned — Gatekeeper blocks them. The README has a workaround note (`xattr -d com.apple.quarantine ...`), but signed binaries remove the friction entirely.
+macOS (from v0.28.7) and Windows (from v0.28.8) downloads are signed by the release. What the owner keeps up, outside the repository: the Apple Developer Program membership (yearly), the Developer ID certificate and API key in `~/apple-signing` and as GitHub secrets, and the Azure Artifact Signing account `clrsigsigning` (about $9.99 a month; deleting it stops Windows signing and the release then fails). Design and set-up: `docs/enhancements/2026-12-07-macos-signing.md` and `docs/enhancements/2026-12-08-windows-signing.md`.
 
-What's needed:
-1. Enroll in the **Apple Developer Program** ($99/year) at `developer.apple.com`.
-2. Create a **Developer ID Application** certificate.
-3. Add the certificate as a GitHub Actions secret (`APPLE_CERTIFICATE`, `APPLE_CERTIFICATE_PASSWORD`).
-4. Add a notarization step in `release.yml` using `codesign` + `xcrun notarytool`.
-
-This is a bigger lift — do it when macOS adoption friction becomes a reported blocker.
-
-- [ ] macOS binaries signed and notarized
+- [x] macOS binaries signed and notarized
+- [x] Windows binaries signed
 
 ---
 

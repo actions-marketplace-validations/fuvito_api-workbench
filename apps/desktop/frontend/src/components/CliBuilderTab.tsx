@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { Terminal, Copy, Check, FolderOpen, FileText, AlertTriangle, XCircle, CheckCircle2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { groupBySection } from '@/lib/cliSections'
 import {
-  getCliCatalog, getCliContext, buildCliCommand, pickCliFile, pickCliFolder,
+  getCliCatalog, getCliContext, getCliNotes, buildCliCommand, pickCliFile, pickCliFolder,
 } from '@/lib/bridge'
 import type {
-  CliCommand, CliInput, CliContext, CliBuildOutput, CliMessage, CliShell, CliFile, CliSuggestion,
+  CliCommand, CliNote, CliInput, CliContext, CliBuildOutput, CliMessage, CliShell, CliFile, CliSuggestion,
 } from '@/lib/bridge'
 
 export type CliBuilderPreset = {
@@ -48,6 +49,7 @@ function filesFor(role: CliInput['role'], ctx: CliContext | null): CliFile[] {
   if (role === 'scenario') return [...ctx.scenarioFolders, ...ctx.scenarios]
   if (role === 'environment') return ctx.environments
   if (role === 'spec') return ctx.specs
+  if (role === 'request') return ctx.requests
   return []
 }
 
@@ -189,6 +191,7 @@ function Field({ input, value, files, messages, suggestion, runFrom, note, onCha
 export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props) {
   const [catalog, setCatalog] = useState<CliCommand[] | null>(null)
   const [ctx, setCtx] = useState<CliContext | null>(null)
+  const [notes, setNotes] = useState<CliNote[]>([])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [command, setCommand] = useState('')
   const [values, setValues] = useState<Record<string, string>>({})
@@ -205,10 +208,11 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
 
   useEffect(() => {
     let cancelled = false
-    Promise.all([getCliCatalog(), getCliContext()])
-      .then(([cat, context]) => {
+    Promise.all([getCliCatalog(), getCliContext(), getCliNotes().catch(() => [] as CliNote[])])
+      .then(([cat, context, extra]) => {
         if (cancelled) return
         setCatalog(cat)
+        setNotes(extra)
         setCtx(context)
         setRunFrom(prev => prev || context.runFrom)
         setCommand(prev => prev || cat[0]?.name || '')
@@ -240,6 +244,15 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
   }, [command, values, runFrom])
 
   const current = catalog?.find(c => c.name === command) ?? null
+  const sections = groupBySection(catalog ?? [])
+
+  // A command that needs the workspace folder (coverage quality) starts with the open one.
+  useEffect(() => {
+    if (!current || !ctx?.workspace) return
+    for (const input of current.inputs) {
+      if (input.role === 'workspace' && input.required && !values[input.name]) setValue(input.name, ctx.workspace)
+    }
+  }, [command, ctx?.workspace]) // eslint-disable-line react-hooks/exhaustive-deps
   const runningServer = runningServers?.[0] ?? null
   const hasServerBox = !!current?.inputs.some(i => i.name === 'base-url')
   useEffect(() => {
@@ -326,7 +339,7 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
   )
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-[var(--color-background)]">
+    <div className="@container flex flex-col h-full w-full overflow-hidden bg-[var(--color-background)]">
       <div className="shrink-0 px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-card)]">
         <h1 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-foreground)]">
           <Terminal size={15} className="text-sky-400" aria-hidden />
@@ -337,29 +350,71 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
         </p>
       </div>
 
-      <div className="flex flex-1 min-h-0 overflow-hidden">
+      <div className="flex flex-col @3xl:flex-row flex-1 min-h-0 overflow-y-auto @3xl:overflow-hidden">
         {/* Form */}
-        <div className="w-[26rem] shrink-0 overflow-y-auto border-r border-[var(--color-border)] p-4 flex flex-col gap-4">
+        <div className="shrink-0 @3xl:w-[26rem] @3xl:overflow-y-auto border-b @3xl:border-b-0 @3xl:border-r border-[var(--color-border)] p-4 flex flex-col gap-4">
           <div role="radiogroup" aria-label="What do you want to do?" className="flex flex-col gap-1.5">
             <span className="text-xs font-medium text-[var(--color-foreground)]">What do you want to do?</span>
-            {catalog.map(c => (
-              <button
-                key={c.name}
-                type="button"
-                role="radio"
-                aria-checked={c.name === command}
-                onClick={() => chooseCommand(c.name)}
-                className={cn(
-                  'text-left rounded border px-3 py-2 text-xs transition-colors',
-                  c.name === command
-                    ? 'border-[var(--color-accent)] bg-[var(--color-muted)] text-[var(--color-foreground)]'
-                    : 'border-[var(--color-border)] text-[var(--color-foreground)] hover:bg-[var(--color-muted)] hover:border-[var(--color-accent)]',
-                )}
+            {sections.map(sec => (
+              <details
+                key={`${sec.name}-${sec.name === current?.section}`}
+                open={sec.name === current?.section || sections.length === 1}
+                className="flex flex-col gap-1.5"
               >
-                <span className="font-medium">{c.goal}</span>
-                {c.name === command && <span className="block mt-0.5 text-[11px] opacity-80">{c.when}</span>}
-              </button>
+                <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)] py-0.5">
+                  {sec.name} ({sec.commands.length})
+                </summary>
+                <div className="mt-1.5 flex flex-col gap-1.5">
+                  {sec.commands.map(c => (
+                    <button
+                      key={c.name}
+                      type="button"
+                      role="radio"
+                      aria-checked={c.name === command}
+                      onClick={() => chooseCommand(c.name)}
+                      className={cn(
+                        'text-left rounded border px-3 py-2 text-xs transition-colors',
+                        c.name === command
+                          ? 'border-[var(--color-accent)] bg-[var(--color-muted)] text-[var(--color-foreground)]'
+                          : 'border-[var(--color-border)] text-[var(--color-foreground)] hover:bg-[var(--color-muted)] hover:border-[var(--color-accent)]',
+                      )}
+                    >
+                      <span className="font-medium">{c.goal}</span>
+                      {c.name === command && <span className="block mt-0.5 text-[11px] opacity-80">{c.when}</span>}
+                    </button>
+                  ))}
+                </div>
+              </details>
             ))}
+
+          {notes.length > 0 && (
+            <details className="flex flex-col gap-1.5" aria-label="Also exists">
+              <summary className="cursor-pointer text-[11px] font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)] py-0.5">
+                Also exists ({notes.length})
+              </summary>
+              <div className="mt-1.5 flex flex-col gap-2">
+                {notes.map(n => (
+                  <div key={n.name} className="rounded border border-[var(--color-border)] px-3 py-2 text-xs">
+                    <span className="font-medium">{n.goal}</span>
+                    <p className="mt-0.5 text-[11px] text-[var(--color-muted-foreground)]">{n.why}</p>
+                    {n.example.map(line => (
+                      <div key={line} className="mt-1 flex items-center gap-1">
+                        <code className="flex-1 min-w-0 truncate font-mono text-[11px]">{line}</code>
+                        <button
+                          type="button"
+                          aria-label={`Copy ${line}`}
+                          onClick={() => { void navigator.clipboard?.writeText(line).catch(() => undefined) }}
+                          className="shrink-0 px-1.5 py-0.5 rounded border border-[var(--color-border)] text-[11px] hover:bg-[var(--color-muted)]"
+                        >
+                          Copy
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </details>
+          )}
           </div>
 
           {essential.map(renderField)}
@@ -403,7 +458,7 @@ export function CliBuilderTab({ preset, onCommandChange, runningServers }: Props
         </div>
 
         {/* Result */}
-        <div className="flex-1 min-w-0 overflow-y-auto p-4 flex flex-col gap-4">
+        <div className="shrink-0 @3xl:shrink @3xl:flex-1 min-w-0 @3xl:overflow-y-auto p-4 flex flex-col gap-4">
           <section aria-label="Command">
             <div className="flex items-center gap-2 mb-2">
               <div role="tablist" aria-label="Shell" className="flex rounded border border-[var(--color-border)] overflow-hidden">

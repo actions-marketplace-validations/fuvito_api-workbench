@@ -41,12 +41,12 @@ export function ScenarioHeaderBar({
   const skipped = steps.filter(s => s.skipped).length
 
   return (
-    <div className="shrink-0 flex items-center gap-2 px-4 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-card)]">
+    <div className="shrink-0 flex flex-wrap items-center gap-2 px-4 py-2.5 border-b border-[var(--color-border)] bg-[var(--color-card)]">
       <input
         value={title}
         onChange={e => onTitleChange(e.target.value)}
         placeholder="Scenario title"
-        className="flex-1 min-w-0 bg-transparent border-b border-[var(--color-border)] hover:border-[var(--color-muted-foreground)] focus:border-[var(--color-accent)] outline-none text-sm font-semibold text-[var(--color-foreground)] py-0.5 transition-colors"
+        className="flex-1 min-w-[8rem] bg-transparent border-b border-[var(--color-border)] hover:border-[var(--color-muted-foreground)] focus:border-[var(--color-accent)] outline-none text-sm font-semibold text-[var(--color-foreground)] py-0.5 transition-colors"
       />
 
       <button
@@ -76,7 +76,7 @@ export function ScenarioHeaderBar({
           onChange={e => onEnvPathChange(e.target.value)}
           title="Environment for this run"
           className={cn(
-            'shrink-0 text-xs rounded px-2 py-0.5 border outline-none cursor-pointer',
+            'min-w-0 max-w-[12rem] truncate text-xs rounded px-2 py-0.5 border outline-none cursor-pointer',
             'bg-[var(--color-input)] border-[var(--color-input-border)]',
             selectedEnvPath ? 'text-[var(--color-accent)]' : 'text-[var(--color-muted-foreground)]',
           )}
@@ -90,9 +90,9 @@ export function ScenarioHeaderBar({
         <div className="shrink-0 flex items-center gap-2">
           <span className={cn(
             'text-xs font-semibold px-2 py-0.5 rounded',
-            result.passed ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400',
+            result.nothingChecked ? 'bg-amber-500/15 text-amber-400' : result.passed ? 'bg-emerald-500/15 text-emerald-400' : 'bg-red-500/15 text-red-400',
           )}>
-            {result.passed ? 'PASSED' : 'FAILED'}
+            {result.nothingChecked ? 'NOTHING CHECKED' : result.passed ? 'PASSED' : 'FAILED'}
           </span>
           <span className="text-xs text-[var(--color-muted-foreground)]">
             {passed}/{passed + failed + skipped} · {result.durationMs} ms

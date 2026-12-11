@@ -3,7 +3,7 @@ import { cn, shortenPath } from '@/lib/utils'
 import { SnippetButton } from '@/components/SnippetButton'
 import { isTabDirty } from '@/lib/tabState'
 import type { TabState } from '@/lib/tabState'
-import { METHOD_COLOR } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 
 type AppToolbarProps = {
   activeTab: TabState
@@ -33,7 +33,7 @@ export function AppToolbar({
                 <span className="shrink-0 w-2 h-2 rounded-full bg-amber-400" title="Unsaved changes" />
               )}
               {activeTab.name !== null && (
-                <span className={cn('text-xs font-mono font-bold shrink-0', METHOD_COLOR[activeTab.method])}>
+                <span className={cn('text-xs font-mono font-bold shrink-0', methodClass(activeTab.method))}>
                   {activeTab.method}
                 </span>
               )}

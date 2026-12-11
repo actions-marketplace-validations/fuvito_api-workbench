@@ -97,11 +97,11 @@ describe('StepDetailPane', () => {
   })
 
   it('shows skipped steps with an explanation and no status or duration', () => {
-    setup({ result: resultOf(res({ passed: false, skipped: true, statusCode: 0, durationMs: 0 })) })
+    setup({ result: resultOf(res({ passed: false, skipped: true, skipReason: 'the step is disabled', statusCode: 0, durationMs: 0 })) })
     expect(screen.getByText('SKIPPED')).toBeInTheDocument()
-    expect(screen.queryByText('Skipped — previous step failed.')).not.toBeInTheDocument()
+    expect(screen.queryByText('Skipped: the step is disabled.')).not.toBeInTheDocument()
     openResult()
-    expect(screen.getByText('Skipped — previous step failed.')).toBeInTheDocument()
+    expect(screen.getByText('Skipped: the step is disabled.')).toBeInTheDocument()
     expect(screen.queryByText(/ ms$/)).not.toBeInTheDocument()
   })
 

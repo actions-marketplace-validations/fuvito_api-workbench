@@ -20,7 +20,7 @@ type Locator func(method, specPath string) (file string, line int)
 // same redaction as every other report.
 func ConformGitHub(result *conformance.ConformResult, neg *conformance.NegativeResult, loc Locator) string {
 	var b strings.Builder
-	x := newRedactor(result.Secrets, false)
+	x := newRedactor(result.Secrets, result.Names, false)
 	annotate := func(level, file string, line int, title, message string) {
 		props := ""
 		if file != "" {
@@ -65,12 +65,18 @@ func ConformGitHub(result *conformance.ConformResult, neg *conformance.NegativeR
 				continue
 			}
 			var id, msg string
+			level := "error"
 			switch {
 			case p.Error != "":
 				id, msg = "CS-PROBE-006", "The server did not answer this probe: "+x.text(p.Error)
-			case !p.Passed():
+			case p.Failed():
 				id = conformance.ProbeCheckID(string(p.Kind))
 				msg = fmt.Sprintf("The server accepted an invalid request (status %d): %s. It should have refused it with a 4xx.", p.StatusCode, x.text(p.Description))
+			case p.WarningCheck() != "":
+				id, msg = p.WarningCheck(), x.text(p.Description)+": "+p.Warning()
+				if !p.FailsRun(neg.FailOn) {
+					level = "warning"
+				}
 			default:
 				continue
 			}
@@ -78,7 +84,7 @@ func ConformGitHub(result *conformance.ConformResult, neg *conformance.NegativeR
 			if loc != nil {
 				file, line = loc(p.Method, p.Path)
 			}
-			annotate("error", file, line, strings.TrimSpace(id+" "+p.Method+" "+p.Path), msg)
+			annotate(level, file, line, strings.TrimSpace(id+" "+p.Method+" "+p.Path), msg)
 		}
 	}
 
@@ -94,7 +100,19 @@ func ConformGitHub(result *conformance.ConformResult, neg *conformance.NegativeR
 	if w := result.WarningCount(); w > 0 {
 		summary += fmt.Sprintf(" %d with warnings.", w)
 	}
-	annotate("notice", "", 0, "Clear Signal conform", x.text(summary))
+	if line := result.Filters.Line(); line != "" {
+		summary += " " + line + "."
+	}
+	level := "notice"
+	if result.Outcome(neg) == conformance.OutcomeNothingChecked {
+		// A filter that selects nothing also ends the command with an error; the other causes do not.
+		level = "warning"
+		if result.FilterMatched == 0 && len(result.Operations) > 0 {
+			level = "error"
+		}
+		summary = "NOTHING CHECKED, so this run proves nothing. " + summary
+	}
+	annotate(level, "", 0, "Clear Signal conform", x.text(summary))
 	return b.String()
 }
 

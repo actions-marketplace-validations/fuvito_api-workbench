@@ -2,11 +2,11 @@
 
 [← Guide index](README.md)
 
-This page takes you from nothing to a finished **API Contract Validation** run, using the example server that comes with the repository. Nothing is sent anywhere but to your own machine.
+This page takes you from nothing to a finished **Spec Conformance** run, using the example server that comes with the repository. Nothing is sent anywhere but to your own machine.
 
 ## What Clear Signal checks
 
-You have a **spec**: an OpenAPI 3.0 or 3.1 file that says what your API accepts and answers. Clear Signal sends requests to the **running** API and compares each answer with the spec: the status, the Content-Type, the declared headers and the body. That is **Spec Conformance Testing**. You write no tests for it.
+You have a **spec**: an OpenAPI 3.0 or 3.1 file that says what your API accepts and answers. Clear Signal sends requests to the **running** API and compares each answer with the spec: the status, the Content-Type, the declared headers and the body. That is **Spec Conformance**. You write no tests for it. The other purpose, **Contract Validation**, needs no spec: you write what you rely on as scenarios ([test a workflow](task-test-a-workflow.md)).
 
 Four things come up on every page:
 
@@ -21,10 +21,10 @@ Four things come up on every page:
 
 - **Windows:** `scoop bucket add clrsig https://github.com/fuvito/api-workbench`, then `scoop install clrsig`.
 - **macOS and Linux:** `brew install fuvito/api-workbench/clrsig`.
-- **Without a package manager:** download the binary for your system from the [releases page](https://github.com/fuvito/api-workbench/releases/latest). The binaries are not signed: on macOS run `xattr -d com.apple.quarantine ./clrsig` once; on Windows, SmartScreen may ask you to confirm.
+- **Without a package manager:** download the binary for your system from the [releases page](https://github.com/fuvito/api-workbench/releases/latest). The macOS binaries are signed and notarized (from v0.28.7) and the Windows ones signed (from v0.28.8); a `clrsig` downloaded with a browser asks once on macOS, and Windows SmartScreen may still ask you to confirm a file few people have downloaded. Older releases are not signed: on macOS run `xattr -d com.apple.quarantine ./clrsig` once.
 - **Docker:** `docker run --rm -v "$PWD:/work" -w /work ghcr.io/fuvito/api-workbench:latest --version`.
 
-Check that it works. Use version 0.13.5 or later: earlier releases can write secrets from your API into reports, pass a `schema` check that checked nothing, or let an AI agent change data through `clrsig mcp`.
+Check that it works. Use version 0.21.0 or later; this guide describes it. In 0.20.2 and earlier, a pass in one environment hid a failure in another on the app’s Workspace page. In 0.20.1 and earlier, the app could run a scenario with another environment than the one you chose. In 0.20.0 and earlier, an AI agent using `clrsig mcp` could send any file your account can read. In 0.19.0 and earlier, an AI agent could send writes through the `run_scenario` tool of `clrsig mcp`. In 0.18.0 and earlier, a run without a spec did not say so, and `validate` passed a scenario whose spec file was missing. In 0.17.0 and earlier, a request that used an unset `${NAME}` was sent and could pass, and from 0.9.1 a server checked with `conform --setup` could be sent your secrets. In 0.16.1 and earlier, a scenario run that sent nothing was reported as passed. In 0.15.0 and earlier, a run that checked nothing could be reported as passed, and so could a scenario run through `clrsig mcp` without its spec check. Releases before 0.14.1 can write secrets from your API into reports, pass a `schema` or coverage check that checked nothing, send a placeholder as a secret, or let an AI agent change data through `clrsig mcp`.
 
 <!-- run: exit=0 contains="clrsig version" -->
 ```bash

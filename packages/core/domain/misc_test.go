@@ -1,6 +1,7 @@
 package domain_test
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -33,7 +34,7 @@ func TestResponseHelpers(t *testing.T) {
 
 func TestDefaultSettings(t *testing.T) {
 	s := domain.DefaultSettings()
-	if s.Theme != "dark" || s.FontSize != 13 || s.DefaultTimeoutMs != 30000 {
+	if s.Theme != "light" || s.FontSize != 13 || s.DefaultTimeoutMs != 30000 {
 		t.Errorf("defaults: %+v", s)
 	}
 	if s.ProxyURL != "" || s.TLSSkipVerify || s.TelemetryEnabled {
@@ -45,5 +46,27 @@ func TestNewWorkspace(t *testing.T) {
 	w := domain.NewWorkspace("proj")
 	if w.Name != "proj" || w.SchemaVersion != domain.CurrentSchemaVersion {
 		t.Errorf("%+v", w)
+	}
+}
+
+func TestCleanHiddenSections(t *testing.T) {
+	cases := []struct {
+		name string
+		in   []string
+		want string
+	}{
+		{"nothing", nil, ""},
+		{"known names come back in the bar's order", []string{"cli", "scenarios"}, "scenarios,cli"},
+		{"a name twice is kept once", []string{"cli", "cli", "cli"}, "cli"},
+		{"unknown names and sections that cannot be hidden are dropped", []string{"workspace", "settings", "help", "nope", "", "coverage"}, "coverage"},
+		{"case matters: only the exact names", []string{"CLI", "Scenarios"}, ""},
+	}
+	for _, c := range cases {
+		if got := strings.Join(domain.CleanHiddenSections(c.in), ","); got != c.want {
+			t.Errorf("%s: got %q, want %q", c.name, got, c.want)
+		}
+	}
+	if len(domain.DefaultSettings().HiddenSections) != 0 {
+		t.Error("by default nothing is hidden")
 	}
 }

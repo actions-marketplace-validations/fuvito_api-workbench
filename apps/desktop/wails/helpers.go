@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/fuvito/api-workbench/packages/core/workspaceinfo"
 )
 
 func atomicWrite(path string, data []byte) error {
@@ -21,18 +23,7 @@ func outsideRel(rel string) bool {
 }
 
 // pathInside reports whether p is root or inside it, after resolving symbolic links on both, so a link
-// inside the workspace that points elsewhere counts as outside. A path that does not exist yet is
-// judged by its cleaned absolute form.
+// inside the workspace that points elsewhere counts as outside.
 func pathInside(root, p string) bool {
-	resolve := func(x string) string {
-		if abs, err := filepath.Abs(x); err == nil {
-			x = abs
-		}
-		if real, err := filepath.EvalSymlinks(x); err == nil {
-			return real
-		}
-		return x
-	}
-	rel, err := filepath.Rel(resolve(root), resolve(p))
-	return err == nil && !outsideRel(rel)
+	return workspaceinfo.Within(root, p)
 }

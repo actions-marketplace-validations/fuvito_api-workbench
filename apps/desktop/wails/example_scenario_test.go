@@ -113,8 +113,8 @@ func TestExampleScenario_RunsAgainstDemoServer(t *testing.T) {
 	}
 	res := NewScenarioService(wsSvc, NewSettingsService()).RunScenario(scnPath, "", 0)
 
-	if res.Error != "" || res.SpecError != "" {
-		t.Fatalf("run error: %q spec error: %q", res.Error, res.SpecError)
+	if res.Error != "" {
+		t.Fatalf("run error: %q", res.Error)
 	}
 	for i, st := range res.Steps {
 		if st.Skipped {

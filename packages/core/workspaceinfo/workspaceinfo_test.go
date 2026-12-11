@@ -187,6 +187,20 @@ func TestInspect_SpecStates(t *testing.T) {
 	}
 }
 
+func TestWithin_AMissingFileUnderALinkedFolder(t *testing.T) {
+	target := t.TempDir()
+	root := filepath.Join(t.TempDir(), "linked")
+	if err := os.Symlink(target, root); err != nil {
+		t.Skipf("symbolic links are not available: %v", err)
+	}
+	if !Within(root, filepath.Join(root, "specs", "gone.yaml")) {
+		t.Error("a missing file inside a linked workspace counts as outside")
+	}
+	if Within(root, filepath.Join(root, "..", "gone.yaml")) {
+		t.Error("a missing file beside the workspace counts as inside")
+	}
+}
+
 func TestInspect_BrokenScenariosAndRequestRefs(t *testing.T) {
 	root := t.TempDir()
 	write(t, root, "requests/exists.yaml", "x")
@@ -277,7 +291,7 @@ steps:
 
 func TestInspect_OnlyWhatIsSentCountsAsAPlaceholderUse(t *testing.T) {
 	root := t.TempDir()
-	write(t, root, "requests/login.yaml", "schemaVersion: \"1\"\nname: Login\nmethod: POST\nurl: \"{{baseUrl}}/login\"\nbody:\n  type: json\n  content: '{\"user\":\"{{fromRequestFile}}\"}'\n")
+	write(t, root, "requests/login.yaml", "schemaVersion: \"1\"\ntitle: Login\nmethod: POST\nurl: \"{{baseUrl}}/login\"\nbody:\n  type: json\n  content: '{\"user\":\"{{fromRequestFile}}\"}'\n")
 	write(t, root, "scenarios/s.yaml", `schemaVersion: "1"
 title: "About {{inTitle}}"
 description: "uses {{inDescription}}"
@@ -434,7 +448,7 @@ steps:
 // A value a step extracts and a later step uses only inside its request file (requestRef) is used.
 func TestInspect_AnExtractionUsedInAReferencedRequestIsNotWeak(t *testing.T) {
 	root := t.TempDir()
-	write(t, root, "requests/me.yaml", "schemaVersion: \"1\"\nname: Me\nmethod: GET\nurl: \"http://x/me\"\nheaders:\n  - name: Authorization\n    value: \"Bearer {{token}}\"\n")
+	write(t, root, "requests/me.yaml", "schemaVersion: \"1\"\ntitle: Me\nmethod: GET\nurl: \"http://x/me\"\nheaders:\n  - name: Authorization\n    value: \"Bearer {{token}}\"\n")
 	write(t, root, "scenarios/s.yaml", `schemaVersion: "1"
 title: Refs
 steps:

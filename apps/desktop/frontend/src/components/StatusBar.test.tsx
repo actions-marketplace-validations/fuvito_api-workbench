@@ -38,7 +38,14 @@ describe('StatusBar', () => {
   it('shows the workspace folder name and full path as a tooltip', () => {
     renderBar({ workspacePath: 'C:\\Users\\me\\proj\\' })
     const name = screen.getByText('proj')
-    expect(name).toHaveAttribute('title', 'C:\\Users\\me\\proj\\')
+    expect(name.closest('[title]')).toHaveAttribute('title', 'C:\\Users\\me\\proj\\')
+  })
+
+  it('says what the controls on the left are: a labelled environment, and a pencil that names what it edits', () => {
+    renderBar()
+    expect(screen.getByText('Environment')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Environment' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Edit environment: / })).toBeInTheDocument()
   })
 
   it('shows the full path of the file in focus, with the same path as a tooltip', () => {

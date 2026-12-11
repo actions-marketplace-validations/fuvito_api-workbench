@@ -83,9 +83,43 @@ func CoverageText(cov *openapi.ScenarioCoverageResult, label string) string {
 	return b.String()
 }
 
+// runOutcome is the verdict of several scenarios: failed when one failed, nothing checked when
+// none of them checked anything, and passed otherwise.
+func runOutcome(results []*scenario.Result) (outcome scenario.Outcome, nothingChecked int) {
+	passed := 0
+	failed := false
+	for _, r := range results {
+		switch r.Outcome() {
+		case scenario.OutcomeFailed:
+			failed = true
+		case scenario.OutcomeNothingChecked:
+			nothingChecked++
+		default:
+			passed++
+		}
+	}
+	switch {
+	case failed:
+		return scenario.OutcomeFailed, nothingChecked
+	case passed == 0:
+		return scenario.OutcomeNothingChecked, nothingChecked
+	}
+	return scenario.OutcomePassed, nothingChecked
+}
+
+// passedOfAll counts the scenarios that passed, and says how many checked nothing.
+func passedOfAll(results []*scenario.Result) string {
+	passed, _, _, _ := multiTotals(results)
+	text := fmt.Sprintf("%d/%d scenarios passed", passed, len(results))
+	if _, nothing := runOutcome(results); nothing > 0 {
+		text += fmt.Sprintf(", %d checked nothing", nothing)
+	}
+	return text
+}
+
 func multiTotals(results []*scenario.Result) (passedScenarios, steps, assertsPassed, assertsTotal int) {
 	for _, r := range results {
-		if r.Passed {
+		if r.Outcome() == scenario.OutcomePassed {
 			passedScenarios++
 		}
 		p, f, _ := r.Counts()
@@ -127,13 +161,9 @@ func TextMulti(title string, results []*scenario.Result, cov []SpecCoverage, tot
 		b.WriteString(textScenario(r, false))
 		b.WriteString("\n")
 	}
-	passed, steps, ap, at := multiTotals(results)
-	verdict := "PASSED"
-	if passed != len(results) {
-		verdict = "FAILED"
-	}
-	fmt.Fprintf(&b, "Run %s  %d/%d scenarios passed  (%d steps, %d/%d assertions passed)  %dms\n",
-		verdict, passed, len(results), steps, ap, at, total.Milliseconds())
+	_, steps, ap, at := multiTotals(results)
+	fmt.Fprintf(&b, "Run %s  %s  (%d steps, %d/%d assertions passed)  %dms\n",
+		severalVerdict(results), passedOfAll(results), steps, ap, at, total.Milliseconds())
 	for _, c := range cov {
 		label := ""
 		if len(cov) > 1 {
@@ -153,15 +183,76 @@ type JSONSpecCoverage struct {
 
 // JSONMulti renders several scenario results as one machine-readable report.
 func JSONMulti(title string, results []*scenario.Result, cov []SpecCoverage, total time.Duration) ([]byte, error) {
+	return jsonSeveral("run", title, results, cov, total)
+}
+
+// JSONBundle is JSONMulti for a bundle run, which names itself "bundle".
+func JSONBundle(title string, results []*scenario.Result, total time.Duration) ([]byte, error) {
+	return jsonSeveral("bundle", title, results, nil, total)
+}
+
+// TextBundle is the plain-text report of a bundle run.
+func TextBundle(title string, results []*scenario.Result, total time.Duration) string {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Bundle: %s  (%d scenario%s)\n\n", title, len(results), plural(len(results)))
+	for _, r := range results {
+		b.WriteString(Text(r))
+		b.WriteString("\n")
+	}
+	_, steps, passed, assertions := multiTotals(results)
+	fmt.Fprintf(&b, "Bundle %s  %s  (%d steps, %d/%d assertions passed)  %dms\n",
+		severalVerdict(results), passedOfAll(results), steps, passed, assertions, total.Milliseconds())
+	return b.String()
+}
+
+// severalVerdict is the verdict of several scenarios as the reports for people write it.
+func severalVerdict(results []*scenario.Result) string {
+	switch outcome, _ := runOutcome(results); outcome {
+	case scenario.OutcomeFailed:
+		return "FAILED"
+	case scenario.OutcomeNothingChecked:
+		return "NOTHING CHECKED"
+	}
+	return "PASSED"
+}
+
+func jsonSeveral(nameField, title string, results []*scenario.Result, cov []SpecCoverage, total time.Duration) ([]byte, error) {
+	type counts struct {
+		Total          int `json:"total"`
+		Passed         int `json:"passed"`
+		Failed         int `json:"failed"`
+		NothingChecked int `json:"nothingChecked"`
+	}
 	type out struct {
-		Run        string             `json:"run"`
+		ReportVersion string           `json:"reportVersion"`
+		ClrsigVersion string           `json:"clrsigVersion,omitempty"`
+		Outcome       scenario.Outcome `json:"outcome"`
+		Counts        counts           `json:"counts"`
+
+		Run        string             `json:"run,omitempty"`
+		Bundle     string             `json:"bundle,omitempty"`
 		Seed       *int64             `json:"seed,omitempty"`
 		Passed     bool               `json:"passed"`
 		DurationMs int64              `json:"durationMs"`
 		Scenarios  []json.RawMessage  `json:"scenarios"`
 		Coverage   []JSONSpecCoverage `json:"coverage,omitempty"`
 	}
-	doc := out{Run: title, Passed: true, DurationMs: total.Milliseconds(), Scenarios: []json.RawMessage{}}
+	outcome, nothingChecked := runOutcome(results)
+	passedScenarios, _, _, _ := multiTotals(results)
+	doc := out{
+		ReportVersion: RunReportVersion, Outcome: outcome,
+		Counts: counts{Total: len(results), Passed: passedScenarios, NothingChecked: nothingChecked,
+			Failed: len(results) - passedScenarios - nothingChecked},
+		Passed: outcome == scenario.OutcomePassed, DurationMs: total.Milliseconds(), Scenarios: []json.RawMessage{},
+	}
+	if nameField == "bundle" {
+		doc.Bundle = title
+	} else {
+		doc.Run = title
+	}
+	if len(results) > 0 {
+		doc.ClrsigVersion = results[0].ToolVersion
+	}
 	if seed, used := runSeed(results); used {
 		doc.Seed = &seed
 	}
@@ -170,7 +261,6 @@ func JSONMulti(title string, results []*scenario.Result, cov []SpecCoverage, tot
 		if err != nil {
 			return nil, err
 		}
-		doc.Passed = doc.Passed && r.Passed
 		doc.Scenarios = append(doc.Scenarios, raw)
 	}
 	for _, c := range cov {

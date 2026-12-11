@@ -21,7 +21,6 @@ import (
 	"github.com/getkin/kin-openapi/openapi3"
 	"github.com/getkin/kin-openapi/openapi3filter"
 	"github.com/getkin/kin-openapi/routers"
-	"github.com/getkin/kin-openapi/routers/gorillamux"
 )
 
 // Kinds of violation a response check can report. An empty Kind is a violation this package does
@@ -712,16 +711,6 @@ func (s *Spec) ScenarioCoverage(executed []ExecutedRequest) *ScenarioCoverageRes
 		cr.Percent = float64(cr.Covered) / float64(cr.Total) * 100
 	}
 	return cr
-}
-
-// pathRouter matches paths the way the spec declares them: relative to a server's base path and
-// whatever the host. Building the router with the servers in place would only match requests to
-// the declared host and base path, so a bare path (what a report or a step carries) matched
-// nothing and was silently skipped.
-func (s *Spec) pathRouter() (routers.Router, error) {
-	d := *s.doc
-	d.Servers = nil
-	return gorillamux.NewRouter(&d)
 }
 
 // serverBasePaths lists the base paths of the spec's servers (for example "/v1" for

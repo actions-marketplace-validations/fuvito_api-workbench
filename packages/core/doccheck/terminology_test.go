@@ -10,7 +10,7 @@ import (
 
 var reBareTerm = regexp.MustCompile(`(?i)contract[- ]test`)
 
-// CLAUDE.md section 1: the product's work is API Contract Validation and Spec Conformance Testing.
+// CLAUDE.md section 1: the product's work is Contract Validation and Spec Conformance.
 // The bare phrase suggests Pact, so it is allowed only on a line that says it is talking about Pact
 // or consumer-driven testing.
 func TestNoBareContractTestingTerm(t *testing.T) {
@@ -19,7 +19,7 @@ func TestNoBareContractTestingTerm(t *testing.T) {
 			// A file name is not the term.
 			lower := strings.ReplaceAll(strings.ToLower(line), "contract-testing-roadmap.md", "")
 			if reBareTerm.MatchString(lower) && !strings.Contains(lower, "pact") && !strings.Contains(lower, "consumer-driven") {
-				t.Errorf("%s:%d uses the bare phrase; write \"API Contract Validation\" or \"Spec Conformance Testing\": %s", rel, i+1, strings.TrimSpace(line))
+				t.Errorf("%s:%d uses the bare phrase; write \"Contract Validation\" or \"Spec Conformance\": %s", rel, i+1, strings.TrimSpace(line))
 			}
 		}
 	}

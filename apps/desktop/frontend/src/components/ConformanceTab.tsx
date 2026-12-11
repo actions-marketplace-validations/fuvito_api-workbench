@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { LargeSpecsNote } from './LargeSpecsNote'
 import { ShieldCheck, Terminal, Play, Square, AlertTriangle, Download } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -183,9 +184,11 @@ type Props = {
   // The spec and environment now chosen on the page, and the totals of the last run, for the sidebar.
   onSelectionChange?: (sel: { specPath: string; envPath: string }) => void
   onResult?: (summary: ConformSummary) => void
+  // Shows the Spec Report page for the chosen spec.
+  onOpenSpecReport?: (specPath: string) => void
 }
 
-export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, onResult }: Props) {
+export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, onResult, onOpenSpecReport }: Props) {
   const [ctx, setCtx] = useState<ConformContext | null>(null)
   const [loadError, setLoadError] = useState('')
   const [specPath, setSpecPath] = useState('')
@@ -230,7 +233,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
 
   useEffect(() => {
     if (!output || output.error) return
-    onResult?.({ specPath, specTitle: output.specTitle, total: output.total, covered: output.covered, passing: output.passing, failing: output.failing, failed: !!output.failed })
+    onResult?.({ specPath, specTitle: output.specTitle, total: output.total, covered: output.covered, passing: output.passing, failing: output.failing, failed: !!output.failed, nothingChecked: output.outcome === 'nothing-checked' })
   }, [output]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
@@ -342,7 +345,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
   }
 
   return (
-    <div className="flex flex-col h-full w-full overflow-hidden bg-[var(--color-background)]">
+    <div className="@container flex flex-col h-full w-full overflow-hidden bg-[var(--color-background)]">
       <div className="shrink-0 px-5 py-3 border-b border-[var(--color-border)] bg-[var(--color-card)] flex items-start gap-3">
         <div className="flex-1 min-w-0">
           <h1 className="flex items-center gap-2 text-sm font-semibold text-[var(--color-foreground)]">
@@ -350,7 +353,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
             Check Conformance
           </h1>
           <p className="mt-0.5 text-xs text-[var(--color-muted-foreground)]">
-            Spec Conformance Testing: call every operation in an OpenAPI spec and check that each response matches what the spec declares.
+            Spec Conformance: call every operation in an OpenAPI spec and check that each response matches what the spec declares.
           </p>
           {defaultsNote && <p data-testid="project-defaults-note" className="mt-1 text-[11px] text-sky-400">{defaultsNote}</p>}
         </div>
@@ -369,8 +372,8 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
         )}
       </div>
 
-      <div className="flex flex-1 min-h-0 overflow-hidden">
-      <div className="flex-1 min-w-0 overflow-y-auto p-5 flex flex-col gap-5">
+      <div className="flex flex-col @3xl:flex-row flex-1 min-h-0 overflow-y-auto @3xl:overflow-hidden">
+      <div className="shrink-0 @3xl:shrink @3xl:flex-1 min-w-0 @3xl:overflow-y-auto p-5 flex flex-col gap-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="flex flex-col gap-1">
             <label htmlFor="conf-spec" className="text-xs font-medium">Spec <span className="text-red-400">*</span></label>
@@ -381,7 +384,13 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
             {ctx.specs.length === 0 && (
               <p className="text-[11px] text-[var(--color-muted-foreground)]">No OpenAPI spec was found in this workspace. Import one from the Requests panel.</p>
             )}
+            <LargeSpecsNote names={ctx.specsTooLarge} />
             {info?.error && <p role="alert" className="text-[11px] text-red-400">{info.error}</p>}
+            {specPath && onOpenSpecReport && (
+              <button type="button" onClick={() => onOpenSpecReport(specPath)} className="self-start text-[11px] underline text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]">
+                Spec report
+              </button>
+            )}
           </div>
 
           <div className="flex flex-col gap-1">
@@ -486,8 +495,8 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
               rows={2} placeholder="/reports=2000" spellCheck={false} className={cn(inputClass, 'font-mono')}
             />
             {pathLimits.bad.length > 0
-              ? <p role="alert" className="text-[11px] text-red-400">Use /path-prefix=milliseconds, one per line: {pathLimits.bad.join(', ')}</p>
-              : <p className="text-[11px] text-[var(--color-muted-foreground)]">One /prefix=ms per line. The longest matching prefix wins over the limit above; 0 turns the limit off there. Not carried into Get CLI command.</p>}
+              ? <p role="alert" className="text-[11px] text-red-400">Use /path-prefix=ms, tag:name=ms or GET /path=ms, one per line: {pathLimits.bad.join(', ')}</p>
+              : <p className="text-[11px] text-[var(--color-muted-foreground)]">One per line: /prefix=ms, tag:name=ms or GET /path=ms. An operation wins over a path prefix, and a prefix over tags; the strictest tag holds. Each wins over the limit above; 0 turns it off. Not carried into Get CLI command.</p>}
           </div>
           <div className="mt-3 flex flex-col gap-1">
             <label htmlFor="conf-vars" className="text-xs font-medium">Variable overrides</label>
@@ -591,8 +600,12 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
               const noAnswer = problems.filter(o => o.status === 'error').length
               const broken = problems.length - blocked - noAnswer
               const accepted = !!output.baseline && !output.failed && problems.length > 0
+              // A run that judged nothing is not a pass, whatever the counts of problems say.
+              const nothingChecked = output.outcome === 'nothing-checked'
               let headline: string
-              if (problems.length === 0) {
+              if (nothingChecked) {
+                headline = 'Nothing was checked, so this run proves nothing'
+              } else if (problems.length === 0) {
                 const withWarnings = passed.filter(o => (o.warnings ?? 0) > 0).length
                 headline = `All ${passed.length} checked operations match the spec` + (withWarnings > 0 ? `, ${withWarnings} with warnings` : '')
               } else if (output.covered === 0 && noAnswer > 0) {
@@ -609,7 +622,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
               return (
                 <>
                   <div>
-                    <h2 data-testid="conform-headline" className={cn('text-sm font-semibold', accepted ? 'text-amber-400' : problems.length > 0 || output.failed ? 'text-red-400' : 'text-emerald-400')}>
+                    <h2 data-testid="conform-headline" className={cn('text-sm font-semibold', accepted || nothingChecked ? 'text-amber-400' : problems.length > 0 || output.failed ? 'text-red-400' : 'text-emerald-400')}>
                       {headline}{accepted ? ' (all known to the baseline)' : ''}
                     </h2>
                     {notRun.length > 0 && (
@@ -707,18 +720,24 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
               <div role="region" aria-label="Negative probes" className="flex flex-col gap-1.5">
                 <h2 className="text-xs font-semibold">Negative probes</h2>
                 <p className="text-[11px] text-[var(--color-muted-foreground)]">
-                  {output.probes.filter(p => p.status === 'rejected').length} rejected as they should be,{' '}
+                  {output.probes.filter(p => p.status === 'rejected' && !p.warning).length} rejected as they should be,{' '}
                   <span className={output.probes.some(p => p.status === 'accepted') ? 'text-red-400' : ''}>
                     {output.probes.filter(p => p.status === 'accepted').length} accepted by the server
                   </span>{' '}
                   (it should have refused them).
+                  {output.probes.some(p => p.status === 'rejected' && p.warning) && (
+                    <span className="text-amber-400"> {output.probes.filter(p => p.status === 'rejected' && p.warning).length} refused, maybe for another reason.</span>
+                  )}
+                  {output.probes.some(p => p.status === 'not-checked') && (
+                    <span className="text-amber-400"> {output.probes.filter(p => p.status === 'not-checked').length} not checked (rate limited).</span>
+                  )}
                 </p>
                 <ul className="text-xs">
                   {output.probes.map((p, i) => (
                     <li key={i} className="flex gap-2 border-b border-[var(--color-border)] py-1">
-                      <span className={cn('w-16 shrink-0 font-medium', p.status === 'accepted' || p.status === 'error' ? 'text-red-400' : p.status === 'rejected' ? 'text-emerald-400' : 'text-[var(--color-muted-foreground)]')}>{p.status}</span>
+                      <span className={cn('w-16 shrink-0 font-medium', p.status === 'accepted' || p.status === 'error' ? 'text-red-400' : p.warning ? 'text-amber-400' : p.status === 'rejected' ? 'text-emerald-400' : 'text-[var(--color-muted-foreground)]')}>{p.status === 'rejected' && p.warning ? 'warning' : p.status}</span>
                       <span className="font-mono shrink-0">{p.method} {p.path}</span>
-                      <span className="text-[var(--color-muted-foreground)] min-w-0">{p.description}{p.statusCode > 0 ? ` (${p.statusCode})` : ''}{p.error ? `: ${p.error}` : ''}</span>
+                      <span className="text-[var(--color-muted-foreground)] min-w-0">{p.description}{p.statusCode > 0 ? ` (${p.statusCode})` : ''}{p.error ? `: ${p.error}` : ''}{p.warning && <span className="block text-amber-400">{p.warning}</span>}</span>
                     </li>
                   ))}
                 </ul>
@@ -728,7 +747,7 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
         )}
       </div>
 
-      <aside role="region" aria-label="Summary" className="w-80 shrink-0 overflow-y-auto border-l border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col gap-3">
+      <aside role="region" aria-label="Summary" className="@3xl:w-80 shrink-0 @3xl:overflow-y-auto border-t @3xl:border-t-0 @3xl:border-l border-[var(--color-border)] bg-[var(--color-card)] p-4 flex flex-col gap-3">
         <div className="flex items-center justify-end gap-2">
           <button
             type="button"
@@ -754,6 +773,9 @@ export function ConformanceTab({ onOpenCliBuilder, request, onSelectionChange, o
           <p data-testid="baseline-recorded" role="status" className={cn('text-[11px]', recorded.error ? 'text-red-400' : 'text-emerald-400')}>
             {recorded.error ? recorded.error : `Recorded ${recorded.violations} violation${recorded.violations === 1 ? '' : 's'} in ${recordLabel}${recorded.replaced ? ' (replaced the old file)' : ''}. Later runs can compare with it.`}
           </p>
+        )}
+        {recorded?.warning && (
+          <p data-testid="baseline-warning" role="alert" className="text-[11px] text-amber-400">{recorded.warning}</p>
         )}
         {output && !output.error ? (
           <>

@@ -53,6 +53,30 @@ describe('ResponseViewer — states', () => {
     expect(screen.getByText('24 B')).toBeInTheDocument()
   })
 
+  it.each([
+    ['not-sent', 'Not Sent'],
+    ['cancelled', 'Cancelled'],
+  ])('does not call a %s request a network error', (errorKind, title) => {
+    renderViewer({ response: resp({ error: 'not sent: no value for {{id}}', errorKind, statusCode: 0 }) })
+    expect(screen.getByText(title)).toBeInTheDocument()
+    expect(screen.queryByText('Network Error')).not.toBeInTheDocument()
+  })
+
+  it('shows an explanation of an answer above its body', () => {
+    renderViewer({ response: resp({ statusCode: 401, body: 'denied by server', explanation: { id: 'CS-HINT-003', kind: 'unauthorized', what: 'The server answered 401.', check: ['Check the credentials.'] } }) })
+    expect(screen.getByText('The server answered 401.')).toBeInTheDocument()
+    expect(screen.getByText('CS-HINT-003')).toBeInTheDocument()
+    expect(screen.getByText(/denied by server/)).toBeInTheDocument()
+  })
+
+  it('explains a network error it knows and keeps the raw message', () => {
+    renderViewer({ response: resp({ error: 'dial tcp: connection refused', statusCode: 0, explanation: { kind: 'connection-refused', what: 'Nothing accepted the connection.', check: ['Check that the server is running.'] } }) })
+    const box = screen.getByRole('region', { name: 'What happened' })
+    expect(box).toHaveTextContent('Nothing accepted the connection.')
+    expect(box).toHaveTextContent('Check that the server is running.')
+    expect(screen.getByText('dial tcp: connection refused')).toBeInTheDocument()
+  })
+
   it('shows a network error and offers clear', () => {
     const onClear = vi.fn()
     renderViewer({ response: resp({ error: 'dial tcp: refused', statusCode: 0 }), onClear })
@@ -82,6 +106,14 @@ describe('ResponseViewer — states', () => {
 })
 
 describe('ResponseViewer — header actions', () => {
+  it('names Copy in words, and every icon button of the response bar for a screen reader', () => {
+    renderViewer({ response: resp({}), onCollapse: vi.fn() })
+    expect(screen.getByText('Copy')).toBeVisible()
+    for (const name of ['Collapse response panel', 'Search body', 'Copy response body']) {
+      expect(screen.getAllByRole('button', { name }).length).toBeGreaterThan(0)
+    }
+  })
+
   it('collapses the panel', () => {
     const onCollapse = vi.fn()
     renderViewer({ onCollapse })

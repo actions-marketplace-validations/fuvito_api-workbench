@@ -6,6 +6,8 @@
  * Run with: pnpm test -- --grep @screenshot-cli
  */
 import { test, gotoApp } from '../../fixtures/test.js'
+import { tipImage } from '../../fixtures/tipImage.js'
+import { useRealCliCatalog } from '../../fixtures/realCatalog.js'
 import type { Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -28,6 +30,7 @@ async function openBuilder(page: Page, theme: 'dark' | 'light') {
     },
     { theme },
   )
+  await useRealCliCatalog(page)
   await gotoApp(page)
   await page.getByRole('button', { name: 'CLI Command Builder' }).click()
   await page.getByLabel('Choose Scenario or folder from the workspace').selectOption('/workspace/scenarios')
@@ -47,6 +50,7 @@ for (const theme of ['dark', 'light'] as const) {
   test(`${tag} cli builder command`, async ({ page }) => {
     await openBuilder(page, theme)
     await page.screenshot({ path: shot(`13-cli-builder-command${suffix}.png`), animations: 'disabled' })
+    await tipImage(page.getByRole('region', { name: 'Command', exact: true }), 'cli-command', theme)
   })
 
   test(`${tag} cli builder problems`, async ({ page }) => {
@@ -58,6 +62,7 @@ for (const theme of ['dark', 'light'] as const) {
       },
       { theme },
     )
+    await useRealCliCatalog(page)
     await gotoApp(page)
     await page.getByRole('button', { name: 'CLI Command Builder' }).click()
     await page.getByLabel('Coverage report').check()

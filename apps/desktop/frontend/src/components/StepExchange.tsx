@@ -2,7 +2,8 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { ChevronDown, ChevronRight, Copy } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_BADGE, statusColor } from '@/lib/httpUtils'
+import { statusColor } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import type { StepResult } from '@/lib/bridge'
 
 type Header = { name: string; value: string }
@@ -122,7 +123,7 @@ export function RequestSummary({ method, url, headers = [], body }: RequestSumma
       title="Request"
       summary={
         <>
-          {method && <span className={cn('font-mono font-bold shrink-0', METHOD_BADGE[method] ?? '')}>{method}</span>}
+          {method && <span className={cn('font-mono font-bold shrink-0', methodClass(method))}>{method}</span>}
           <span className="font-mono text-[var(--color-muted-foreground)] truncate">{url}</span>
         </>
       }

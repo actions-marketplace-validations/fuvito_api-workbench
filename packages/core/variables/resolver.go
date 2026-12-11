@@ -1,6 +1,7 @@
 package variables
 
 import (
+	"fmt"
 	"regexp"
 	"strings"
 
@@ -15,9 +16,21 @@ var varPattern = regexp.MustCompile(`\{\{\s*([^}]+?)\s*\}\}`)
 // here, when a run starts. Environment variables are loaded first; runtime variables (from scenario
 // extractions) can be added with Set and take precedence.
 type Resolver struct {
-	vars map[string]string
-	eng  *Engine
-	errs []error
+	allowed map[string]bool // the process variables ${NAME} may read; nil is all of them
+	vars    map[string]string
+	eng     *Engine
+	errs    []error
+	// unset holds, for each variable whose value rests on an unset ${NAME}, those references.
+	// used collects the ones substituted since it was last cleared, and inRequest those that the
+	// last request filled in uses.
+	unset map[string][]EnvRef
+	// failed holds, for each variable whose value a dynamic function could not make (its own, or
+	// that of a value it is built from), why; everFailed keeps them all, in the order of
+	// definition. A failure is reported where the value is used, not where it was defined.
+	failed     map[string][]error
+	everFailed []error
+	used       []EnvRef
+	inRequest  []EnvRef
 }
 
 // NewResolver builds a resolver whose dynamic values ({{$guid}}, {{$randomInt 1 9}}, …) use a
@@ -33,13 +46,88 @@ func NewResolverWith(env *domain.Environment, eng *Engine) *Resolver {
 	if eng == nil {
 		eng = NewEngine(RandomSeed())
 	}
-	r := &Resolver{vars: make(map[string]string), eng: eng}
+	r := &Resolver{vars: make(map[string]string), eng: eng, unset: map[string][]EnvRef{}, failed: map[string][]error{}}
 	if env != nil {
+		r.allowed = env.AllowedProcessVars
 		for _, v := range env.Variables {
-			r.vars[v.Name] = r.evaluate(ExpandEnv(v.Value))
+			if v.IsPlaceholder() {
+				continue
+			}
+			r.define(v)
 		}
 	}
 	return r
+}
+
+// define gives a variable its value and remembers the unset references it rests on: its own, and
+// those of the variables its value is built from.
+func (r *Resolver) define(v domain.EnvironmentVariable) {
+	if v.Literal {
+		r.vars[v.Name] = v.Value
+		delete(r.unset, v.Name)
+		delete(r.failed, v.Name)
+		return
+	}
+	text, refs := v.Value, append([]EnvRef(nil), v.Unset...)
+	if !v.Expanded {
+		var names, refused []string
+		text, names, refused = expandEnv(v.Value, r.allowed)
+		for _, name := range names {
+			refs = append(refs, EnvRef{Name: name, Var: v.Name})
+		}
+		for _, name := range refused {
+			refs = append(refs, EnvRef{Name: name, Var: v.Name, NotAllowed: true})
+		}
+	}
+	before, errsBefore := len(r.used), len(r.errs)
+	r.vars[v.Name] = r.evaluate(text)
+	var failures []error
+	for _, e := range r.errs[errsBefore:] {
+		// a failure of a value this one is built from already says which value it is
+		if _, named := e.(valueError); !named {
+			e = valueError{fmt.Errorf("the value of {{%s}} could not be made: %w", v.Name, e)}
+			r.everFailed = append(r.everFailed, e)
+		}
+		failures = append(failures, e)
+	}
+	r.errs = r.errs[:errsBefore]
+	if len(failures) > 0 {
+		r.failed[v.Name] = failures
+	} else {
+		delete(r.failed, v.Name)
+	}
+	refs = append(refs, r.used[before:]...)
+	r.used = r.used[:before]
+	if len(refs) > 0 {
+		r.unset[v.Name] = refs
+	} else {
+		delete(r.unset, v.Name)
+	}
+}
+
+// lookup is Get for a value that is about to be used, so that what it rests on is noted.
+func (r *Resolver) lookup(name string) (string, bool) {
+	v, ok := r.vars[name]
+	if ok {
+		r.used = append(r.used, r.unset[name]...)
+		r.errs = append(r.errs, r.failed[name]...)
+	}
+	return v, ok
+}
+
+// TakeUnset returns the unset ${NAME} references that the last request filled in by
+// InterpolateRequest uses, each once, and clears them. Assertions filled in afterwards do not count.
+func (r *Resolver) TakeUnset() []EnvRef {
+	var out []EnvRef
+	seen := map[EnvRef]bool{}
+	for _, ref := range r.inRequest {
+		if !seen[ref] {
+			seen[ref] = true
+			out = append(out, ref)
+		}
+	}
+	r.inRequest = nil
+	return out
 }
 
 // Get returns the current value of a variable.
@@ -56,16 +144,41 @@ func (r *Resolver) Engine() *Engine { return r.eng }
 // environment variables and the scenario variables defined before it.
 func (r *Resolver) Define(vars []domain.EnvironmentVariable) {
 	for _, v := range vars {
-		r.vars[v.Name] = r.evaluate(ExpandEnv(v.Value))
+		r.define(v)
 	}
 }
 
-// TakeErrors returns the dynamic-value errors collected since the last call (an unknown
-// function, a bad argument, …) and clears them. A value that failed is left as written.
+// TakeErrors returns the dynamic-value errors of what was filled in since the last call (an
+// unknown function, a bad argument, …), each once, and clears them. They include those of the
+// values that were used; one that no text used is not among them (see TakeAllErrors). A value that
+// failed is left as written.
 func (r *Resolver) TakeErrors() []error {
-	errs := r.errs
+	errs := once(r.errs)
 	r.errs = nil
 	return errs
+}
+
+// TakeAllErrors is TakeErrors together with every value that could not be made, used or not, for
+// a caller that sends nothing when anything is wrong.
+func (r *Resolver) TakeAllErrors() []error {
+	errs := once(append(append([]error(nil), r.everFailed...), r.errs...))
+	r.errs, r.everFailed = nil, nil
+	return errs
+}
+
+// valueError is a failure that already names the variable whose value could not be made.
+type valueError struct{ error }
+
+func once(errs []error) []error {
+	var out []error
+	seen := map[string]bool{}
+	for _, e := range errs {
+		if !seen[e.Error()] {
+			seen[e.Error()] = true
+			out = append(out, e)
+		}
+	}
+	return out
 }
 
 func (r *Resolver) evaluate(s string) string {
@@ -78,6 +191,8 @@ func (r *Resolver) evaluate(s string) string {
 // Set adds or overrides a runtime variable (e.g. extracted from a scenario step).
 func (r *Resolver) Set(name, value string) {
 	r.vars[name] = value
+	delete(r.unset, name)
+	delete(r.failed, name)
 }
 
 // Interpolate replaces all {{name}} references in s with their resolved values.
@@ -86,14 +201,14 @@ func (r *Resolver) Interpolate(s string) string {
 	return varPattern.ReplaceAllStringFunc(s, func(match string) string {
 		name := strings.TrimSpace(match[2 : len(match)-2])
 		if strings.HasPrefix(name, "$") {
-			out, err := r.eng.CallWith(name, r.Get)
+			out, err := r.eng.CallWith(name, r.lookup)
 			if err != nil {
 				r.errs = append(r.errs, err)
 				return match
 			}
 			return out
 		}
-		if val, ok := r.vars[name]; ok {
+		if val, ok := r.lookup(name); ok {
 			return val
 		}
 		return match
@@ -104,6 +219,11 @@ func (r *Resolver) Interpolate(s string) string {
 // The original request is not modified.
 func (r *Resolver) InterpolateRequest(req *domain.Request) *domain.Request {
 	resolved := *req
+	before := len(r.used)
+	defer func() {
+		r.inRequest = append([]EnvRef(nil), r.used[before:]...)
+		r.used = r.used[:before]
+	}()
 
 	resolved.URL = r.Interpolate(req.URL)
 

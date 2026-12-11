@@ -1,0 +1,4 @@
+schemaVersion: "1"
+title: Rate limited (429)
+method: GET
+url: "{{baseUrl}}/status/429?retryAfter=30"

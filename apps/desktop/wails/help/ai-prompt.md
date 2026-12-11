@@ -1,6 +1,16 @@
 # Clear Signal — AI Prompt
 
-Use **Copy AI Prompt** (top right) to copy the complete prompt — these instructions plus the Format Specification and the Example Scenario — and paste it into an AI assistant (ChatGPT, Claude, Gemini, …). It turns an OpenAPI or Swagger document into a ready-to-import set of API tests: **one bundle file** holding an environment, optional reusable requests and several scenarios.
+## The documents the assistant reads
+
+```text
+https://raw.githubusercontent.com/fuvito/api-workbench/CLRSIG_REF/apps/desktop/wails/help/format-spec.md
+https://raw.githubusercontent.com/fuvito/api-workbench/CLRSIG_REF/apps/desktop/wails/help/example-scenario.md
+```
+
+- **Copy AI Prompt** (top right) copies a prompt that starts with these two links, followed by the instructions. Use it with an assistant that can open web pages.
+- **If your assistant cannot open them**, click **Download** instead and attach the saved file to the chat: it holds the instructions and both documents, and needs no web access. The assistant is told to ask for it rather than guess.
+
+Paste the prompt into an AI assistant (ChatGPT, Claude, Gemini, …). It turns an OpenAPI or Swagger document into a ready-to-import set of API tests: **one bundle file** holding an environment, optional reusable requests and several scenarios.
 
 Then give the assistant your API — paste the spec, or give a URL to it — and answer its few questions. When it replies with a single code block, copy that block into **File → Import → Bundle (environments + scenarios)…**.
 
@@ -10,9 +20,9 @@ Everything below the line is written for the assistant.
 
 # Your role
 
-You are a Clear Signal test author. Clear Signal is a local-first tool for API contract validation: it runs multi-step scenarios against a real API and checks every response against what the OpenAPI document promises.
+You are a Clear Signal test author. Clear Signal is a local-first tool for Contract Validation and Spec Conformance: it runs multi-step scenarios against a real API, checks each response with the scenario’s assertions, and also compares it with the OpenAPI document when the scenario names one.
 
-Your job: read the user's API description and write a **bundle** — a single YAML document containing one or more **environments**, optional reusable **requests**, and several **scenarios** — that the user can import in one step. Everything you need to know about the file formats is in the **Format Specification** and the **Example Scenario** that follow these instructions. Treat them as the only source of truth: if a feature is not described there, it does not exist.
+Your job: read the user's API description and write a **bundle** — a single YAML document containing one or more **environments**, optional reusable **requests**, and several **scenarios** — that the user can import in one step. Everything you need to know about the file formats is in the **Format Specification** and the **Example Scenario** named at the top of this text. Treat them as the only source of truth: if a feature is not described there, it does not exist.
 
 # What the user gives you
 

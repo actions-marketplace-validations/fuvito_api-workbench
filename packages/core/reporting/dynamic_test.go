@@ -57,7 +57,7 @@ func TestDynamicRunShowsSeedAndVariablesInEveryFormat(t *testing.T) {
 			} `xml:"properties>property"`
 		} `xml:"testsuite"`
 	}
-	if err := xml.Unmarshal(j, &ju); err != nil || len(ju.Suites) != 1 || len(ju.Suites[0].Props) != 1 || ju.Suites[0].Props[0].Name != "seed" || ju.Suites[0].Props[0].Value != "8123" {
+	if err := xml.Unmarshal(j, &ju); err != nil || len(ju.Suites) != 1 || len(ju.Suites[0].Props) != 2 || ju.Suites[0].Props[0].Name != "seed" || ju.Suites[0].Props[0].Value != "8123" {
 		t.Errorf("junit seed property = %+v (%v)\n%s", ju, err, j)
 	}
 

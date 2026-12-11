@@ -102,7 +102,7 @@ followRedirects: false       # optional — false returns a 3xx response as it i
 - `auth` and manual `Authorization` headers are mutually exclusive — use one or the other.
 - `body.type: none` omits the body entirely; omitting the `body` block has the same effect.
 - `Content-Type` is set automatically from `body.type` when not explicitly provided.
-- `timeout` is a duration string such as `500ms`, `5s` or `1m`. Request files do **not** accept `timeoutMs`; an unknown field is silently ignored, so the timeout would not apply.
+- `timeout` is a duration string such as `500ms`, `5s` or `1m`. Request files do **not** accept `timeoutMs` (see **Unknown keys**).
 - `followRedirects: false` makes the client return the `301`/`302`/`307`/`308` response itself (with its `Location` header) instead of following it, so a redirect that the OpenAPI spec declares can be asserted and validated. Leave it out for the normal behaviour. It is also accepted on a scenario step's `request` and on a bundle request.
 - `body.type: multipart` sets its own `multipart/form-data` Content-Type with a generated boundary. `content` is a JSON array of fields: `n` is the field name, `t` is `text` or `file`, and `v` is the text value or, for files, an absolute path.
 
@@ -118,7 +118,7 @@ followRedirects: false       # optional — false returns a 3xx response as it i
 
 ## Scenario File
 
-A multi-step workflow for API Contract Validation and Spec Conformance Testing.
+A multi-step workflow for Contract Validation and Spec Conformance.
 
 ```yaml
 schemaVersion: "1"           # required — always "1" (quoted string)
@@ -126,7 +126,7 @@ title: User Lifecycle        # required — display name
 description: "Verifies CRUD operations for /users. Run after any changes to the users endpoint or auth middleware."
                              # optional — when to run it and what it proves
 
-specFile: "/absolute/path/to/openapi.yaml"  # optional — absolute path or http(s) URL of an OpenAPI 3.x spec; enables schema assertions by operationId
+specFile: "/absolute/path/to/openapi.yaml"  # optional — absolute path, path relative to this scenario file, or http(s) URL of an OpenAPI 3.x spec; enables schema assertions by operationId
 
 variables:                   # optional — scenario variables, generated once per run, in order
   - name: email              # no spaces, braces or $
@@ -243,7 +243,7 @@ steps:
 |---|---|
 | `stop` | (default) Skip all remaining steps when this step fails |
 | `continue` | Run the next step regardless of this step's outcome |
-| `skip` | Skip this step if the previous step failed |
+| `skip` | Skip this step if the previous step failed. Only that step counts: not an earlier one, and not one that `skip` itself skipped. Disabled steps are passed over |
 
 ### Step timeout and retry
 
@@ -329,6 +329,8 @@ Every assertion may also carry an optional `name:` label. It is saved with the a
 ```
 
 A header the server sent more than once (`Set-Cookie`, a repeated `X-Dup`) is read as one list joined with `, `, so `contains` sees every value.
+
+**Cookies are not kept between steps.** A cookie is sent only by a step that sets a `Cookie` header. For a session, extract it from the login response (`source: header`, `path: Set-Cookie`) into a variable such as `sessionCookie`, and send it with a header `Cookie: "{{sessionCookie}}"`.
 
 ### `type: schema` — schema validation
 
@@ -479,6 +481,7 @@ scenarios:                         # optional — one or more
 - `file` is the path under its folder without the extension, for example `auth/login`. Scenario `requestRef`s that point at an exported request are rewritten to that name, so the bundle imports cleanly into another workspace.
 - If every scenario uses the same `specFile`, it is written once at the top of the bundle.
 - **Secret values are replaced with `CHANGE_ME`** so the file is safe to share or paste into a chat. The workspace itself is never changed.
+- **A variable that is `secret: true` and whose value is exactly `CHANGE_ME` has no value.** Nothing fills it in, in `clrsig` or in the app: a request that uses it is not sent, and you are told its name. Give it the real value, or a `${NAME}` reference. A variable that is not marked secret keeps the text `CHANGE_ME` as its value.
 
 ---
 
@@ -519,7 +522,7 @@ conform:
   failOn: failure                     # --fail-on: failure | warning
   requestTimeoutMs: 10000             # --request-timeout
   maxResponseTimeMs: 0                # --max-response-time
-  maxResponseTimeFor: ["/reports=2000"]   # --max-response-time-for
+  maxResponseTimeFor: ["/reports=2000", "tag:search=800", "GET /export=0"]   # --max-response-time-for: /prefix=ms, tag:name=ms or "METHOD /path=ms"
   tags: [users]                       # --tags
   paths: [/users]                     # --paths
   baseline: conform-baseline.yaml     # --baseline
@@ -541,6 +544,24 @@ reports:                              # conform, run: --report (repeatable), for
 
 ---
 
+## Coverage File
+
+Written by the app and by `clrsig run` and `bundle run` with `--workspace`, one per spec, in `{workspace}/.clrsig-coverage/`. It is results, not a project definition: you do not write it by hand.
+
+| Key | Meaning |
+|---|---|
+| `schemaVersion` | `"1"`. Files written by earlier releases have none and read the same. A file with another version is not read and not replaced. |
+| `specFile` | The spec's path from the workspace root, its full path outside it, or its web address. |
+| `exercised`, `totalOps`, `totalRuns`, `passedRuns`, `failedRuns`, `lastRunAt` | Coverage and run counts of all runs. |
+| `operationResults` | By `"METHOD /path"`: the latest result across all environments (`lastPassed`, `lastRunAt`, and what was seen: `statusCodes`, `hadAuth`, `lastDurationMs`, `slowestDurationMs`). |
+| `environments` | By environment: `lastRunAt` and its own `operationResults`. The key is the environment file's path from the workspace root (full path outside it), `none` for a run without one, or `bundle environment <name>`. |
+
+**Reading:** across all environments an operation is failing if its latest result in **any** environment failed. Results stored without an environment (earlier releases) count until the operation is run again. A renamed or deleted environment keeps its results under the old key until the spec's data is reset.
+
+**Compatibility:** `environments` and `schemaVersion` were added; nothing else changed, so there is nothing to migrate. An earlier release reads a new file and shows the latest result across environments, as it always did. If it then records a run, **it drops `environments`**, and what was known per environment is lost until runs are repeated.
+
+---
+
 ## File Naming Conventions
 
 | File type | Convention | Example |
@@ -553,6 +574,16 @@ Place requests under `requests/`, scenarios under `scenarios/`, environments und
 
 ---
 
+## Unknown keys
+
+A request, scenario or environment file may hold only the keys this document describes, spelled exactly (also in JSON). **Any other key is an error**, wherever it is, and the message names the spelling probably meant: `unknown key "asertions" in steps[0] (did you mean "assertions"?)`. Releases up to 0.14.1 ignored such a key, so a misspelled `assertions` left a step that checked nothing.
+
+- **Your own keys start with `x-`**, at any level: `x-owner: payments`. They are ignored, and **a save keeps them** with the item they are on, also after you rename or reorder items (releases up to 0.14.1 dropped them). A removed item takes its keys with it, as do a body set to `none`, a changed auth type and a removed retry. A save that rebuilds the file does not keep comments, the order of keys or anchors, and writes a date in an `x-` value as text. The raw YAML editors save the text as typed.
+- **Bundles do not carry `x-` keys:** an export leaves them out, because a bundle is made to be shared, and importing a bundle that has one is refused.
+- A step’s `title` and `description`, and a request’s `description`, which releases up to 0.3 had, are still ignored.
+- Anything may appear inside `expected`.
+- Bundles and `clrsig.yaml` have their own rules, in their sections.
+
 ## Schema Version
 
-All files carry `schemaVersion: "1"` (a quoted string). This field is required and enables future format migration. Always use the value `"1"` for the current format.
+Request, scenario, environment and bundle files carry `schemaVersion: "1"` (a quoted string; some other files have their own version, as their sections say). Always write it. A **different value is refused** (`schemaVersion "9" is not supported`), because reading such a file as version 1 would ignore whatever is new in it. A request, scenario or environment file with **no** `schemaVersion` is still read, as it always has been. Releases up to 0.13.5 accepted any value in these three.

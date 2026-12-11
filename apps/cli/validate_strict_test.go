@@ -119,7 +119,7 @@ func TestValidateStrict_UsesTheProjectFile(t *testing.T) {
 // A value used only inside a referenced request file is used.
 func TestValidateStrict_ReadsReferencedRequestFiles(t *testing.T) {
 	project(t, map[string]string{
-		"requests/me.yaml": "schemaVersion: \"1\"\nname: Me\nmethod: GET\nurl: \"http://x/me\"\nheaders:\n  - name: Authorization\n    value: \"Bearer {{token}}\"\n",
+		"requests/me.yaml": "schemaVersion: \"1\"\ntitle: Me\nmethod: GET\nurl: \"http://x/me\"\nheaders:\n  - name: Authorization\n    value: \"Bearer {{token}}\"\n",
 		"scenarios/s.yaml": `schemaVersion: "1"
 title: Refs
 steps:
@@ -158,10 +158,13 @@ func TestValidateStrict_MissingSpecAndUnsetEnvironmentVariables(t *testing.T) {
 
 	out, err := exec(t, "validate", "--strict", "scenarios/spec.yaml")
 	if exitCodeOf(err) != 1 || !strings.Contains(out, `specFile "../specs/missing.yaml" does not exist`) {
-		t.Fatalf("a spec file that is not there is a warning: %v\n%s", err, out)
+		t.Fatalf("a spec file that is not there fails with --strict: %v\n%s", err, out)
 	}
-	if out, err := exec(t, "validate", "scenarios/spec.yaml"); err != nil || !strings.Contains(out, "OK") {
-		t.Errorf("without --strict nothing changes: %v\n%s", err, out)
+	if out, err := exec(t, "validate", "scenarios/spec.yaml"); exitCodeOf(err) != 1 || !strings.Contains(out, "does not exist") {
+		t.Errorf("a spec that is named and is not there is an error without --strict too: %v\n%s", err, out)
+	}
+	if out, err := exec(t, "validate", "scenarios/good.yaml"); err != nil || !strings.Contains(out, "OK") {
+		t.Errorf("a scenario without a spec is valid: %v\n%s", err, out)
 	}
 
 	out, err = exec(t, "validate", "--strict", "--env", "environments/ci.yaml", "scenarios/good.yaml")

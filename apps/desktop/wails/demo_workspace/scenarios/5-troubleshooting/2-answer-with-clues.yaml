@@ -1,0 +1,48 @@
+schemaVersion: "1"
+title: Explanations - the answer has clues
+description: >
+  Every step here is meant to FAIL. Click a step to see the explanation of a Retry-After header (CS-HINT-002) or of a 401 (CS-HINT-003).
+
+steps:
+  - label: Rate limited - asks to wait 30 seconds
+    request:
+      method: GET
+      url: "{{baseUrl}}/status/429?retryAfter=30"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: Service unavailable - asks to wait 120 seconds
+    request:
+      method: GET
+      url: "{{baseUrl}}/status/503?retryAfter=120"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: Not authenticated - no Authorization header
+    request:
+      method: GET
+      url: "{{baseUrl}}/auth/profile"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue
+
+  - label: Not authenticated - a wrong token
+    request:
+      method: GET
+      url: "{{baseUrl}}/auth/profile"
+      headers:
+        - name: Authorization
+          value: "Bearer an-old-token"
+    assertions:
+      - type: status
+        operator: eq
+        expected: "200"
+    failPolicy: continue

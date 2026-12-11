@@ -3,7 +3,7 @@
 Run API scenarios, validate spec conformance, or detect breaking API changes in CI.
 
 ```yaml
-- uses: fuvito/api-workbench@v0.13.5   # an exact release tag
+- uses: fuvito/api-workbench@v0.28.8   # an exact release tag
   with:
     command: run
     scenario: tests/my-scenario.yaml
@@ -32,7 +32,7 @@ Run API scenarios, validate spec conformance, or detect breaking API changes in 
 |---|---|---|---|
 | `command` | yes | `run` | Command to run |
 | `scenario` | for `run`/`validate`/`request` | — | Path to scenario or request file |
-| `spec` | for `conform` | — | Path or URL to OpenAPI spec (with `validate`, a spec to check itself) |
+| `spec` | for `conform` | — | Path or URL to OpenAPI spec (with `run`, the spec responses are checked against, replacing the scenario's `specFile`; with `validate`, a spec to check itself) |
 | `base-spec` | for `diff` | — | Path or URL to the base (older) spec |
 | `revision-spec` | for `diff` | — | Path or URL to the revised (newer) spec |
 | `env` | no | — | Path to environment YAML/JSON file |
@@ -72,7 +72,7 @@ Run API scenarios, validate spec conformance, or detect breaking API changes in 
 ### Run a scenario and produce a JUnit report
 
 ```yaml
-- uses: fuvito/api-workbench@v0.13.5
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: run
     scenario: tests/api-tests.yaml
@@ -90,7 +90,7 @@ Run API scenarios, validate spec conformance, or detect breaking API changes in 
 ### Validate spec conformance
 
 ```yaml
-- uses: fuvito/api-workbench@v0.13.5
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: openapi.yaml
@@ -104,7 +104,7 @@ Run API scenarios, validate spec conformance, or detect breaking API changes in 
 
 ```yaml
 - name: Check for breaking changes
-  uses: fuvito/api-workbench@v0.13.5
+  uses: fuvito/api-workbench@v0.28.8
   with:
     command: diff
     base-spec: https://raw.githubusercontent.com/${{ github.repository }}/main/openapi.yaml

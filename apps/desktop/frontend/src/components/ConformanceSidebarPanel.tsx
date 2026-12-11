@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { CheckCircle2, XCircle } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, XCircle } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { getConformContext } from '@/lib/bridge'
 import type { ConformContext } from '@/lib/bridge'
@@ -13,6 +13,7 @@ export type ConformSummary = {
   passing: number
   failing: number
   failed: boolean
+  nothingChecked?: boolean
 }
 
 type Props = {
@@ -94,13 +95,15 @@ export function ConformanceSidebarPanel({ workspacePath, selectedSpec, selectedE
                 onClick={() => onSelectSpec(lastResult.specPath)}
                 className="mx-3 mb-3 flex items-start gap-1.5 rounded border border-[var(--color-border)] px-2 py-1.5 text-left hover:bg-[var(--color-muted)]"
               >
-                {lastResult.failed
+                {lastResult.nothingChecked
+                  ? <AlertTriangle size={13} className="shrink-0 mt-0.5 text-amber-400" aria-label="nothing checked" />
+                  : lastResult.failed
                   ? <XCircle size={13} className="shrink-0 mt-0.5 text-red-400" aria-label="failed" />
                   : <CheckCircle2 size={13} className="shrink-0 mt-0.5 text-emerald-400" aria-label="passed" />}
                 <span>
                   <span className="block font-medium truncate">{lastResult.specTitle || 'Last run'}</span>
                   <span className="block text-[var(--color-muted-foreground)]">
-                    Covered {lastResult.covered}, Passing {lastResult.passing}, Failing {lastResult.failing} of {lastResult.total}
+                    {lastResult.nothingChecked && 'Nothing was checked. '}Covered {lastResult.covered}, Passing {lastResult.passing}, Failing {lastResult.failing} of {lastResult.total}
                   </span>
                 </span>
               </button>

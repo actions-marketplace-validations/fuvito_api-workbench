@@ -6,6 +6,7 @@
  * Run with: pnpm test -- --grep @screenshot
  */
 import { test, gotoApp } from '../../fixtures/test.js'
+import { showSpecReport } from '../../fixtures/specReport.js'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
@@ -207,7 +208,7 @@ test('@screenshot scenario — view mode with steps', async ({ page }) => {
     })();
   `)
   await gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
   await page.locator('aside').getByRole('button', { name: 'User flow' }).click()
   await page.getByText('Login').first().waitFor()
 
@@ -227,7 +228,7 @@ test('@screenshot scenario — run result PASSED', async ({ page }) => {
     })();
   `)
   await gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
   await page.locator('aside').getByRole('button', { name: 'User flow' }).click()
   await page.getByText('Login').first().waitFor()
   await page.getByRole('button', { name: 'Run', exact: true }).click()
@@ -248,7 +249,7 @@ test('@screenshot scenario — visual editor', async ({ page }) => {
     })();
   `)
   await gotoApp(page)
-  await page.getByTitle('Scenarios').click()
+  await page.locator('button[aria-label="Scenarios"]').click()
   await page.locator('aside').getByRole('button', { name: 'User flow' }).click()
   await page.getByText('Login').first().waitFor()
   await page.getByPlaceholder('Step label').first().waitFor()
@@ -261,9 +262,19 @@ test('@screenshot scenario — visual editor', async ({ page }) => {
 test('@screenshot settings panel', async ({ page }) => {
   await page.setViewportSize(VIEWPORT)
   await gotoApp(page)
-  await page.getByTitle('Settings', { exact: true }).click()
+  await page.locator('button[aria-label="Settings"]').click()
   // Wait for the settings panel to appear
-  await page.getByText('Appearance').waitFor({ timeout: 3_000 })
+  await page.getByRole('tablist', { name: 'Settings groups' }).waitFor({ timeout: 3_000 })
+  // the group with the most controls shows what Settings can do
+  await page.getByRole('tab', { name: 'Network' }).click()
+  await page.getByRole('textbox', { name: 'CA certificate file' }).waitFor({ timeout: 3_000 })
 
   await page.screenshot({ path: shot('09-settings.png'), animations: 'disabled' })
+})
+
+test('@screenshot spec report page', async ({ page }) => {
+  await page.setViewportSize(VIEWPORT)
+  await gotoApp(page)
+  await showSpecReport(page)
+  await page.screenshot({ path: shot('20-spec-report.png'), animations: 'disabled' })
 })

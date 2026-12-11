@@ -21,7 +21,7 @@ test.describe('Sidebar scrolling', () => {
   test('the Scenarios panel has no scrollbar when only a few scenarios fit', async ({ page }) => {
     await withScenarios(page, [scenario(1), scenario(2), scenario(3)])
     await gotoApp(page)
-    await page.getByTitle('Scenarios').click()
+    await page.locator('button[aria-label="Scenarios"]').click()
     await expect(page.getByText('Scenario 3')).toBeVisible()
     expect(await scrollingContainers(page)).toEqual([])
   })
@@ -29,7 +29,7 @@ test.describe('Sidebar scrolling', () => {
   test('the Scenarios panel still scrolls when there are many scenarios', async ({ page }) => {
     await withScenarios(page, Array.from({ length: 60 }, (_, i) => scenario(i + 1)))
     await gotoApp(page)
-    await page.getByTitle('Scenarios').click()
+    await page.locator('button[aria-label="Scenarios"]').click()
     await expect(page.getByText('Scenario 1', { exact: true })).toBeVisible()
     expect((await scrollingContainers(page)).join('|')).toContain('overflow-auto')
   })
@@ -37,7 +37,7 @@ test.describe('Sidebar scrolling', () => {
   test('the empty space below the scenarios is still the root drop and context-menu area', async ({ page }) => {
     await withScenarios(page, [scenario(1)])
     await gotoApp(page)
-    await page.getByTitle('Scenarios').click()
+    await page.locator('button[aria-label="Scenarios"]').click()
     const root = page.getByTestId('scenario-root')
     await expect(root).toBeVisible()
     const box = await root.boundingBox()

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/fuvito/api-workbench/packages/core/checks"
 	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/fuvito/api-workbench/packages/core/executor"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
@@ -24,10 +25,10 @@ type NegativeProbeResult struct {
 	Skipped     bool
 }
 
-// Passed reports whether the server correctly rejected the malformed/unauthorized
-// request with a 4xx status code.
+// Passed reports whether the server refused the malformed or unauthorized request: a 4xx other
+// than 429. WarningCheck says when the status does not show it was refused for the tested reason.
 func (r NegativeProbeResult) Passed() bool {
-	return r.StatusCode >= 400 && r.StatusCode < 500
+	return r.StatusCode >= 400 && r.StatusCode < 500 && r.StatusCode != 429
 }
 
 // NegativeResult holds the aggregate outcome of a negative conformance run.
@@ -39,12 +40,17 @@ type NegativeResult struct {
 	StartedAt   time.Time
 	Duration    time.Duration
 
-	// Secrets: see ConformResult.Secrets.
+	// Secrets and Names: see ConformResult.
 	Secrets []string
+	Names   []string
+
+	// FailOn: see ConformResult.FailOn.
+	FailOn checks.Severity
 }
 
 // Counts returns (passed, failed, skipped, errored) probe counts.
 // failed = server returned 2xx/3xx/5xx when it should have returned 4xx.
+// A probe a rate limit left unchecked (429) is in none of the four: see Tally.
 func (r *NegativeResult) Counts() (passed, failed, skipped, errored int) {
 	for _, p := range r.Probes {
 		switch {
@@ -54,6 +60,7 @@ func (r *NegativeResult) Counts() (passed, failed, skipped, errored int) {
 			errored++
 		case p.Passed():
 			passed++
+		case p.RateLimited():
 		default:
 			failed++
 		}
@@ -84,6 +91,7 @@ func (r *NegativeRunner) Run(ctx context.Context, spec *openapi.Spec, baseURL st
 		BaseURL:     baseURL,
 		StartedAt:   time.Now(),
 		Secrets:     variables.SecretValues(env),
+		Names:       variables.Names(env),
 	}
 
 	probes, err := openapi.GenerateNegativeProbes(spec, baseURL)
@@ -114,13 +122,15 @@ func (r *NegativeRunner) Run(ctx context.Context, spec *openapi.Spec, baseURL st
 		}
 
 		resolved := resolver.InterpolateRequest(probe.Request)
+		unset, failed := resolver.TakeUnset(), resolver.TakeErrors()
 
 		// Skip probes where path parameters are still unresolved. An unresolved
 		// placeholder in the URL causes a network error that masks the actual
 		// rejection behaviour we are trying to observe.
 		// The same goes for an empty path value or credential: the server would refuse the probe
 		// for that, and the refusal would count for what the probe tests.
-		if strings.Contains(resolved.URL, "{{") || len(emptyWhereNeeded(resolver, probe.Request)) > 0 {
+		// Nor is one that would carry the text of an unset ${NAME}.
+		if strings.Contains(resolved.URL, "{{") || len(unset) > 0 || len(failed) > 0 || len(emptyWhereNeeded(resolver, probe.Request)) > 0 {
 			pr.Skipped = true
 			result.Probes = append(result.Probes, pr)
 			continue
@@ -144,7 +154,7 @@ func (r *NegativeRunner) Run(ctx context.Context, spec *openapi.Spec, baseURL st
 		pr.DurationMs = resp.Duration.Milliseconds()
 		result.Probes = append(result.Probes, pr)
 
-		if !pr.Passed() && opts.FailFast {
+		if pr.Failed() && opts.FailFast {
 			break
 		}
 	}

@@ -2,6 +2,7 @@ package scenario
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/url"
 	"strings"
@@ -28,11 +29,17 @@ type StepResult struct {
 	// policy is stop), so a skipped step is never unexplained.
 	SkipReason string
 	Error      string
+	// Explanation says in plain language why the step failed and what to check, for the cases that
+	// have one: no response, a missing value an earlier step should have supplied, a 401, or a
+	// Retry-After.
+	Explanation *executor.Explanation
 	// Attempts is how many times the request was sent: 1 normally, more when the step's retry
 	// policy re-sent it after a transport error or a 5xx response.
 	Attempts int
 	// Spec is the result of comparing the response with the scenario's spec.
 	Spec SpecCheck
+	// missing lists the values whose absence kept the step from being sent.
+	missing []string
 }
 
 // SpecState is the outcome of checking one step's response against the scenario's spec.
@@ -63,6 +70,9 @@ type Result struct {
 	// Secrets are the resolved values of the environment variables marked secret. Reports
 	// replace them wherever they would otherwise be printed.
 	Secrets []string
+	// Names are the variables of the environment and the scenario. A message may hold one that
+	// contains a secret, which is then left readable (see redact.HideValues).
+	Names []string
 	// RevealExtracted lets reports print extracted values whose names look secret. It is a
 	// report-time choice made by the caller (clrsig run --show-extracted); it never reveals
 	// the values in Secrets.
@@ -74,6 +84,10 @@ type Result struct {
 	UsedRandomness bool
 	// Variables are the scenario's own variables as they were generated for this run.
 	Variables []ResolvedVariable
+	// ToolVersion is the version of the program that ran the scenario; empty when it does not know.
+	ToolVersion string
+	// HasSpec says that the run had a spec to compare responses with.
+	HasSpec bool
 	// SetupError is set when the scenario could not start because a variable or function in it
 	// failed (an unknown function, a bad argument, …); no step was sent.
 	SetupError string
@@ -129,6 +143,8 @@ func (r *Runner) RunFrom(ctx context.Context, s *domain.Scenario, env *domain.En
 		StartedAt: time.Now(),
 		Passed:    true,
 		Secrets:   variables.SecretValues(env),
+		Names:     variableNames(s, env),
+		HasSpec:   r.spec != nil,
 	}
 
 	eng := r.engine
@@ -150,7 +166,7 @@ func (r *Runner) RunFrom(ctx context.Context, s *domain.Scenario, env *domain.En
 			result.Secrets = append(result.Secrets, val)
 		}
 	}
-	if errs := resolver.TakeErrors(); len(errs) > 0 {
+	if errs := resolver.TakeAllErrors(); len(errs) > 0 {
 		msgs := make([]string, len(errs))
 		for i, e := range errs {
 			msgs[i] = e.Error()
@@ -177,6 +193,13 @@ func (r *Runner) RunFrom(ctx context.Context, s *domain.Scenario, env *domain.En
 			continue
 		}
 		sr := r.runStep(ctx, step, resolver, prevFailed)
+		if len(sr.missing) > 0 {
+			sr.Explanation = explainMissing(sr.missing, s.Steps[:i], result.Steps)
+		} else if worthExplaining(&sr) {
+			sr.Explanation = executor.ExplainResponse(sr.Request, sr.Response)
+		}
+		// here, not only in the reports: the app shows the explanation as it is
+		hideSecrets(sr.Explanation, result.Secrets, result.Names)
 		result.Steps = append(result.Steps, sr)
 
 		if !sr.Passed && !sr.Skipped {
@@ -265,6 +288,12 @@ func (r *Runner) runStep(ctx context.Context, step *domain.ScenarioStep, resolve
 		sr.Error = strings.Join(msgs, "; ")
 		return sr
 	}
+	// A value built on an unset ${NAME} still holds that text, which must not reach the server as if
+	// it were the value.
+	if unset := resolver.TakeUnset(); len(unset) > 0 {
+		sr.Error = "not sent: " + variables.UnsetMessage(unset) + variables.UnsetAdvice(unset)
+		return sr
+	}
 	// A {{name}} nothing gave a value to would go out with its braces in the URL, header or body,
 	// so the step is not sent, as an operation is not in clrsig conform.
 	if missing := variables.UnresolvedPlaceholders(resolved); len(missing) > 0 {
@@ -272,6 +301,7 @@ func (r *Runner) runStep(ctx context.Context, step *domain.ScenarioStep, resolve
 		for i, n := range missing {
 			refs[i] = "{{" + n + "}}"
 		}
+		sr.missing = missing
 		sr.Error = "not sent: no value for " + strings.Join(refs, ", ") +
 			" (set it in the environment, with --var, in the scenario's variables, or extract it in an earlier step)"
 		return sr
@@ -284,6 +314,7 @@ func (r *Runner) runStep(ctx context.Context, step *domain.ScenarioStep, resolve
 	sr.Attempts = attempts
 	if err != nil {
 		sr.Error = err.Error()
+		sr.Explanation = executor.Explain(err)
 		return sr
 	}
 	sr.Response = resp
@@ -423,4 +454,22 @@ func (res *Result) AssertionCounts() (passed, failed int) {
 		}
 	}
 	return
+}
+
+// variableNames lists every name the scenario can give a value to or refers to.
+func variableNames(s *domain.Scenario, env *domain.Environment) []string {
+	names := variables.Names(env)
+	for _, v := range s.Variables {
+		names = append(names, v.Name)
+	}
+	for _, step := range s.Steps {
+		for _, e := range step.Extractions {
+			names = append(names, e.Name)
+		}
+	}
+	// every place of the scenario that can hold a {{name}}
+	if written, err := json.Marshal(s); err == nil {
+		names = append(names, variables.ReferencedNames(string(written))...)
+	}
+	return names
 }

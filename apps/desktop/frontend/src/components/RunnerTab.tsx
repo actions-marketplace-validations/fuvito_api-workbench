@@ -106,7 +106,9 @@ export function RunnerTab({ runAllState, onSelectScenario, onCancel, onDismiss, 
   }
 
   const { running, done, total, passed, results } = runAllState
-  const failed = results.filter(r => !r.passed).length
+  const nothingChecked = results.filter(r => r.nothingChecked).length
+  const failed = results.filter(r => !r.passed && !r.nothingChecked).length
+  const allPassed = failed === 0 && nothingChecked === 0
   const totalDurationMs = results.reduce((s, r) => s + (r.durationMs ?? 0), 0)
 
   return (
@@ -126,13 +128,13 @@ export function RunnerTab({ runAllState, onSelectScenario, onCancel, onDismiss, 
             </>
           ) : (
             <>
-              {failed === 0
+              {allPassed
                 ? <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
-                : <XCircle size={18} className="text-red-400 shrink-0" />
+                : <XCircle size={18} className={cn('shrink-0', failed > 0 ? 'text-red-400' : 'text-amber-400')} />
               }
               <div>
-                <p className={cn('text-sm font-semibold', failed === 0 ? 'text-emerald-400' : 'text-red-400')}>
-                  {failed === 0 ? 'All passed' : `${failed} failed`}
+                <p className={cn('text-sm font-semibold', allPassed ? 'text-emerald-400' : failed > 0 ? 'text-red-400' : 'text-amber-400')}>
+                  {allPassed ? 'All passed' : [failed > 0 && `${failed} failed`, nothingChecked > 0 && `${nothingChecked} checked nothing`].filter(Boolean).join(', ')}
                 </p>
                 <p className="text-xs text-[var(--color-muted-foreground)]">
                   {passed}/{total} scenarios · {totalDurationMs}ms total
@@ -217,6 +219,9 @@ export function RunnerTab({ runAllState, onSelectScenario, onCancel, onDismiss, 
                   <span className={cn('font-medium', r.passed ? 'text-[var(--color-foreground)]' : 'text-[var(--color-foreground)]')}>
                     {r.name}
                   </span>
+                  {r.nothingChecked && (
+                    <span className="ml-2 text-amber-400 text-[10px]">nothing checked: no step was run</span>
+                  )}
                   {r.error && (
                     <span className="ml-2 text-red-400 text-[10px]">{r.error}</span>
                   )}

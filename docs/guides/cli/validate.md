@@ -6,6 +6,8 @@
 
 `validate` reads scenario files and reports mistakes **without sending anything**. With `--strict` it also reports scenarios that are valid but weak. With `--spec` it checks the **OpenAPI document itself**, which is worth doing before you trust any result read against it.
 
+A scenario needs no spec. One that names a `specFile:` file which is not there is **not valid**, with or without `--strict`, because `run` refuses it (an address is not fetched).
+
 It does not talk to your API. To check the API, use [`conform`](conform.md) or [`run`](run.md).
 
 ## Synopsis
@@ -21,7 +23,7 @@ clrsig validate --spec <openapi-file>
 |---|---|---|
 | `--strict` | Also warns about a step that checks nothing and extracts nothing, an extraction no later step uses, and (with `--env`) a `{{name}}` that nothing defines. **Warnings then fail the check.** | |
 | `--env`, `-e` | With `--strict`: the environment the scenarios will run against. | |
-| `--spec` | Also checks this OpenAPI file: a missing `operationId`, a `required` property that is not declared, an example that breaks its format. Errors fail; warnings are notes and fail only with `--strict`. | The scenario files are then optional. |
+| `--spec` | Also checks this OpenAPI file: a missing `operationId`, a `required` property that is not declared, an example or default that does not fit its schema, paths that differ only in a parameter name. Errors fail; warnings are notes and fail only with `--strict`. A refused spec lists every fault found in one pass, with line numbers; text shows 20 of each check, JSON all. | The scenario files are then optional. |
 | `--no-recursive` | For folders: only the top level. | |
 | `--format`, `-f` | `text` or `json`. | `text` |
 | `--output`, `-o` | Writes the result to a file. | |
@@ -98,6 +100,8 @@ clrsig validate docs/guides/cli/files/weak-scenario.yaml --strict --env examples
 clrsig validate --spec examples/server/openapi.yaml
 ```
 
+**Spec report (from 0.28.3).** `--format html` or `markdown` with `--spec` and no scenario files writes the report as a page (the CLI Command Builder does not offer these two). The result says whether the spec loads and counts the errors and warnings (above the findings for a refused spec, below them otherwise). A spec that is **refused** lists every fault found in one pass (CS-SPEC-006), and each wrong example or default is named, not only the first. Each finding gives the line where the operation, path or component starts, which is not always the line of the faulty field. "In one pass" is not a promise of every fault: a document that cannot be read, or with a `$ref` that cannot be followed, stops at the first, so run it again after correcting. Text output lists 20 findings of each check and counts the rest; `--format json` holds them all, with `check`, `severity`, `where`, `line`, `why` and `fix`, and `loads` for the spec. Exit codes are unchanged. **Possible problems (from 0.28.3):** a component nothing refers to (CS-SPEC-007), a success response without a schema (CS-SPEC-008) and a secured operation without a `401` or `403` (CS-SPEC-009). They **may or may not be errors**, are listed apart (`possible` in JSON), and change neither the verdict nor an exit code, also with `--strict`.
+
 ## Reading the result
 
 | Line | Meaning |
@@ -125,7 +129,7 @@ clrsig validate --spec examples/server/openapi.yaml
 
 ## Common mistakes and limits
 
-- A key that is misspelled or unknown is ignored without a word, here and in `run` (backlog B-121).
+- **A misspelled or unknown key is a parse error**, with the spelling probably meant. Your own keys start with `x-`. Releases up to 0.14.1 ignored such keys, here and in `run`.
 - Releases up to 0.13.5 reported `OK` for a method that does not exist, and exited 1 for a file they could not read.
 
 ## Related commands and the desktop app

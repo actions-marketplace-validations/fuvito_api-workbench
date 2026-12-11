@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Clear Signal
+GenericName=API workbench
+Comment=Check that APIs keep their contract and match their spec
+Exec=@EXEC@
+Icon=clear-signal
+Terminal=false
+StartupWMClass=clear-signal
+Categories=Development;
+Keywords=API;OpenAPI;REST;HTTP;contract;conformance;

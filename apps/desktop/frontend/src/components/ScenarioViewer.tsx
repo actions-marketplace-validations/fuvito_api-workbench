@@ -29,12 +29,14 @@ type Props = {
   onDirtyChange?: (dirty: boolean) => void
   onRunComplete?: () => void
   onGetCliCommand?: () => void
+  // Shows the Spec Report page for the spec the saved scenario names.
+  onOpenSpecReport?: () => void
 }
 
 export function ScenarioViewer({
   scenarioPath, scenarioName, result, running, isActive = true, saveSignal, theme = 'dark',
   environments = [], activeEnvPath = '',
-  onResultChange, onRunningChange, onDirtyChange, onRunComplete, onGetCliCommand,
+  onResultChange, onRunningChange, onDirtyChange, onRunComplete, onOpenSpecReport, onGetCliCommand,
 }: Props) {
   const [detail, setDetail] = useState<ScenarioDetail | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
@@ -426,7 +428,7 @@ export function ScenarioViewer({
 
   const noSteps = (visualDetail?.steps.length ?? 0) === 0
   const coverage = accumulatedCoverage ?? result?.coverage
-  const setupAlert: 'error' | 'warning' | null = result?.error ? 'error' : result?.specError ? 'warning' : null
+  const setupAlert = result?.error ? 'error' as const : null
 
   return (
     <div className="flex flex-col h-full w-full overflow-hidden">
@@ -462,10 +464,19 @@ export function ScenarioViewer({
             style={{ animation: 'slide 1.4s ease-in-out infinite' }} />
         </div>
       )}
+      {!!result?.runNotes?.length && !running && (
+        <div role="status" aria-label="Earlier results" className="shrink-0 px-4 py-1.5 text-xs text-amber-400 bg-amber-500/10 border-b border-amber-500/20 flex flex-col gap-0.5">
+          {result.runNotes.map(note => <p key={note}>{note}</p>)}
+        </div>
+      )}
       {result?.error && !running && (
-        <div role="alert" className="shrink-0 px-4 py-1.5 text-xs text-red-400 bg-red-500/10 border-b border-red-500/20 flex items-center gap-2">
-          <span className="font-semibold">Scenario could not start.</span>
-          <button type="button" onClick={showSetupResult} className="underline hover:no-underline">Details in Setup</button>
+        <div role="alert" className="shrink-0 px-4 py-1.5 text-xs text-red-400 bg-red-500/10 border-b border-red-500/20 flex flex-col gap-0.5">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold">Scenario could not start.</span>
+            <button type="button" onClick={showSetupResult} className="underline hover:no-underline">Details in Setup</button>
+            {detail?.specFile && onOpenSpecReport && <button type="button" onClick={onOpenSpecReport} className="underline hover:no-underline">Spec report</button>}
+          </div>
+          <p className="max-h-20 overflow-y-auto break-all">{result.error}</p>
         </div>
       )}
 

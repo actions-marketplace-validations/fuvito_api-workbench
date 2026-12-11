@@ -623,6 +623,18 @@ func blockedFinding(op OperationResult) Finding {
 		refs[i] = "{{" + n + "}}"
 		overrides[i] = n + "=…"
 	}
+	if strings.Contains(op.Blocked, " is not set, and the request uses ") {
+		return Finding{
+			Kind:    FindingMissingValue,
+			Part:    "request",
+			Where:   strings.Join(op.Missing, ", "),
+			Summary: "No value for " + strings.Join(refs, ", "),
+			Got:     "not sent",
+			Why:     "A value the request uses refers to an environment variable that is not set, so it would have been sent as the text of the reference. It was not sent, so nothing was compared with the spec.",
+			Fix:     "Set the environment variable named above, or give " + strings.Join(op.Missing, ", ") + " as an override.",
+			Detail:  op.Blocked,
+		}
+	}
 	if len(op.Missing) == 0 {
 		return Finding{
 			Kind:    FindingDynamicValue,
@@ -657,11 +669,19 @@ const (
 	NetOther        = "other"
 )
 
+// reRequestAddress matches the method and quoted address Go puts in front of a request's error.
+var reRequestAddress = regexp.MustCompile(`(?i)\b(get|head|post|put|patch|delete|options|trace) "(?:[^"\\]|\\.)*": `)
+
 // NetworkErrorKind sorts the error of a request that got no response, so the explanation and the
 // fix can match the cause instead of always saying "check that the server is running".
 func NetworkErrorKind(msg string) string {
-	m := strings.ToLower(msg)
+	// The address says nothing about the cause: /timeout/reset that drops the connection is not a
+	// timeout, and /certificates that closes it is not a TLS error.
+	m := strings.ToLower(reRequestAddress.ReplaceAllString(msg, ""))
 	switch {
+	// a name that does not resolve first: the host name is repeated in this error
+	case strings.Contains(m, "no such host"):
+		return NetUnreachable
 	case strings.Contains(m, "stopped after") && strings.Contains(m, "redirect"):
 		return NetRedirectLoop
 	case strings.Contains(m, "deadline exceeded"), strings.Contains(m, "timeout"), strings.Contains(m, "timed out"):
@@ -669,7 +689,7 @@ func NetworkErrorKind(msg string) string {
 	case strings.Contains(m, "x509"), strings.Contains(m, "tls:"), strings.Contains(m, "certificate"):
 		return NetTLS
 	case strings.Contains(m, "connection refused"), strings.Contains(m, "actively refused"),
-		strings.Contains(m, "no such host"), strings.Contains(m, "no route to host"), strings.Contains(m, "network is unreachable"):
+		strings.Contains(m, "no route to host"), strings.Contains(m, "network is unreachable"):
 		return NetUnreachable
 	case strings.Contains(m, "eof"), strings.Contains(m, "connection reset"), strings.Contains(m, "broken pipe"),
 		strings.Contains(m, "gzip"), strings.Contains(m, "flate"), strings.Contains(m, "malformed"), strings.Contains(m, "reading"):
@@ -684,7 +704,7 @@ func networkAdvice(kind string) (why, fix string) {
 		return "Nothing answered at the address, so the operation could not be compared with the spec.",
 			"Check that the server is running and that the base URL (host and port) is right."
 	case NetTimeout:
-		return "The server took longer than the request timeout to answer, so there was nothing to compare with the spec.",
+		return "No complete answer arrived within the request timeout, so there was nothing to compare with the spec. The server may still have received the request and acted on it: after a request that changes data, check before running it again.",
 			"Find out why the server is slow or hangs on this operation; raise --request-timeout only if a slow answer is expected."
 	case NetRedirectLoop:
 		return "The server answered with redirects that never reach a final response, so there was nothing to compare with the spec.",

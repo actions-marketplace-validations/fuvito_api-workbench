@@ -1,6 +1,6 @@
 import { Loader2, CheckCircle2, XCircle, MinusCircle, ChevronDown, ChevronUp, Eye, EyeOff, Copy, Trash2, Play } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { METHOD_BADGE } from '@/lib/httpUtils'
+import { methodClass } from '@/lib/methodColors'
 import type { StepDetail, StepResult } from '@/lib/bridge'
 
 export function StepListRow({ step, index, result, selected, onSelect, editMode = false, isFirst = false, isLast = false, onMoveUp, onMoveDown, onRemove, onDuplicate, onToggleDisabled, onRunFrom, running = false, resultStale = false }: {
@@ -21,7 +21,7 @@ export function StepListRow({ step, index, result, selected, onSelect, editMode 
   running?: boolean
   resultStale?: boolean
 }) {
-  const badge = step.method ? METHOD_BADGE[step.method] ?? '' : ''
+  const badge = step.method ? methodClass(step.method) : ''
   const isDisabled = step.disabled ?? false
   const isPending = running && !result
   return (
@@ -85,7 +85,7 @@ export function StepListRow({ step, index, result, selected, onSelect, editMode 
         ) : null}
       </div>
       {editMode ? (
-        <div className="shrink-0 flex items-center gap-0 opacity-0 group-hover:opacity-100 transition-opacity">
+        <div className="flex items-center gap-0 absolute right-1 bottom-1 z-10 rounded border border-[var(--color-border)] bg-[var(--color-card)] shadow opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
           <button type="button" onClick={e => { e.stopPropagation(); onToggleDisabled?.() }}
             title={isDisabled ? 'Enable step' : 'Disable step'}
             className={cn('p-1 transition-colors', isDisabled ? 'text-amber-400 hover:text-amber-300' : 'text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]')}>
@@ -113,7 +113,7 @@ export function StepListRow({ step, index, result, selected, onSelect, editMode 
           type="button"
           onClick={e => { e.stopPropagation(); onRunFrom() }}
           title="Run from this step"
-          className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-0.5 px-1.5 py-0.5 rounded text-[10px] text-[var(--color-muted-foreground)] hover:text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 transition-colors"
+          className="flex items-center gap-0.5 px-1.5 py-0.5 text-[10px] absolute right-1 bottom-1 z-10 rounded border border-[var(--color-border)] bg-[var(--color-card)] shadow opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity text-[var(--color-muted-foreground)] hover:text-[var(--color-accent)] hover:bg-[var(--color-accent)]/10 transition-colors"
         >
           <Play size={9} /> from here
         </button>

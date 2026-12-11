@@ -5,7 +5,9 @@
  *
  * Run with: pnpm test -- --grep @screenshot-workspace
  */
-import { test, gotoApp } from '../../fixtures/test.js'
+import { test, expect, gotoApp } from '../../fixtures/test.js'
+import { tipImage } from '../../fixtures/tipImage.js'
+import { useRealCliCatalog } from '../../fixtures/realCatalog.js'
 import type { Page } from '@playwright/test'
 import path from 'path'
 import { fileURLToPath } from 'url'
@@ -34,7 +36,13 @@ const OVERVIEW = {
       scenarios: ['f'], coverage: [],
     },
   ],
-  lastRun: { at: '2026-11-21T09:42:00Z', scenario: 'Checkout flow', passed: false, scenarios: 8, failingNow: 1 },
+  lastRun: {
+    at: '2026-11-21T09:42:00Z', scenario: 'Checkout flow', status: 'failed', environment: { state: 'file', name: 'Staging', path: 'environments/staging.yaml' },
+    environments: [
+      { environment: { state: 'file', name: 'Staging', path: 'environments/staging.yaml' }, scenarios: 8, passed: 7, failed: 1, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-21T09:42:00Z' },
+      { environment: { state: 'file', name: 'Local', path: 'environments/local.yaml' }, scenarios: 8, passed: 8, failed: 0, incomplete: 0, lastNotRun: 0, latestAt: '2026-11-20T16:10:00Z' },
+    ],
+  },
   attention: [
     {
       id: 'unset-env-var', severity: 'warning',
@@ -83,6 +91,11 @@ for (const theme of ['dark', 'light'] as const) {
   test(`${tag} workspace page`, async ({ page }) => {
     await openWorkspacePage(page, theme)
     await page.screenshot({ path: path.join(IMAGES_DIR, `17-workspace-page${suffix}.png`), animations: 'disabled' })
+    // narrower, so that the picture needs little shrinking in the tips window and stays readable
+    await page.setViewportSize({ width: 1090, height: 900 })
+    await tipImage(page.getByRole('region', { name: 'What do you want to do?' }), 'purposes', theme)
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await tipImage(page.getByRole('region', { name: 'Environment', exact: true }), 'environment', theme)
   })
 }
 
@@ -102,10 +115,12 @@ for (const theme of ['dark', 'light'] as const) {
   })
 
   test(`${tag} cli builder sidebar`, async ({ page }) => {
+    await useRealCliCatalog(page)
     await openWorkspacePage(page, theme)
     await page.locator('button[aria-label="CLI Command Builder"]').click()
     await page.getByTestId('sidebar-cli').getByRole('button', { name: /clrsig conform/ }).click()
-    await page.getByTestId('cli-command').waitFor({ timeout: 5_000 })
+    // wait for the command of the chosen one: until then the box holds a placeholder or the earlier command
+    await expect(page.getByTestId('cli-command')).toContainText('clrsig conform')
     await page.screenshot({ path: path.join(IMAGES_DIR, `19-cli-builder-sidebar${suffix}.png`), animations: 'disabled' })
   })
 }

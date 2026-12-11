@@ -1,0 +1,85 @@
+[
+  {
+    "id": "purposes",
+    "title": "Two things Clear Signal checks",
+    "points": [
+      { "name": "Contract Validation", "text": "Does what worked still work, for an API you use or one you serve? It needs no spec." },
+      { "name": "Spec Conformance", "text": "Does an API behave as its OpenAPI spec says?" }
+    ],
+    "commands": [],
+    "picture": "purposes",
+    "alt": "The Workspace page's two cards, Contract Validation and Spec Conformance"
+  },
+  {
+    "id": "contract-validation",
+    "title": "Contract Validation needs no spec",
+    "text": "Write down in a scenario what you depend on, and run it again against the new version. Only what your assertions check is checked.",
+    "commands": ["clrsig run scenarios --env environments/after.yaml"],
+    "picture": "failed-assertion",
+    "alt": "A scenario result where an assertion on a response field failed"
+  },
+  {
+    "id": "explained-failures",
+    "title": "A conformance failure says how to fix it",
+    "text": "Check Conformance compares an API's answers with its OpenAPI spec. A failure says what was expected, what came back, where, why and how to fix it.",
+    "commands": ["clrsig conform openapi.yaml --base-url http://localhost:8080"],
+    "picture": "finding",
+    "alt": "A failure card with what was expected, what came back, where, why and how to fix it"
+  },
+  {
+    "id": "read-only",
+    "title": "Check without sending writes",
+    "text": "In the app, Check Conformance sends only GET and HEAD requests until you also allow writes. In a terminal, add --read-only to do the same.",
+    "commands": ["clrsig conform openapi.yaml --base-url http://localhost:8080 --read-only"],
+    "picture": "read-only",
+    "alt": "The choice to also send write requests, off by default"
+  },
+  {
+    "id": "chain-steps",
+    "title": "Use one answer in the next step",
+    "text": "A scenario step can take a value from a response, such as a token or an id. Later steps use it as {{name}}.",
+    "commands": ["clrsig run scenarios/user-lifecycle.yaml"],
+    "picture": "extraction",
+    "alt": "A scenario step that takes a token from the response"
+  },
+  {
+    "id": "environments",
+    "title": "One environment for each system",
+    "text": "An environment file holds values such as the base URL and tokens. Choose another one to run the same scenarios against another release or system.",
+    "commands": ["clrsig run scenarios --env environments/staging.yaml"],
+    "picture": "environment",
+    "alt": "The active environment and which of its variables are set"
+  },
+  {
+    "id": "coverage",
+    "title": "See what your runs never tried",
+    "text": "Contracts shows which operations of a spec your runs called and which they did not. A scenario without a spec does not appear there, and that is not a problem.",
+    "commands": ["clrsig coverage quality openapi.yaml --workspace ."],
+    "picture": "coverage",
+    "alt": "Totals of covered, not covered, passing and failing operations"
+  },
+  {
+    "id": "spec-changes",
+    "title": "Before you release a changed spec",
+    "text": "In a terminal, compare the old and new spec to find breaking changes. Then ask which of your scenarios those changes affect.",
+    "commands": ["clrsig diff old.yaml new.yaml", "clrsig impact old.yaml new.yaml scenarios"],
+    "picture": "",
+    "alt": ""
+  },
+  {
+    "id": "cli-builder",
+    "title": "Get the command for your pipeline",
+    "text": "The CLI Command Builder makes a clrsig command from your files and explains every part. Copy it to a terminal or a CI job.",
+    "commands": [],
+    "picture": "cli-command",
+    "alt": "A command built by the CLI Command Builder"
+  },
+  {
+    "id": "dev-servers",
+    "title": "Practise without your own API",
+    "text": "Help → Dev Servers starts sample APIs on your computer. One behaves, one breaks its spec, and one has no spec but an old and a new release.",
+    "commands": [],
+    "picture": "dev-servers",
+    "alt": "The Dev Servers entries in the Help menu"
+  }
+]

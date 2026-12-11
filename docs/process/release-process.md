@@ -21,25 +21,40 @@ Clear Signal ships from five places simultaneously. This doc covers what to do b
 | New features, new CLI flags, new commands | Minor — `0.x.0` |
 | Breaking CLI/API/file-format changes | Major — `x.0.0` |
 
+### Pre-releases
+
+A tag with a hyphen (`v0.24.0-rc.1`, `v0.24.0-beta.1`) is a pre-release: a build for trying a release before it is the release. The workflow treats it differently on purpose:
+
+- GitHub marks it a pre-release, so `releases/latest` still points at the newest stable one.
+- The Docker image gets only its own tag, **not `latest`**.
+- `update-tap` is skipped: **Homebrew and Scoop stay on the newest stable release**. The smoke job skips its Homebrew check and runs the others.
+- The version inside the `.deb` is `0.24.0~rc.1`, so that it sorts before `0.24.0`; the **file name** keeps the hyphen (`clear-signal_0.24.0-rc.1_amd64.deb`), because GitHub renames a release file that has a `~` in its name.
+- `help/changelog.md` gets a `## 0.24.0-rc.1 — date` entry and the user guide's header the same version, so the app reports it. The documents' `uses:` references keep naming the **newest stable** release (`TestDocumentedActionRefsNameThisVersion`), and the README and the user guide do not send readers to files that only the pre-release has.
+- When the final release follows, add a `## 0.24.0` entry above the pre-release's, bump the references, and add whatever the documents should now say.
+
 ---
 
 ## 2. Before — prep work (local)
 
-### 2a. Bump the version in two files
+### 2a. Bump the version in three files
 
 ```
-apps/desktop/frontend/src/components/AboutDialog.tsx   ← version string + RELEASE_NOTES entry
+apps/desktop/wails/help/changelog.md                   ← new "## X.Y.Z — date" entry at the top
 apps/desktop/wails/help/user-guide.md                  ← same
+apps/desktop/wails/wails.json                          ← info.productVersion, numbers only (1.2.3-rc.1 → 1.2.3)
 ```
 
 Then update every `uses:` reference to this Action in the current documents to the new version (`TestDocumentedActionRefsNameThisVersion` fails until they agree). Until the tag is pushed those references name a tag that does not exist, so tag soon after the release commit passes CI.
 
-`RELEASE_NOTES` in `AboutDialog.tsx` is an array — prepend a new entry for this release; don't edit old ones.
+`help/changelog.md` is the one copy of the release notes (the About dialog shows it) — add a new entry above the others; don't edit old ones.
 
-- [ ] Version bumped in both files (also the two version tests: `AboutDialog.test.tsx`, `App.test.tsx`)
-- [ ] Release notes entry added in `AboutDialog.tsx`
+- [ ] **The documents name the tag you are about to push:** `python scripts/check_release_notes.py v0.x.0` passes (the first entry of `help/changelog.md`, the user guide's version and `wails.json`; the release workflow runs the same and builds nothing if it fails)
+- [ ] Version bumped in all three files (also the two version tests: `AboutDialog.test.tsx`, `App.test.tsx`)
+- [ ] Release notes entry added in `help/changelog.md`
 
 ### 2b. Run the pre-release checks
+
+`python scripts/test_changed.py --all` runs the Go, frontend, browser, document, script and package tests in one go (without the screenshot tests and the sandbox check). The list below is what it stands for; the release is always checked in full, never with the changed-files selection.
 
 All commands from the repo root:
 
@@ -55,6 +70,10 @@ go test ./packages/core/...
 
 # CLI builds clean
 go build -o /tmp/clrsig-check ./apps/cli/...
+
+# The checks CI runs on the scripts: hand-written TypeScript types against the Go structs
+python3 -m unittest discover -s scripts
+python3 scripts/check_bindings.py
 
 # Frontend type check
 cd apps/desktop/frontend && npx tsc --noEmit -p tsconfig.app.json
@@ -85,9 +104,17 @@ git commit -m "chore: prepare v0.x.0 release"
 git push origin main
 ```
 
-Wait for CI to go green on `main` before tagging, and tag **the commit CI tested**: after a push, bots commit to `main` (the demo GIF workflow and, after a release, the tap bump), so run `git fetch` and tag the SHA whose CI run is green (`git tag v0.x.0 <sha>`), not whatever is at the top. If a push is rejected because a bot got there first, `git pull --rebase` and push again.
+**CI starts by itself again since 2026-12-09** (backlog B-210) on a push to `main` and on pull requests; start it by hand only to repeat a run. Before tagging:
 
-- [ ] CI is green on `main`
+1. Run the full local check: `python3 scripts/test_changed.py --all` (the Go, frontend, browser, document, script and package tests; not the screenshots and not the sandbox).
+2. Push, then wait for the CI and the *Vulnerability scan* runs that the push started on that commit (`gh run list --branch main`); if one is missing, start it by hand (`gh workflow run CI --ref main`, `gh workflow run "Vulnerability scan" --ref main`). The macOS leg of the Action self-test only runs when the Action's files changed.
+3. Tag **the commit they passed on** (`git tag v0.x.0 <sha>`), not whatever is at the top: a bot can commit to `main` after a push (after a release, the tap bump; the demo GIF job only runs when started, and `[skip ci]` commits start no CI). If a push is rejected because a bot got there first, `git pull --rebase` and push again.
+
+The release workflow itself still starts from the tag, and still needs a macOS runner for the macOS app: if that job is cancelled while it waits, re-run the failed jobs (`gh run rerun <id> --failed`), and check the clock before cancelling anything.
+
+- [ ] The full local check passed (`python scripts/test_changed.py --all`)
+- [ ] CI ran on the commit you tag, and is green
+- [ ] The *Vulnerability scan* ran on the same commit, and is green
 
 ---
 
@@ -98,16 +125,17 @@ git tag v0.2.0        # replace with actual version
 git push origin v0.2.0
 ```
 
-This triggers `release.yml`, which runs these jobs in order:
+This triggers `release.yml`. Its first job, `check-notes`, compares the tag with the release notes, the user guide and `wails.json`; the others wait for it:
 
-1. `release-windows` — builds desktop app for Windows
+1. `release-windows` — calls `windows-sign.yml`: builds the desktop app and the CLI for Windows, signs them with Azure Artifact Signing (timestamped), builds and signs the installer; a failed signing fails the release
 2. `release-macos` — builds desktop app for macOS (arm64 + amd64)
 3. `release-linux` — builds desktop app for Linux
-4. `cli-binaries` — cross-compiles CLI for all platforms
-5. `docker` — builds and pushes to GHCR
-6. `publish` — downloads all artifacts, generates SHA256 sidecars, creates GitHub Release
-7. `update-tap` — runs `scripts/update-tap.py`, auto-commits updated `Formula/clrsig.rb` and `bucket/clrsig.json`
-8. `smoke` (`.github/workflows/smoke.yml`) — after publishing, checks as a user would: the Docker image reports the version and validates a mounted spec (no registry login); the Action from the tag installs and runs that release on Linux, macOS and Windows; `brew tap` + `brew install fuvito/api-workbench/clrsig` gives that version on macOS. **It cannot stop a release** (it is already out): a red `smoke` job means fix forward. To run it again for the newest release: Actions → *Post-release smoke* → Run workflow, with the tag. Not covered by it: the remote reference `uses: fuvito/api-workbench@<tag>` (`uses:` takes no variable), the Scoop install, and the desktop apps.
+4. `cli-binaries` — cross-compiles the Linux CLI (the macOS and Windows CLIs come from the signing workflows)
+5. `package-linux` — builds `clear-signal_<version>_amd64.deb` and `clear-signal-linux-amd64.tar.gz` from the Linux desktop app and the Linux CLI with `scripts/package-linux.sh` (a tag with `-` gives the `.deb` the version `x.y.z~rc.n`)
+6. `docker` — builds and pushes to GHCR
+7. `publish` — downloads all artifacts, generates SHA256 sidecars, creates GitHub Release
+8. `update-tap` — runs `scripts/update-tap.py`, auto-commits updated `Formula/clrsig.rb` and `bucket/clrsig.json`
+9. `smoke` (`.github/workflows/smoke.yml`) — after publishing, checks as a user would: the Docker image reports the version and validates a mounted spec (no registry login); the Action from the tag installs and runs that release on Linux, macOS and Windows; in clean Ubuntu 22.04 and 24.04 containers the published `.deb` (checked against its `.sha256`) installs with its dependencies, `clrsig --version` is the release, the app stays up for 10 seconds under a virtual display and removing the package leaves no file, and the `.tar.gz` installs for one user and uninstalls cleanly; `brew tap` + `brew install fuvito/api-workbench/clrsig` gives that version on macOS. **It cannot stop a release** (it is already out): a red `smoke` job means fix forward. To run it again for the newest release: Actions → *Post-release smoke* → Run workflow, with the tag. Not covered by it: the remote reference `uses: fuvito/api-workbench@<tag>` (`uses:` takes no variable), the Scoop install, and the desktop apps.
 
 Watch the run at `github.com/fuvito/api-workbench/actions` (or `gh run watch <id>`). The release job installs the pinned Wails CLI (`wails@v2.17.1`, matching `go.mod`); raise the pin together with the app, never to `@latest`.
 
@@ -123,7 +151,7 @@ Go to `github.com/fuvito/api-workbench/releases` and confirm:
 
 - [ ] Release exists and is not marked as draft
 - [ ] Pre-release flag is correct (should be set for tags containing `-`, e.g. `v0.2.0-beta.1`)
-- [ ] All 13 expected files are attached:
+- [ ] All 17 expected files are attached (13 below, plus the Linux packages from `package-linux`: `clear-signal_<version>_amd64.deb`, `clear-signal-linux-amd64.tar.gz` and their two `.sha256` files):
   - `clrsig-windows-amd64-setup.exe` (desktop installer, Windows)
   - `clrsig.exe` (desktop portable, Windows)
   - `clrsig-darwin-arm64.zip` (desktop, macOS Apple Silicon)
@@ -177,7 +205,7 @@ After the initial listing (see `docs/process/manual-steps.md`), subsequent relea
 
 ```yaml
 # In any test workflow
-- uses: fuvito/api-workbench@v0.13.5
+- uses: fuvito/api-workbench@v0.28.8
   with:
     command: conform
     spec: openapi.yaml

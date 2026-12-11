@@ -1,7 +1,7 @@
 import type { StepResult } from '@/lib/bridge'
 import { FindingView } from '@/components/FindingView'
 
-// Spec Conformance Testing summary for one run: how many checked responses match the spec, the
+// Spec Conformance summary for one run: how many checked responses match the spec, the
 // violations per step, and which steps were not checked (and why). Renders nothing without a spec.
 export function SpecConformance({ steps, specFile }: { steps: StepResult[]; specFile?: string }) {
   const withSpec = steps.filter(s => s.specState)
@@ -13,13 +13,15 @@ export function SpecConformance({ steps, specFile }: { steps: StepResult[]; spec
   const checked = matched + violating.length
   const name = specFile ? specFile.replace(/\\/g, '/').split('/').pop() : 'the spec'
 
-  const summary = violating.length === 0
+  // the headline says what it leaves out, so that it cannot be read as covering every step
+  const summary = (violating.length === 0
     ? `${matched} of ${checked} responses match ${name}`
-    : `${matched} of ${checked} match ${name}, ${violating.length} ${violating.length === 1 ? 'step has' : 'steps have'} violations`
+    : `${matched} of ${checked} match ${name}, ${violating.length} ${violating.length === 1 ? 'step has' : 'steps have'} violations`)
+    + (unchecked.length > 0 ? ` · ${unchecked.length} not checked` : '')
 
   return (
     <section aria-label="Spec conformance" className="shrink-0 px-4 py-2 text-xs border-b border-[var(--color-border)] bg-[var(--color-card)] flex flex-col gap-1.5">
-      <p data-testid="spec-conformance-summary" className={violating.length > 0 ? 'text-red-400 font-semibold' : checked > 0 ? 'text-emerald-400 font-semibold' : 'text-[var(--color-muted-foreground)]'}>
+      <p data-testid="spec-conformance-summary" className={violating.length > 0 ? 'text-red-400 font-semibold' : unchecked.length > 0 && checked > 0 ? 'text-amber-400 font-semibold' : checked > 0 ? 'text-emerald-400 font-semibold' : 'text-[var(--color-muted-foreground)]'}>
         {checked === 0 ? 'No responses were checked against the spec' : summary}
       </p>
       {violating.map(s => (

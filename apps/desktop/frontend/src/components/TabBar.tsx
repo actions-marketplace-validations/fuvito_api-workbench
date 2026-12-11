@@ -1,5 +1,6 @@
+import { methodClass } from '@/lib/methodColors'
 import { useState, useRef, useEffect, useCallback } from 'react'
-import { X, Plus, BarChart2, Play, Terminal, ShieldCheck, LayoutDashboard } from 'lucide-react'
+import { X, Plus, BarChart2, Play, Terminal, ShieldCheck, FileSearch, LayoutDashboard } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { ContextMenu } from '@/components/ContextMenu'
 
@@ -8,18 +9,8 @@ export type TabInfo = {
   name: string | null
   method: string
   isDirty: boolean
-  kind?: 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'workspace'
+  kind?: 'request' | 'scenario' | 'coverage' | 'runner' | 'cli' | 'conformance' | 'specreport' | 'workspace'
   filePath?: string | null
-}
-
-const TAB_METHOD_COLOR: Record<string, string> = {
-  GET:     'text-emerald-400',
-  POST:    'text-blue-400',
-  PUT:     'text-amber-400',
-  PATCH:   'text-orange-400',
-  DELETE:  'text-red-400',
-  HEAD:    'text-purple-400',
-  OPTIONS: 'text-cyan-400',
 }
 
 const TAB_METHOD_ABBR: Record<string, string> = {
@@ -144,7 +135,7 @@ export function TabBar({ tabs, activeTabId, onSelect, onClose, onNew, onSave, on
                 // The same icons as the rail, so a tab and the icon it lights look alike.
                 <TabKindIcon kind={tab.kind} />
               ) : (
-                <span className={cn('shrink-0 font-mono font-bold text-label', TAB_METHOD_COLOR[tab.method] ?? '')}>
+                <span className={cn('shrink-0 font-mono font-bold text-label', methodClass(tab.method))}>
                   {TAB_METHOD_ABBR[tab.method] ?? tab.method.slice(0, 3)}
                 </span>
               )}
@@ -155,6 +146,8 @@ export function TabBar({ tabs, activeTabId, onSelect, onClose, onNew, onSave, on
                     ? (tab.name ?? 'CLI Command Builder')
                   : tab.kind === 'conformance'
                     ? (tab.name ?? 'Check Conformance')
+                  : tab.kind === 'specreport'
+                    ? (tab.name ?? 'Spec Report')
                   : tab.kind === 'workspace'
                     ? (tab.name ?? 'Workspace')
                   : tab.kind === 'runner'
@@ -257,6 +250,7 @@ const TAB_KIND_ICON = {
   scenario: { icon: Play, color: 'text-violet-400', label: 'Scenario' },
   cli: { icon: Terminal, color: 'text-sky-400', label: 'CLI Builder' },
   conformance: { icon: ShieldCheck, color: 'text-emerald-400', label: 'Check Conformance' },
+  specreport: { icon: FileSearch, color: 'text-amber-400', label: 'Spec Report' },
   workspace: { icon: LayoutDashboard, color: 'text-sky-400', label: 'Workspace' },
 } as const
 

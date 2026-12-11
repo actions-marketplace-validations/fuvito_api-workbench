@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/fuvito/api-workbench/packages/core/application"
 	"github.com/fuvito/api-workbench/packages/core/checks"
 	"github.com/fuvito/api-workbench/packages/core/conformance"
+	"github.com/fuvito/api-workbench/packages/core/coverage"
 	"github.com/fuvito/api-workbench/packages/core/domain"
 	"github.com/fuvito/api-workbench/packages/core/openapi"
 	"github.com/fuvito/api-workbench/packages/core/projectconfig"
@@ -39,10 +41,16 @@ type ConformanceService struct {
 	// become a baseline, because it would drop the entries of the operations it left out.
 	lastFiltered bool
 	emit         func(event string, data ...interface{}) // nil outside the running app (tests)
+	// the spec report: files chosen in the file dialog, and the report on screen
+	pickFile func() (string, error)
+	picked   map[string]bool
+	shown    shownSpec
 }
 
 func NewConformanceService(ws *WorkspaceService, ss *SettingsService) *ConformanceService {
-	return &ConformanceService{ctx: context.Background(), ws: ws, settings: ss}
+	s := &ConformanceService{ctx: context.Background(), ws: ws, settings: ss}
+	s.pickFile = s.openSpecDialog
+	return s
 }
 
 func (s *ConformanceService) setContext(ctx context.Context) {
@@ -61,6 +69,8 @@ type ConformContextIO struct {
 	Workspace    string      `json:"workspace"`
 	Specs        []CliFileIO `json:"specs"`
 	Environments []CliFileIO `json:"environments"`
+	// SpecsTooLarge are the workspace specs left out of Specs because of their size.
+	SpecsTooLarge []string `json:"specsTooLarge"`
 	// ActiveEnvironment is the file "Active environment" refers to ("" when none is selected), so
 	// the page can put it in a command line.
 	ActiveEnvironment string `json:"activeEnvironment"`
@@ -197,9 +207,9 @@ func projectDefaults(ws string) ConformDefaultsIO {
 // GetConformContext lists the workspace files the page offers.
 func (s *ConformanceService) GetConformContext() ConformContextIO {
 	ws := s.ws.GetWorkspacePath()
-	out := ConformContextIO{Workspace: ws, Specs: []CliFileIO{}, Environments: []CliFileIO{}, Scenarios: []CliFileIO{}, Baselines: []CliFileIO{}, ActiveEnvironment: s.ws.activeEnvPath, ProjectDefaults: projectDefaults(ws)}
+	out := ConformContextIO{Workspace: ws, Specs: []CliFileIO{}, SpecsTooLarge: []string{}, Environments: []CliFileIO{}, Scenarios: []CliFileIO{}, Baselines: []CliFileIO{}, ActiveEnvironment: s.ws.activeEnvPath, ProjectDefaults: projectDefaults(ws)}
 	if ws != "" {
-		out.Specs = findSpecs(ws)
+		out.Specs, out.SpecsTooLarge = findSpecs(ws)
 		out.Environments = listFiles(ws, "environments")
 		out.Scenarios = listFiles(ws, "scenarios")
 		out.Baselines = findBaselines(ws)
@@ -336,6 +346,9 @@ type ConformProbeIO struct {
 	Status      string `json:"status"` // rejected, accepted, error, skipped
 	StatusCode  int    `json:"statusCode"`
 	Error       string `json:"error,omitempty"`
+	// Warning says what is doubtful about the answer: refused for what may be another reason, or
+	// not checked because of a rate limit.
+	Warning string `json:"warning,omitempty"`
 }
 
 // ConformFindingIO explains one violation: where, what the spec wanted, what the server sent, why
@@ -419,6 +432,8 @@ type ConformRunOutputIO struct {
 	// Failed is the run's verdict, the one the CLI turns into exit code 1: a violation, a failed
 	// probe, an operation that was not sent or got no answer, or (with a baseline) a new violation.
 	Failed bool `json:"failed"`
+	// Outcome is the core's verdict: passed, failed, nothing-checked or nothing-changed.
+	Outcome string `json:"outcome"`
 	// SetupNote says what the setup scenario did: which values it made available (never the values).
 	SetupNote string `json:"setupNote,omitempty"`
 	// Baseline is how the run compares with the baseline file, when one was chosen.
@@ -557,8 +572,11 @@ func (s *ConformanceService) RunConformance(in ConformRunInput) ConformRunOutput
 	res := conformOutputIO(out, baseURL, in.AllowWrites)
 	res.SetupNote = setupNote
 	res.Baseline = baselineIO(in.BaselinePath, out.Diff)
+	for _, name := range variables.Placeholders(env) {
+		res.Warnings = append(res.Warnings, variables.PlaceholderMessage(name))
+	}
 	for _, ref := range variables.MissingEnv(env) {
-		res.Warnings = append(res.Warnings, ref.Message())
+		res.Warnings = append(res.Warnings, variables.EnvRefMessage(ref))
 	}
 	if out.NothingSelected != "" {
 		res.Warnings = append(res.Warnings, "Nothing was checked: "+out.NothingSelected)
@@ -570,23 +588,20 @@ func (s *ConformanceService) RunConformance(in ConformRunInput) ConformRunOutput
 }
 
 // recordCoverage adds an unfiltered run to the Contracts coverage store and says what it did. The
-// store is keyed by the specFile string a scenario writes, so a scenario that already names this
-// spec file decides the name (one Contracts card); otherwise the workspace-relative path is used.
+// store knows a spec file by the file itself, so a run of a scenario that names the same file adds
+// to the same Contracts card.
 func (s *ConformanceService) recordCoverage(in ConformRunInput, spec *openapi.Spec, baseURL string, out application.ConformOutput) string {
 	if len(in.Tags) > 0 || len(in.Paths) > 0 {
 		return "Not added to coverage: a run limited by tags or paths would skew the totals."
+	}
+	if out.Result.Outcome(out.Negative).NothingJudged() {
+		return "Not added to coverage: nothing was checked."
 	}
 	ws := s.ws.GetWorkspacePath()
 	if ws == "" {
 		return "Not added to coverage: no workspace is open."
 	}
-	specName := scenarioSpecRef(ws, in.SpecPath)
-	if specName == "" {
-		specName = in.SpecPath
-		if rel, err := filepath.Rel(ws, in.SpecPath); err == nil && !outsideRel(rel) {
-			specName = filepath.ToSlash(rel)
-		}
-	}
+	specName := coverage.Identify(ws, in.SpecPath)
 	var executed []openapi.ExecutedRequest
 	for _, op := range out.Result.Operations {
 		if op.Skipped || op.StatusCode == 0 {
@@ -600,10 +615,26 @@ func (s *ConformanceService) recordCoverage(in ConformRunInput, spec *openapi.Sp
 	if cr == nil {
 		return "Not added to coverage: the spec could not be matched."
 	}
-	if _, ok := accumulateCoverage(ws, specName, spec, cr, !out.Failed); !ok {
+	if _, ok := accumulateCoverage(ws, specName, in.EnvPath, spec, cr, !out.Failed); !ok {
 		return "Not added to coverage: the coverage store could not be written."
 	}
-	return "Added to coverage as " + specName + ". Operations that were skipped or got no response were not counted."
+	return "Added to coverage as " + specName + ". Operations that were skipped or got no response were not counted." + webAddressNote(ws, specName)
+}
+
+// webAddressNote says that a card for a web address with the same file name is another card: a file
+// and an address are counted apart, because nothing says they hold the same spec.
+func webAddressNote(ws, specName string) string {
+	var others []string
+	for _, r := range coverage.ListAll(ws) {
+		if strings.Contains(r.SpecFile, "://") && path.Base(r.SpecFile) == path.Base(specName) {
+			others = append(others, r.SpecFile)
+		}
+	}
+	if len(others) == 0 {
+		return ""
+	}
+	sort.Strings(others)
+	return " The card for " + strings.Join(others, " and for ") + " is separate: a file and a web address are counted apart."
 }
 
 // ExportConformReport renders the latest run with the same renderers as the CLI.
@@ -668,6 +699,7 @@ func conformOutputIO(out application.ConformOutput, baseURL string, writes bool)
 		MissingValues: []string{},
 		Total:         len(r.Operations),
 		Failed:        out.Failed,
+		Outcome:       string(r.Outcome(out.Negative)),
 	}
 	for _, op := range r.Operations {
 		item := ConformOperationIO{
@@ -676,7 +708,7 @@ func conformOutputIO(out application.ConformOutput, baseURL string, writes bool)
 			Violations: []string{},
 			Findings:   []ConformFindingIO{},
 		}
-		item.Findings = append(item.Findings, findingsIO(reporting.Explain(op, r.Secrets))...)
+		item.Findings = append(item.Findings, findingsIO(reporting.Explain(op, r.Secrets, r.Names))...)
 		item.Warnings = len(op.Warnings())
 		for _, v := range op.RequestViolations {
 			item.Violations = append(item.Violations, "request: "+v.Error())
@@ -728,8 +760,12 @@ func conformOutputIO(out application.ConformOutput, baseURL string, writes bool)
 				item.Status = "skipped"
 			case p.Error != "":
 				item.Status = "error"
+			case p.RateLimited():
+				item.Status = "not-checked"
+				item.Warning = p.Warning()
 			case p.Passed():
 				item.Status = "rejected"
+				item.Warning = p.Warning()
 			default:
 				item.Status = "accepted"
 			}
@@ -739,43 +775,9 @@ func conformOutputIO(out application.ConformOutput, baseURL string, writes bool)
 	return res
 }
 
-// scenarioSpecRef returns the specFile string of the first scenario in the workspace whose
-// (file path) specFile resolves to specPath, or "" when no scenario uses that file.
-func scenarioSpecRef(ws, specPath string) string {
-	target := filepath.Clean(specPath)
-	found := ""
-	_ = filepath.WalkDir(filepath.Join(ws, "scenarios"), func(path string, d fs.DirEntry, err error) error {
-		if err != nil || found != "" || d.IsDir() {
-			return nil
-		}
-		switch strings.ToLower(filepath.Ext(path)) {
-		case ".yaml", ".yml", ".json":
-		default:
-			return nil
-		}
-		data, err := os.ReadFile(path)
-		if err != nil {
-			return nil
-		}
-		sc, err := serialization.ParseScenarioFile(data, filepath.Base(path))
-		if err != nil || sc.SpecFile == "" || strings.Contains(sc.SpecFile, "://") {
-			return nil
-		}
-		ref := sc.SpecFile
-		if !filepath.IsAbs(ref) {
-			ref = filepath.Join(filepath.Dir(path), ref)
-		}
-		if strings.EqualFold(filepath.Clean(ref), target) {
-			found = sc.SpecFile
-		}
-		return nil
-	})
-	return found
-}
-
-// loadWorkspaceSpec loads the spec a Contracts entry is keyed by. The key is the specFile string
-// exactly as the scenarios wrote it, and a relative one is relative to the scenario's own folder,
-// so it is tried from the folder of each scenario that names it, then from the workspace root.
+// loadWorkspaceSpec loads the spec of a Contracts entry, or of a scenario's specFile. An entry
+// names a file from the workspace root; a scenario's relative path starts at its own folder. So the
+// path is tried from the folder of each scenario that writes it, then from the workspace root.
 func loadWorkspaceSpec(ws, specRef string) (data []byte, format string, err error) {
 	if strings.Contains(specRef, "://") || filepath.IsAbs(specRef) {
 		return loadSpecBytes(specRef, "")
@@ -964,7 +966,9 @@ type RecordedBaselineIO struct {
 	Path       string `json:"path"`
 	Violations int    `json:"violations"`
 	Replaced   bool   `json:"replaced"`
-	Error      string `json:"error,omitempty"`
+	// Warning names what got no answer, and says what of the replaced file was kept for it.
+	Warning string `json:"warning,omitempty"`
+	Error   string `json:"error,omitempty"`
 }
 
 // RecordConformBaseline writes the violations of the latest run to a baseline file in the workspace
@@ -978,6 +982,8 @@ func (s *ConformanceService) RecordConformBaseline(path string) RecordedBaseline
 	switch {
 	case last == nil:
 		return RecordedBaselineIO{Error: "run the check first: a baseline records the violations of a run"}
+	case last.Result.AnsweredNothing():
+		return RecordedBaselineIO{Error: "no operation got an answer in this run, so it says nothing about the API: check that the server is running and the address is right, run the check again, then record the baseline"}
 	case filtered:
 		return RecordedBaselineIO{Error: "this run was limited by tags or path prefixes, and a baseline recorded from it would drop the other operations: run the check without them, then record the baseline"}
 	case path == "":
@@ -992,9 +998,12 @@ func (s *ConformanceService) RecordConformBaseline(path string) RecordedBaseline
 		return RecordedBaselineIO{Error: err.Error()}
 	}
 	_, statErr := os.Stat(path)
-	b := conformance.NewBaseline(last.Violations)
+	b, warning, err := conformance.BaselineToRecord(path, last.Violations, last.Result, last.Negative)
+	if err != nil {
+		return RecordedBaselineIO{Error: "no baseline was written: " + err.Error()}
+	}
 	if err := conformance.WriteBaselineFile(path, b); err != nil {
 		return RecordedBaselineIO{Error: "writing the baseline: " + err.Error()}
 	}
-	return RecordedBaselineIO{Path: path, Violations: len(b.Violations), Replaced: statErr == nil}
+	return RecordedBaselineIO{Path: path, Violations: len(b.Violations), Replaced: statErr == nil, Warning: warning}
 }

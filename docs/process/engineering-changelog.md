@@ -555,7 +555,8 @@ User-facing release notes are in the About dialog (`AboutDialog.tsx`) and on the
 ### 2026-11-21 — Defect in the released Action (found after tagging 0.7.0)
 
 - **What:** `action.yml` as tagged in `v0.7.0` (and on `main` since the B-058 commit) contained a lone carriage return inside a shell script. YAML reads it as a line break, so the file was not valid YAML and `uses: fuvito/api-workbench@v0.7.0` could not run. The binaries, Docker image, Scoop manifest and desktop builds are not affected. It came from my own scripted edit; the earlier local test ran the extracted script, not the YAML.
-- **Fixed on `main`** (the character is now the two characters `` in the script) and **guarded:** `apps/cli/action_test.go` (`TestActionFileIsValid`) rejects a lone carriage return, parses the YAML, checks that the inputs the script reads are declared and runs `bash -n` on every script; it fails on the released file.
+- **Fixed on `main`** (the character is now the two characters `
+` in the script) and **guarded:** `apps/cli/action_test.go` (`TestActionFileIsValid`) rejects a lone carriage return, parses the YAML, checks that the inputs the script reads are declared and runs `bash -n` on every script; it fails on the released file.
 
 ### 2026-11-21 — 0.7.0 prepared
 
@@ -1033,7 +1034,7 @@ User-facing release notes are in the About dialog (`AboutDialog.tsx`) and on the
 - **B-132:** OpenAPI 3.1 messages no longer begin with the library's path, which repeated segments (`/user/user/age`); a message now reads `at '/user/age': …`. A lone problem no longer starts `validation failed due to:`. **The 0.13.3 changelog and release notes said that was already so; it was not.** Baselines written by 0.13.3 and earlier still match (that text was never part of the identity).
 - **B-133:** `expected` is empty, not `<nil>`, for an assertion without an expected value.
 - **B-134:** the format guide now describes both forms of a `schema` assertion. Writing it showed that a YAML schema written in place never worked with nested keys: all indentation was removed. Only the shared indentation is now replaced. **Behaviour change:** such an assertion used to fail with "invalid schema"; it is now evaluated.
-- **Found, not fixed (B-135, CS-GAP-020):** a `schema` assertion passes any status it has no schema for, without reading the body; without a `specFile` the run passes. Fixing it can turn green runs red, so it waits for a decision. The format guide warns about it.
+- **Found, not fixed (B-135, the cookie gap, closed as CS-RUN-056):** a `schema` assertion passes any status it has no schema for, without reading the body; without a `specFile` the run passes. Fixing it can turn green runs red, so it waits for a decision. The format guide warns about it.
 - **Not done:** not released.
 
 ### 2026-11-25 — Detailed CLI guide, phase 2 (B-123)
@@ -1092,3 +1093,1022 @@ User-facing release notes are in the About dialog (`AboutDialog.tsx`) and on the
 - **Guards:** their marked examples run in `TestDetailedGuideExamples`; the documentation tests check links. The tables and the troubleshooting rows are prose that no test holds to the code, apart from the examples on those pages.
 - Found while writing: scenario and request files with an unsupported `schemaVersion` are accepted and sent (B-150, CS-GAP-027); recorded, not fixed.
 
+### 2026-11-25 — B-150, B-148, B-149, B-080, B-010
+
+- **B-150:** request, scenario and environment files with a `schemaVersion` other than `1` are refused. A missing one is still read, so that existing files keep working. Format spec updated.
+- **B-149:** a secret still holding `CHANGE_ME` has no value, decided in the core (resolver, resolved environment, masking, `validate --strict`, Workspace page). The bundle-only rule added earlier that day is gone. The request editor and Run folder refuse a request that uses one.
+- **B-148:** the app lists import warnings and unwritten requests in a dialog.
+- **B-080 (decision D6):** `coverage.Identify` names a spec by its file when it exists and by its text otherwise; the file name of an entry is a readable part and a hash. **Migration:** on first read an old entry is renamed when its spec is certain (a web address, or a path that means exactly one file); otherwise it is kept and still readable. An existing new entry is never replaced. **Changes you can see:** coverage names a spec file by its path from the workspace root, not as a scenario wrote it. **Risk:** a release up to 0.13.5 on the same workspace does not find renamed entries and starts new ones, so pin one version per cached workspace.
+- **B-010:** cards say whether the spec is a web address or a file, and a conformance run says when a web-address card of the same name is separate. They are not merged.
+- **Behaviour that can turn a pass into a failure:** files with another `schemaVersion`; environments still holding `CHANGE_ME`.
+- **Found:** the request editor sends other undefined values as text (B-151, CS-GAP-028).
+- The new dialog and card line have component tests; the owner looked at the screens and accepted them (2026-11-25).
+
+### 2026-11-25 — B-151: the app does not send a value nothing defines
+
+- The request editor and Run folder use `variables.NotSendable`, as `clrsig request` now does. **Behaviour change:** a request that must carry `{{…}}` as text can no longer be sent from the app. A dynamic value that cannot be made also stops the request.
+- A request that was not sent is not added to history.
+- **Guards:** `apps/desktop/wails/undefined_value_test.go` replaces the test that pinned the gap (CS-RUN-023).
+
+### 2026-11-25 — Released 0.14.0
+
+- Tagged `def4dfb` after all CI jobs passed on it. The sandbox had passed in GitHub Actions against `a0577bb`; no Go file changed after it.
+- All release jobs and all five post-release smoke jobs passed. The notes begin with what now stops and with the coverage migration. The four checksum files match; Homebrew and Scoop carry the published hashes.
+- With the downloaded Windows binary, 11 behaviour checks matched the notes. **The coverage migration check failed (B-152):** the test happened to have a spec beside the workspace at the path a scenario writes, and the old entry was renamed to that file. With that file removed, the same checks all passed, the migration of data recorded by 0.13.5 included. The migration tests and the earlier trial had no such file.
+- **Not done:** the sandbox still pins 0.13.5; the website still offers 0.13.5.
+
+### 2026-11-25 — B-152: old coverage is not matched to a file beside the workspace
+
+- Cause: `coverage.locate` tried the workspace folder first for any relative path, so a scenario's `../specs/api.yaml` was read from the workspace root, which leaves the workspace. The same lookup served the app when it asked by a scenario's spelling.
+- Fix: the workspace folder is tried only for paths that stay inside it; the text of an old entry is resolved from the folders of the scenarios that write it first; an old entry the workspace can place is not handed to a request for another spec.
+- **Guards:** `packages/core/coverage/beside_test.go`; all four failed before the fix.
+- **Not done:** no repair of an entry 0.14.0 already renamed, because nothing in it says which spec it was recorded for.
+
+### 2026-11-26 — Released 0.14.1 (B-152)
+
+- Tagged `06efd2f` after all CI jobs passed on it. The sandbox had passed in GitHub Actions against `b731c4b`, which holds the fix; no Go file changed after it. Since 0.14.0 the only product code change is `packages/core/coverage/identity.go`.
+- With the owner's approval, a warning about B-152 was put at the top of the 0.14.0 release page; the rest of that page is unchanged.
+- All release jobs and all five post-release smoke jobs passed; the four checksum files match; Homebrew and Scoop carry the published hashes. With the downloaded Windows binary all 12 checks passed, the migration of data recorded by 0.13.5 included, **with** the spec beside the workspace that broke 0.14.0. On a copy of data 0.14.0 had moved, the reset the notes describe removed only the misplaced entry.
+- **For next time:** a migration test needs files in the places the old data could be wrongly matched to, not only where it should be.
+- **Not done:** the sandbox still pins 0.13.5; the website still offers 0.13.5.
+
+### 2026-11-26 — B-121, B-118, B-119
+
+- **B-121:** request, scenario and environment files refuse unknown keys, with a suggestion (`serialization/keys.go`; the known keys are the yaml tags, so a new field needs no list). `x-` keys and the step and request keys of releases up to 0.3 are ignored. A folder run keeps a titled file whose `steps` is misspelled. Errors cut a "key" at `:`, `=` or a space, so a value is not repeated. Three of our own tests had used `name` for `title`, and one sandbox scenario had `extract` for `extractions`, so its extraction never ran.
+- **B-118:** a probe refused with a status that does not fit its fault warns (CS-PROBE-007); a `429` is not checked (CS-PROBE-008) and cannot mark a baseline entry fixed. `--fail-on warning` fails on both, and records them under those IDs. The JSON report adds `notChecked`, `checkId` and `warning` to a probe; the app shows both outcomes.
+- **B-119:** `uri` (a scheme is required; non-ASCII letters pass) and `hostname` (RFC 1123, no underscore) are checked, in responses, generated requests and spec examples.
+- **Can turn a passing run into a failing one:** an unknown key anywhere in these files; a `uri` or `hostname` value that does not fit (a relative link declared `uri` is the likely case); with `--fail-on warning`, doubtful probes. **Forward compatibility:** a file with a key added by a later release is refused by this one, as bundles and `clrsig.yaml` already do.
+- **Not done:** the app does not keep `x-` keys on save (B-153). The new formats were tried only on the specs of this repository and the sandbox.
+
+### 2026-11-26 — B-082: response-time limits for a tag or one operation
+
+- `--max-response-time-for` (and `conform.maxResponseTimeFor`, the app and the MCP tool, which share the parser) also takes `tag:name=ms` and `"METHOD /path=ms"`. Precedence: operation, then the longest path prefix, then the strictest matching tag, then the general limit; 0 turns a limit off and is the least strict among tags. Existing `/prefix=ms` rules behave as before.
+- A release up to 0.14.1 refuses a project file with one of the new rules.
+- **Guards:** `packages/core/conformance/time_limit_rules_test.go`. **Not done:** nothing warns about a rule that matches no operation (as before for prefixes).
+
+### 2026-11-26 — B-098: pull request annotations for diff and bundle run
+
+- `--format github` on both. `diff` annotates the operation in the new spec (the file alone for a removed one); `bundle run` the line of each failed step in the bundle. Changes are errors at or above `--fail-on`. Screen only, as before. The Action has no `bundle` command, so only `diff` is reachable through it.
+- **Guards:** `apps/cli/github_diff_bundle_test.go`. **Not verified:** how GitHub shows them in a real pull request.
+
+### 2026-11-26 — B-014: bundle coverage and the import dialog's command
+
+- `clrsig bundle run --workspace` records coverage per scenario, with the same rules as `run`; a scenario with no readable spec is warned about and left out.
+- The bundle import dialog copies the matching `clrsig bundle import` command, quoted by the Command Builder's rules (PowerShell on Windows, bash elsewhere).
+- **Guards:** `bundle_workspace_test.go`, `bundle_command_test.go`, the dialog's tests. **Not verified:** the button in the running app.
+
+### 2026-11-26 — B-154: project files in the demo workspaces
+
+- The Demo Server's and the Conformance Server's temporary workspaces hold a `clrsig.yaml`: spec, environment, base URL with the server's port, `readOnly: true`, and the scenarios `run` takes (the Demo's full-coverage folder).
+- **Effect:** through `clrsig mcp` run in such a folder, writes are refused, as for any read-only project.
+- **Guards:** `demo_project_file_test.go`.
+
+### 2026-11-26 — B-101: the release notes are a file
+
+- `help/changelog.md` is the one copy; the About dialog reads it at build time and the app's version is its first heading. The 35 releases and 160 lines were moved by evaluating the old list, and the parsed file was compared with it once: equal.
+- **Release steps change:** add the entry to `help/changelog.md`, not `AboutDialog.tsx`.
+- **Guards:** `changelog.test.ts`, `TestVersionsAgree`, `TestDocumentedActionRefsNameThisVersion`.
+
+### 2026-11-26 — B-128: every Go type the app receives is compared
+
+- The nine inline TypeScript object types have names in bridge.ts; check_bindings.py compares 81 of 81 and lists none as unchecked. Names only, as before.
+
+### 2026-11-26 — B-153 and B-155: a save keeps what the file holds
+
+- **`x-` keys** are carried as `domain.Extensions` (text, one JSON line per key) on the item they belong to, through the model, the Wails types and the editors, and written back by `serialization.Write{Request,Scenario,Environment}`. Without them the written file is what it was. Design: `enhancements/2026-11-26-keep-extension-keys.md`.
+- **Found while designing it (B-155):** the visual scenario editor's save also dropped assertion `name`, a step request's `title` and `timeout` (so a saved scenario could run differently), and wrote a list or object under `expected` as text.
+- The environment editor's YAML-to-form switch now uses the Go parser (new binding `ParseEnvironmentYAML`) instead of a line parser of its own.
+- **Guards:** `serialization/extensions_test.go`; `apps/desktop/testdata/scenario-roundtrip/` with `scenario_roundtrip_test.go` and `scenario-roundtrip.test.ts`, which tie the Go load to the TypeScript save (add new step fields to `original.yaml`).
+- **Not done:** comments, key order and anchors are still lost on a rebuilt save; bundles carry no `x-` keys. Not tried by hand in the running app.
+
+### 2026-11-26 — B-097: a searchable "What We Check" table
+
+- The Help tab opens on a table of every catalog row, with search, a section filter and rows that open; the document is one click away. `checks.ParseCatalog` reads the rows from `what-we-check.md` and takes severity from the check data; `HelpService.GetCheckTable` (new binding) gives them to the front end.
+- **Fixed on the way:** CS-PROBE-006 to 008 had seven columns in a five-column table, so the page did not show their last two cells. The table now has seven.
+- **Guards:** `checks/catalog_test.go` (every row, and every row's column count), `CheckTable.test.tsx`, `conformance.spec.ts`.
+- **Not done:** not looked at in the running app. The catalog's introduction no longer calls the IDs provisional.
+
+### 2026-11-26 — B-102 and five more large files split
+
+Reorganised only; no behaviour change intended. One commit per file.
+
+- **Go:** `scenario_service.go`, `workspace_service.go`, `apps/cli/main.go` and `reporting/report.go` were split by what the code does. Whole declarations moved; a tool compared every declaration before and after.
+- **`lib/bridge.ts`** now re-exports `lib/bridge/*.ts` by topic, so imports and test mocks are unchanged. `check_bindings.py` reads the parts as one text.
+- **`App.tsx`** (1,624 to about 1,000 lines): menus (`lib/appMenus.ts`), URL paste (`lib/urlPaste.ts`) and hooks for panel sizes, the Conformance Server, batch runs, the file clipboard, adding a response to a scenario, scenario file actions and shortcuts. What is left is the state that ties them together and the page layout.
+- **Guards added:** `app-behaviour.spec.ts` (URL and cURL paste, shortcuts, sidebar resize), which no test covered; it passes on the old and the new `App.tsx`.
+- **Not done:** `App.tsx`'s layout was not split into components. Nothing was tried by hand in the desktop app.
+
+### 2026-11-26 — Released 0.15.0
+
+- Tagged `b63a84d` after CI passed on it and the sandbox passed in GitHub Actions against that commit.
+- The sandbox's one change: `gap-format-uri` is now caught (`format: uri`). Its `main` pins v0.15.0; CI and the Action smoke test passed there.
+- All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes; the downloaded Windows binary reports v0.15.0. The release page starts with the upgrade notes.
+- Website: committed locally (`14ed5cf`), with all 59 Learn cards giving the same output; not pushed or deployed at the time of writing.
+- **Not done:** the sandbox has no expectations yet for unknown keys, doubtful probes or the new response-time rules. The desktop app was not tried by hand.
+
+### 2026-11-29 — B-162: MCP `run_scenario` checks the spec it should
+
+- **False pass up to 0.15.0:** the tool ignored the scenario’s `specFile:`, silently dropped a `specFile` argument it could not load, and did not load `requestRef` requests. It now loads specs and references as `run` does (`readSpec`, `resolveSpecPath`, `requestRefDirs`).
+- **Behaviour change:** a spec that cannot be used is a tool error and nothing is sent. Runs that passed over MCP may now fail.
+- A test that required the silent fallback was removed.
+- **Guards:** `apps/cli/mcp_run_spec_test.go`; three of its four tests fail on the earlier code (the argument-override one already passed).
+- **Not done:** `clrsig run` still warns and passes when a spec cannot be loaded (added to B-161). Writes are still not limited (B-167). Not tried with a real MCP host.
+
+### 2026-11-29 — B-157, B-158, B-165: one verdict for a conformance run
+
+- `conformance.ConformResult.Outcome` is the one rule (passed, failed, nothing-checked, nothing-changed). JSON, JUnit, HTML, Markdown, GitHub annotations and the app read it. Exit codes are unchanged.
+- **Also fixed by the same rule:** HTML and Markdown could say PASSED when a negative probe got no answer, and said FAILED when a baseline accepted every violation.
+- JSON gains `reportVersion`, `clrsigVersion`, `outcome`, `filters`, `counts`. Reports name the filters.
+- **Behaviour changes, for the upgrade notes:** `passed` is `false` when nothing was checked; JUnit then has an error case even where the exit code is 0 (read-only on a spec of writes, a spec with no operations), so a pipeline that fails on JUnit errors will fail; the app no longer records such a run in coverage. `passed` stays `true` for nothing-changed.
+- **Guards:** `reporting/outcome_matrix_test.go` (every format against every cause; add a new format to `renderAll`), a Check Conformance test. All six sandbox expectation files pass with a build of this code.
+- **Not done:** `run` and `bundle run` reports have no header and were not checked for the same fault; desktop exports have no `clrsigVersion` (the Go side does not know it). The app was not tried by hand.
+
+### 2026-11-29 — B-163: a request that was not sent is not a network error
+
+- The executor marks errors found before anything is sent (`executor.NotSentError`; error texts unchanged). The app returns `errorKind` and the response panel says **Not Sent**, **Cancelled** or **Network Error**.
+- **Behaviour change:** a request the executor refuses is no longer added to history (undefined values already were not).
+- **Guards:** `executor/notsent_test.go`, `wails/error_kind_test.go`, `ResponseViewer.test.tsx`.
+- **Not done:** scenario step results and the command line are unchanged. Other failures after sending (for example too many redirects) still say Network Error; plainer explanations are B-164. Not tried by hand in the app.
+
+### 2026-11-29 — B-164: network errors explained in plain language
+
+- `executor.Explain` covers four cases: name not found, connection refused, TLS or certificate, timeout. It reads Go’s error types; text matching only where the systems share no type (refused) or Go gives none.
+- Shown in the app’s response panel, `clrsig request` (text, and `explanation` in JSON) and the `run` text report. Raw errors are unchanged.
+- **Rule:** the text quotes nothing from the request, and a timeout after connecting never says the server did nothing.
+- **Guards:** `executor/explain_test.go` against real failing connections, `reporting/explanation_test.go`, a response panel test.
+- **Not done:** scenario results in the app, other `run` formats and `bundle run` formats show the error only; `conform` keeps its own advice, whose timeout text does not warn that the server may have acted. A proxy failure was not tried. Not tried by hand in the app.
+
+### 2026-11-29 — B-169 and B-175: split specs, and the `conform` timeout advice
+
+- **B-169:** the error for a `$ref` outside the document says what is not read and to combine the spec into one file first. Added in the one parser, so every command and the app get it. Reading such specs is B-170.
+- **B-175:** the `conform` timeout advice no longer says the server “took longer” and warns that it may have received the request and acted on it.
+- **At the next release:** website Learn cards AC-017 and AC-049 quote the old timeout text.
+- **Not done:** the Redocly command in the message was not run here.
+
+### 2026-11-29 — B-156: a demo request that times out
+
+- The demo workspace gains **6-misc → Timeout Request** (`/slow?delay=5000`, `timeout: 3s`). The 2 second **Slow Request** already existed. No server or spec change.
+- **Effect:** running the whole `6-misc` folder now has one failure, on purpose. The project file’s scenarios are unaffected.
+- **Guards:** `wails/demo_timeout_request_test.go`. Not tried by hand in the app.
+
+### 2026-11-29 — Released 0.16.0
+
+- Tagged `0654d7d` after CI passed on it. The sandbox had passed in GitHub Actions against `14e3cee`; the release commit changed no Go code.
+- All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. With the downloaded Windows binary, the nothing-checked reports, the MCP missing-spec error and the refused-connection explanation behaved as the notes say. The release page starts with the upgrade notes.
+- The sandbox pins v0.16.0 (`9ce15e5`): all expectation files passed locally with the released binary; its CI and the Action smoke test passed.
+- **Found after release:** the Action ignores `spec` with `run`, and `max-response-time-for` does not work (B-176, B-177). Both predate this release; the smoke tests do not cover them.
+- **Not done:** the app changes were not confirmed by hand before the release. The sandbox has no expectations yet for what 0.16.0 changed.
+
+### 2026-11-29 — B-176 and B-177: the GitHub Action passes `spec` and `max-response-time-for` to the right command
+
+- `run` now gets `spec` as `--spec`. `max-response-time-for` goes to `conform` and no longer to `run`. Same change in `clrsig-action/action.yml`.
+- **Guards:** `TestActionPassesEveryInputToItsCommand` runs the real script with a stand-in `clrsig`: the exact arguments per command, every flag must exist on that command, and every declared input must reach one. It failed on the old script for these two bugs only. CS-RUN-031.
+- **Behaviour change, say it in the release notes:** a `run` step that sets `spec` and passed can now fail; `spec` replaces a scenario’s `specFile:`; a `run` step with `max-response-time-for` no longer fails, and the input does nothing there.
+- **Not done:** not run as a workflow on GitHub. Users get the fix only with a new release tag; the smoke tests still do not cover these inputs.
+
+### 2026-11-29 — B-178: the address no longer decides the cause of a network error
+
+- `conformance.NetworkErrorKind` removes the method and quoted address before matching, and tests “no such host” first, because that error repeats the host name. `executor.Explain` reads the cause inside `url.Error`.
+- **Guards:** `conformance/network_kind_test.go`, `TestExplainIgnoresWordsInTheAddress`.
+- **At the release:** the Why line for a dropped connection changes (website card AC-017 and its video script).
+
+### 2026-11-29 — B-179: `run` and `bundle run` refuse a spec they cannot load
+
+- Owner decision. Every spec is read before the first request; any that fails ends the command with exit 2 and nothing sent, as an unreadable scenario does. `specLoader` returns the error instead of warning.
+- **Behaviour change:** pipelines with a broken spec path, which passed with a warning, now fail. A test that required the warning was removed.
+- **Guards:** `apps/cli/unusable_spec_test.go`.
+- **Not done:** the desktop app still runs such a scenario (B-180).
+
+### 2026-11-29 — Released 0.16.1
+
+- Tagged `48291a2` after CI passed on it and the sandbox, built from that commit in GitHub Actions, passed.
+- All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. The downloaded Windows binary reports v0.16.1 and refuses a missing spec with exit 2; `action.yml` at the tag passes both inputs. The release page starts with the upgrade notes.
+- The new refusal found a sandbox bundle that named a spec that did not exist, so its responses had never been compared.
+- The sandbox pins v0.16.1 (`8fbf6a8`): all expectation files passed with the released binary; its CI and Action smoke test passed.
+- **Not done:** no workflow test runs the released Action with `command: run` and a `spec` input; the app changes since 0.15.0 were not confirmed by hand.
+
+### 2026-11-29 — B-180: the app does not run a scenario whose spec cannot be loaded
+
+- Owner decision, matching `run` and MCP. The result carries the reason in `error`; `specError` and the amber warning are removed.
+- **Found on the way:** exports use the last remembered result per scenario, so a run that did not happen could be left out or replaced by an earlier pass. A run now forgets the old result first, and a refused run is remembered as failed. This also covers a file that no longer parses.
+- Run All rows now show why a scenario could not start.
+- **Behaviour change, for the release notes:** a scenario with a broken `specFile` no longer runs in the app.
+- **Guards:** `wails/scenario_unusable_spec_test.go`. **Not done:** not tried by hand in the app.
+
+### 2026-11-29 — B-161, B-174, B-160: scenario reports and quality gaps
+
+- `scenario.Result.Outcome` is the one rule (passed, failed, nothing-checked). `bundle run`’s own text and JSON reports moved into `reporting` so they follow it.
+- Scenario JSON reports gain `reportVersion`, `clrsigVersion`, `outcome`, `counts`, and `spec` per step. Every format says what was not compared with the spec.
+- Quality gaps count each operation once (`QualityReport.GapOperations`). The exports no longer say all is clear while operations are uncovered.
+- **Behaviour changes, for the release notes:** a run that sends nothing has `passed: false` in JSON and an error case in JUnit although the exit code is 0; summaries count it apart; it is not recorded in coverage or the app’s run log; the `coverage quality` total is a number of operations and its closing line is reworded.
+- **Guards:** `reporting/scenario_outcome_matrix_test.go` (add a new format to `everyRunReport`), `coverage/gap_count_test.go`, app and component tests.
+- **Not done:** desktop exports have no `clrsigVersion`. Nothing was tried by hand in the app.
+
+### 2026-11-29 — B-159: one definition of the HTTP method colours
+
+- `packages/core/httpmethod/colors.json` holds a dark and a light colour per method, and one for other methods. **Change a colour there only.** Go embeds it (`httpmethod.ColorOf`); the frontend imports it, and `lib/methodColors.ts` writes the CSS classes at startup (`methodClass`).
+- Replaced six tables that disagreed (the file tree also for PATCH, HEAD and OPTIONS) and removed the unused `CoverageDashboard.tsx`.
+- **Visible changes:** the Contracts screens and the exported Contracts HTML now use GET green and POST blue; Contracts gains light-theme colours; shades may differ very slightly.
+- **Guards:** `httpmethod` and report tests; `methodColors.test.ts` (also fails on a new method-to-colour table in the frontend, in the usual `METHOD: 'colour'` form only); `e2e/tests/frontend/method-colors.spec.ts` checks the shown colour in both themes.
+- **Not done:** only method colours; status and result colours are still set where used. Not looked at in the desktop app.
+
+### 2026-11-29 — Explaining failed responses, phase 1
+
+- The B-164 network explanations now have catalog IDs (`CS-NET-001` to `CS-NET-004`) and also appear in app scenario steps and in the JSON, HTML, Markdown and JUnit reports of `run` and `bundle run`. Proposal: `docs/enhancements/2026-11-29-response-explanations.md`.
+- JSON gains `explanation` per step (a new field, so `RunReportVersion` is unchanged) and `id` in the `clrsig request` explanation. In JUnit it is added to the error text; the message stays the raw error.
+- **Guards:** `reporting/explanation_matrix_test.go` makes the four real failures and checks every format, the catalog row, and that `conform` reads the same cause.
+- **Not done:** `conform` keeps its own wording. GitHub annotations, the Run All list and the scenario run log show the error only. Not tried in the running app.
+
+### 2026-11-29 — Explaining failed responses, phase 2
+
+- Three rules without a spec: `CS-HINT-001` (`scenario/missing.go`), `CS-HINT-002` and `CS-HINT-003` (`executor/hint.go`). In scenarios only for a failed step that did not assert the status it got; on the request screen and in `clrsig request` whenever the evidence is there. JUnit adds the line to a failure’s text as well as an error’s.
+- `domain.Response` records whether the request that got the answer had an `Authorization` header and followed a redirect, not the value. Request history does not store explanations.
+- **Security:** `CS-HINT-003` repeats only the scheme, `error`, `error_description` and `scope` of `WWW-Authenticate`, limited in length, without the request’s credentials, token-like text or the run’s secrets. A server could still repeat a value that none of these recognises.
+- **Guards:** `scenario/explain_test.go` (speaking and silent cases, echoed credentials), `reporting/explanation_matrix_test.go`.
+- **Not done:** `conform`, GitHub annotations. Not tried in the running app.
+
+### 2026-11-30 — Demo workspace: troubleshooting examples
+
+- `scenarios/5-troubleshooting/` and `requests/9-troubleshooting/` show every `CS-NET` and `CS-HINT` explanation, and a scenario where expected errors stay quiet.
+- The Demo Server’s `/status/{code}` takes `retryAfter`, and its profile 401 sends `WWW-Authenticate`. No new route, so the demo spec is unchanged.
+- **Guard:** `demo_troubleshooting_test.go`. It relies on nothing listening on local port 1.
+
+### 2026-11-30 — Prepared 0.17.0
+
+- Version, release notes, upgrade notes, Action references and screenshots.
+- A review of the guides found them behind the code: `request`, `bundle`, troubleshooting, MCP and CI guides, and the README’s quality signals. Backlog entries still marked “not yet released” now name the release that first held them, taken from the tags.
+
+### 2026-11-30 — Released 0.17.0
+
+- Tagged `2cac942`, after CI passed on that commit and the sandbox CI passed against `main` at it.
+- All release and post-release smoke jobs passed; 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. The downloaded Windows binary reports v0.17.0.
+- The sandbox pins v0.17.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed.
+- The website moved to v0.17.0 and was pushed (the owner deploys it). The 59 Learn cards were run with the released binary against the sandbox in Docker; five cards got new output.
+- Branches: `feature/response-explanations` and `test/coverage-and-bugfixes`, both fully in `main`, were deleted.
+
+### 2026-11-30 — B-181, B-182: a request that uses an unset `${NAME}` is not sent
+
+- The resolver remembers which values rest on an unset reference, follows them into values built from them, and `NotSendable`, the scenario runner and `conform` refuse a request that uses one. The finished text cannot be searched instead: an unset reference and an escaped `$${NAME}` look the same.
+- The command line resolves the environment once and builds resolvers from the result. A resolved value is now marked and not expanded again, which also stops an escaped `$${NAME}` from being expanded on that second pass.
+- **Behaviour change, for the release notes and upgrade notes:** runs that passed can now fail, when a request used a `${NAME}` that is not set. Set the variable, give `--var`, or write `$${NAME}` for the literal text in an environment value.
+- **Guards:** `variables/unset_test.go`, `apps/cli/unset_env_test.go` (counts what reaches a server, per command), the app test.
+- **Not covered:** a base URL or a certificate path with an unset reference is not part of this rule. Not tried by hand in the app.
+- User guide and format spec say that `failPolicy: skip` looks at the step before only (B-182).
+- **Before the next release:** the sandbox case `run-005-unset-environment-variable` (`expectations/conform-fail.yaml`) pins the old behaviour. It is right for the pinned v0.17.0 and fails against `main`, so the sandbox CI against `main`, which a release requires, fails until the expectation is changed. The other expectation files passed.
+
+### 2026-11-30 — B-183 (security): a setup extraction is never a reference; prepared 0.18.0
+
+- `conform --setup` and the app’s setup scenario added extracted values to the environment, and the resolver then read `${NAME}` and `{{name}}` in them. A malicious or compromised server could so be sent any process variable or environment value. Reproduced with dummy values on the source, not on a released binary; the code and tags put it in 0.9.1 to 0.17.0.
+- `EnvironmentVariable.Literal` marks a value that came from a server. The resolver, `MissingEnv` and `SecretValues` take it as it is. Step extractions inside a scenario were not affected: they are substituted once.
+- Held back locally until the release could follow at once, because the repository is public.
+- **Guard:** `apps/cli/setup_literal_test.go`; it fails without the fix.
+- Version, release and upgrade notes (B-181 changes behaviour, hence a minor version), Action references. The “Upgrading to 0.16.0” heading, lost while 0.16.1 was prepared, is back.
+
+### 2026-11-30 — Released 0.18.0
+
+- Tagged `815d8bb`, after CI passed on that commit and the sandbox CI (its `clrsig-0.18.0` branch) passed against `main`.
+- All release jobs passed. The Homebrew smoke job never got a macOS runner; the smoke workflow was run again and all five jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes.
+- The setup flaw (B-183) was reproduced with dummy values on the released 0.17.0 Windows binary, and not on the 0.18.0 one. Versions before 0.17.0 were not run.
+- The sandbox pins v0.18.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed. The branch is merged and deleted.
+- The website moved to v0.18.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary against the sandbox in Docker.
+- **Not done:** the app was not tried by hand.
+
+### 2026-11-30 — B-184, B-185: no spec is information; the two purposes in the app’s documents
+
+- A run without a spec says `Spec: none used` (and whether there were assertions) in text, Markdown, HTML, JUnit and in the app; GitHub output counts such scenarios in its notice; JSON has `specUsed`. Verdict and exit code are unchanged. The 0.17.0 note that every report says what was not compared did not cover this case.
+- **Behaviour change, for the release notes and upgrade notes:** `validate` now fails (exit 1) a scenario whose `specFile` file does not exist; before, only `--strict` reported it. An address is not fetched, and a file that exists but does not parse is still found by `run`, not by `validate`.
+- `clrsig request` never compares with a spec and its output is unchanged.
+- Wording follows the owner’s definitions: **Contract Validation** (spec optional) and **Spec Conformance**, for consumers and providers. No page, command or button was renamed; `action.yml` keeps its listing name. History (release notes, this file, proposals, reports) keeps the old words.
+- **Guards:** `apps/cli/no_spec_test.go`, `validate_strict_test.go`, `ScenarioSetupPane.test.tsx`. Not tried by hand in the app.
+
+### 2026-11-30 — Contract Validation Server
+
+- A third dev server with no spec: a shop API under `/before` and `/after`, and a workspace whose scenarios pass on one and fail on the other, with one harmless and one unnoticed change. Design: `docs/enhancements/2026-11-30-contract-validation-server.md`.
+- The three dev server workspaces refuse to open over one another; temporary-workspace cleanup and the recent list know the new prefix.
+- No Settings entry for its port (automatic, from 8140).
+- **Guards:** `contract_server_test.go` (both releases against the real workspace, the suggested currency assertion, one workspace at a time) and a browser test of the menu.
+- **Not done:** not tried by hand in the app; the owner checks it before the release.
+
+### 2026-11-30 — Prepared 0.19.0
+
+- Version, release and upgrade notes, Action references and screenshots. Not tagged until the owner has checked the app.
+- **Found by CI, before the tag:** a `.gitignore` of `*` inside the embedded workspace kept its environment files out of Git, and local tests passed with the files on disk. It is now written when the workspace is created. Guard: `TestEmbeddedSampleWorkspacesAreInGit`.
+
+### 2026-11-30 — Released 0.19.0
+
+- Tagged `910170e` after the owner said to release, with CI and the sandbox CI against `main` passed on that commit.
+- All release and post-release smoke jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published hashes. The downloaded Windows binary reports v0.19.0 and refuses a missing spec file in `validate`.
+- The sandbox pins v0.19.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed.
+- The website moved to v0.19.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary against the sandbox in Docker.
+
+### 2026-11-30 — Vulnerability scan (B-099), dependency alerts, skip reasons (B-187)
+
+- `govulncheck` v1.10.0 runs on the four Go modules (`vuln.yml`): push, pull request, weekly. A new tool outside the locked list, approved by the owner. It uses the newest Go 1.26 patch.
+- First results: with the Go 1.26.1 on the maintainer’s machine, many standard library findings; with 1.26.11, none. The published 0.19.0 programs were built with 1.26.11; the Windows CLI, Linux CLI and Windows desktop binaries scan clean. A local build made with 1.26.1, such as the test build before 0.19.0, is not.
+- **Not covered:** the Docker image’s Alpine packages, and development JavaScript dependencies.
+- Dependabot alerts are on for four repositories (alerts only; no automatic pull requests).
+- The app shows why a step was skipped instead of always “previous step failed”. Not tried by hand in the app.
+
+### 2026-11-30 — B-167 phase 1: MCP `run_scenario` writes only when allowed
+
+- A scenario with an enabled step that is not `GET` or `HEAD` now needs `--allow-writes`, `allowWrites: true` on the call, and no project file with `conform.readOnly: true` (the server’s, or beside the scenario or the spec in use). Decided before the first step; otherwise nothing is sent. `scenario.WritingSteps` is in the core, the policy in `apps/cli/mcp.go`.
+- **Behaviour change, for the release notes and upgrade notes (needs a minor release):** MCP users whose scenarios write, a sign-in `POST` included, must now allow writes; in a read-only project such a scenario cannot run through MCP. `--allow-writes` now covers `run_scenario` too, so a server already started with it lets an agent that asks run writing scenarios. `clrsig run` and the app are unchanged.
+- **Guards:** `apps/cli/mcp_run_writes_test.go` counts what reaches a server; its refusal cases failed before the change.
+- **Not protected:** a `GET` that changes data; a secret sent in a read to any address; an agent with file or shell access. Phases 2 and 3 (files and destinations; untrusted server text) are open.
+- Not tried with a real AI agent. The website and course were not changed: they describe released versions.
+
+### 2026-11-30 — Prepared 0.20.0
+
+- Carries B-167 phase 1 (a behaviour change for MCP users, with upgrade notes), B-187 skip reasons and the vulnerability scan.
+- The CI run on 88db20f failed because no hosted macOS runner took one job; every job that ran passed.
+- Found while preparing the phase 2 proposal: the body of a `GET` is built too, so a multipart `file` field sends any readable file (CS-RUN-039, confirmed by `TestMCPRunScenarioGetCanSendAnyFile_KnownGap`). Older than 0.20.0; not fixed in it. Stated in the release notes, guide and help text.
+
+### 2026-11-30 — Released 0.20.0
+
+- Tag `v0.20.0` on `2dab2ae`, with CI, the vulnerability scan and the sandbox against `main` green on that commit.
+- All release and post-release smoke jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published checksums.
+- The released Windows CLI over MCP stdio: the three refused cases of the write rule sent nothing; the allowed case sent both requests. CS-RUN-039 confirmed on it too.
+- The sandbox pins v0.20.0: all expectation files and 60 fuzzed specs passed with the released binary; its CI and Action smoke test passed. It runs nothing through MCP.
+- The website moved to v0.20.0 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output with the released binary. The course was updated.
+- Not done: no real AI agent was tried; the desktop apps of the release were not started.
+
+### 2026-11-30 — MCP attaches files only from its own folders (CS-RUN-039)
+
+- Through `clrsig mcp` (`run_scenario` and `conform`), a multipart file field reads only inside the start folder or the folder of `--config`; a start folder that is, or contains, the home folder, or is a drive’s top, allows none. Stricter than the proposal’s decision 6: the scenario’s project is not trusted, because the agent chooses it.
+- `executor.Options.ReadFile` (nil, as in `run` and the app: unchanged); `executor.FilesWithin` opens through `os.Root`, which also refuses a Windows junction leading out, and runs after variables are filled in.
+- **Guard:** `apps/cli/mcp_files_test.go`; its refusal cases failed with the limit switched off. It replaces the known-gap test.
+- **Behaviour change for upgrade notes:** an MCP upload from outside these folders now fails. Needs a release (the proposal suggests 0.20.1).
+- **Not done:** scenario, environment, spec and `requestRef` paths, destinations and process variables (B-167 phase 2). Not tried with a real AI agent.
+
+### 2026-11-30 — Prepared 0.20.1
+
+- A security patch for CS-RUN-039. The owner confirmed the stricter folder rule.
+
+### 2026-11-30 — Released 0.20.1
+
+- Security patch for CS-RUN-039. Tag `v0.20.1` on `5c48feb`, with CI (the new tests on Linux too), the vulnerability scan and the sandbox against `main` green on that commit.
+- All release and post-release smoke jobs passed. 13 files; the four checksum files match; Homebrew and Scoop carry the published checksums.
+- The released Windows CLI over MCP stdio: the file attack that succeeded on 0.20.0 sent nothing; the write rule behaves as before.
+- The sandbox pins v0.20.1: all expectation files and 60 fuzzed specs passed with the released binary; its Action smoke test passed.
+- The website moved to v0.20.1 and was pushed (the owner deploys it). The 59 Learn cards printed their recorded output. The course was updated.
+- The affected range (0.4.0 to 0.20.0) comes from the tags that first carried each feature; only 0.20.0 was run.
+- Not done: no real AI agent was tried; the desktop apps of the release were not started.
+
+### 2026-11-30 — MCP compatibility check and three protocol fixes (CS-RUN-040)
+
+- Checked the released v0.20.1 on Windows: Claude Code 2.1.333 and the official Inspector 2.17.0 (legacy and auto) connect through the `initialize` fallback; the Inspector’s modern-only mode does not.
+- Fixed, not yet released: `ping` is answered; an unreadable message gets `-32700` or `-32600`; a tool call without arguments names the missing one.
+- The error reply omits `id`. JSON-RPC 2.0 asks for `null`, but the schemas of `@modelcontextprotocol/core` 2.4.0 reject `null` and accept an omitted `id`.
+- **Guards:** `apps/cli/mcp_protocol_test.go`; the three fix tests failed before the change.
+- **Not done:** the `2026-07-28` protocol (needs a proposal; revisit when an app people use requires it). Claude Desktop, Cursor and other agents, macOS, Linux and the official conformance suite (it documents testing a server by URL) were not tried.
+
+### 2026-11-30 — B-188 phase 1: the chosen environment, and the Run Log's own steps (CS-RUN-041, CS-RUN-042)
+
+- Proposal accepted: [scenario run context](../enhancements/2026-11-30-scenario-run-context.md).
+- Fixed, not yet released: the app ran a scenario with the active environment when the chosen file could not be parsed. A test showed the request reaching the active environment's server and a PASSED result. Now nothing is sent. A missing file is refused the same way, and both appear as failed in an export.
+- Fixed, not yet released: every Run Log row showed the scenario's latest saved result. A saved result now carries its run log ID; other rows show their stored summary. Results saved by earlier versions carry no ID, so their rows show the summary.
+- Behaviour change: a run that passed with a broken environment file now stops.
+- **Guards:** `apps/desktop/wails/scenario_env_test.go`, `ScenarioRunLog.test.tsx`; both bug tests failed before the fix. Not tried by hand in the running app.
+- **Not done:** phases 2 and 3 (CS-RUN-043).
+
+### 2026-11-30 — Prepared v0.20.2
+
+- A patch release: CS-RUN-040, CS-RUN-041 and CS-RUN-042.
+
+### 2026-11-30 — Released v0.20.2
+
+- Tag `v0.20.2` on `731e60c`, after CI, the vulnerability scan and the sandbox with `clrsig` from `main` passed on it. All release and post-release smoke jobs passed.
+- Checked: 13 files, the four checksums, the Homebrew and Scoop hashes; the released Windows CLI answers `ping`, an unreadable message and a call without arguments.
+- Sandbox pinned (`729ca18`), the Action smoke test passed, every expectation file and 60 fuzzed specs were as expected. `ok` first stopped on a dropped connection at its first reset, right after the container started; it then passed three times.
+- All 59 Learn cards matched. Website pushed (`715cfe0`; the owner deploys). Course notes updated (`8f54bf7`).
+- One browser test was flaky while preparing the release (B-189).
+- **Not checked:** the released desktop apps were not started, so the two app fixes were not tried on them.
+
+### 2026-11-30 — B-188 phase 2: a current result for each scenario in each environment (CS-RUN-043)
+
+- Built, not released: the run log records the environment actually used, where requests went, the first step, cancel, the seed and keyed marks of the scenario and spec. The rule for the current result is in `packages/core/history`. The Workspace page counts each environment on its own over all runs; the Run Log shows what each run ran against; a note after a run names an earlier failure. Runs that send nothing are now logged as **Not run**.
+- Decided while building and confirmed by the owner: the request cut off by Cancel is not a failure; a not-run entry holds a fixed reason, not the error; known secret values are masked in logged step errors, labels and titles, which were stored unmasked before except for passwords in addresses.
+- The history database gains columns with defaults. A test writes and reads it with the column list of 0.20.2. In 0.20.2, a **Not run** entry written by the new version would count as a failed run.
+- Limits: where requests went is the address asked for, not one reached through a redirect. Only values of variables marked secret are masked. Results saved before this change are not rewritten.
+- **Guards:** `packages/core/history` tests, `apps/desktop/wails/scenario_log_test.go`, screen tests and a browser test with two environments. The browser test and screenshots use a test double, not the Go code. Not tried in the running app.
+- **Not done:** coverage per environment (phase 3, CS-RUN-044).
+
+### 2026-11-30 — Prepared v0.21.0
+
+- A minor release: B-188 phase 2 changes what the app records and shows.
+
+### 2026-11-30 — Released v0.21.0
+
+- Tag `v0.21.0` on `e07cfb6`, after CI, the vulnerability scan and the sandbox with `clrsig` from `main` passed on it. All release and post-release smoke jobs passed.
+- Checked: 13 files, the four checksums, the Homebrew and Scoop hashes.
+- Sandbox pinned (`db53aea`), the Action smoke test passed, every expectation file and 60 fuzzed specs were as expected on the first try, started after the server answered its health check.
+- All 59 Learn cards matched. Website pushed (`b2a6184`; the owner deploys). Course notes updated (`86e8d91`).
+- **Not checked:** the desktop app was not started, by Claude, from the release or from the source. The per-environment results rest on automated tests; the browser test and screenshots use test data.
+
+### 2026-11-30 — B-190 phase 1: the left bar
+
+- Proposal accepted: [first steps](../enhancements/2026-11-30-first-steps.md).
+- Built, not released: Check Conformance moved up beside Scenarios, above Contracts. The bar shows names unless the user collapsed it (`ui.railExpanded` is now off only when saved as `false`).
+- Behaviour change: someone who never pressed Expand or Collapse now sees the wider bar.
+- **Guards:** `ActivityRail.test.tsx`, `App.test.tsx`; the order and default tests failed before the change. Browser and screenshot tests use a test double. Not tried in the running app.
+- **Found in the screenshots and fixed:** at 160 pixels “Check Conformance” was cut off and “CLI Command Builder” wrapped, so the bar is 184 pixels. At the smallest window (900 pixels) the wider bar clipped the request URL field; its minimum width now gives way to the column. Two new browser tests in `app-shell.spec.ts` failed before these fixes. Browser tests now find the rail buttons by `aria-label`, because a bar with names has no tooltips.
+- **Still tight at 900 pixels:** the “Query Params” tab wraps onto two lines and “Auth” reaches the edge of the editor. Collapsing the bar avoids it.
+- **Not done:** the actions on the Workspace page (phase 2) and the new-user test (phase 3).
+
+### 2026-11-30 — B-190 phase 2: what to do, on the Workspace page
+
+- Built, not released: **What do you want to do?** at the top of the Workspace page (`WorkspaceStart.tsx`), with the two purposes as equal cards and a smaller **Send a request**; other buttons in an empty workspace. No button runs, sends or imports anything.
+- The new-scenario name box, the template gallery and the import menu stay where they were, inside the sidebars. The page asks for them with a one-time `SidebarRequest`, cleared by whoever acts on it, so it does not repeat when the sidebar is shown again. These buttons never hide the sidebar, unlike a click on a lit rail icon.
+- The empty Contracts sidebar now says what Contracts shows, and that scenarios without a spec do not appear there and that this is not a problem (found because the owner ran Contract Validation scenarios and expected coverage).
+- The page header wraps in a narrow window.
+- **Guards:** `WorkspaceTab.test.tsx` and `App.test.tsx` (the 20 new tests failed before the change); `workspace.spec.ts` checks that both main buttons are in view at 900 × 600, with content and empty.
+- **Limits:** lint has two new set-state-in-effect warnings (`WorkspacePanelHeader.tsx`, `WorkspaceScenarioSection.tsx`), from consuming the one-time request. In an empty workspace at 900 × 600 the import line is partly below the fold. Browser tests use a test double; not tried in the running app.
+- **Not done:** the new-user test (phase 3). Website, course and Learn cards not checked for this page. The new text in the Contracts sidebar has no test of its wording.
+
+### 2026-11-30 — B-189: the flaky CLI Command Builder browser test
+
+- **Cause, in the test:** its first check expected “Fill in the fields on the left to build the command.” The page shows that only until the first command is built, 150 ms after it opens; then it shows `clrsig run`. The check passed only if it ran in time. The error text (`Received string: "clrsig run"`) had been read as a command that did not update after choosing a scenario; the failure was before any choice.
+- **Proof:** with a 300 ms wait added before the old check, 20 of 20 runs failed.
+- **The page was not changed.** The Go builder also returns `clrsig run`, marked invalid, for an untouched form (`clibuild.Build`, read, not run for this).
+- **Fix:** the test checks that settled state: the command is `clrsig run`, Copy is disabled and no “Fix the problems” text shows. The one test then passed 90 of 90 runs, and 45 of 45 with tracing on.
+
+### 2026-12-01 — B-191 phase 1: the API Sandbox page, development runs only
+
+- **Built, not released:** Help → Local Test Projects → API Sandbox, shown only when Wails reports build type `dev`. It lists the `runs` examples of the sandbox's expectation files, explains each (the sandbox's note, `clrsig <command> --help`), runs the real `clrsig` (built from this repository, or the installed one), and shows expected and actual exit code, a verdict and the output.
+- **Safety:** every method of `SandboxService` refuses outside `dev`. No shell; only `clrsig` (and `go build`) is started. A temporary copy of the sandbox per run and its own home folder; `ADMIN_TOKEN` and `CLRSIG_*` removed. One health `GET` to loopback, no redirect, no proxy. An example naming a remote address is not run (this looks at the arguments only, not inside environment or scenario files).
+- **Live run, 2026-12-01,** all 132 examples through the service, `clrsig` built from `main`, sandbox on this computer: 113 as expected, 13 partly checked, 3 not checked (patterns with lookahead), 3 cannot run (`{bigspec}`), none unexpected. The sandbox repository had no changes afterwards.
+- **Found by that run and fixed:** each run copied 1,285 Git files and did not finish in 9 minutes, so `.git` is copied only for `--changed-against`. One example failed only here because its pattern spans standard output and standard error; the comparison now reads them in the order the sandbox's script does, while the page shows them as printed.
+- **Guards:** `sandbox_service_test.go` (a stand-in program), `SandboxPanel.test.tsx`, `App.test.tsx`, `sandbox.spec.ts`. The screenshots were checked by eye in both themes and at 900 × 600.
+- **Not done:** not tried in the running app (`wails dev` was already running on this computer and was left alone), so that it reports `dev` there rests on the Wails source. No `wails build` was run to see that the entry is absent. Not run on macOS or Linux. Phases 2 to 4.
+
+### 2026-12-01 — B-192: tips at start
+
+- **Built, not released:** a Tips window at start (`TipsDialog.tsx`) with 10 tips, Help → Tips…, and “Don't show tips when the app starts”. The first time the two purposes come first, then the order is random. The choice and “seen” are in local storage (`ui.tipsAtStart`, `ui.tipsSeen`); unreadable storage shows the tips.
+- **Behaviour change:** every user sees the window at the first start after the upgrade. This changes a non-goal of B-190 (no pop-up tips).
+- **Keeping it true:** commands live in `lib/tips.json`; `apps/cli/tips_test.go` parses each with the real command tree (flags, arguments, required flags), without running it. Pictures are cut from page elements by the screenshot tests (`fixtures/tipImage.ts`) into `public/tips/`; rerun them when the interface changes. **The wording has no such guard:** check it at each release.
+- **Fixed while building:** the first read-only picture showed writes switched on, the opposite of its tip; an editor picture showed an unrelated warning; the intro picture was too small to read.
+- **Tests:** the browser test double starts with tips off. `tips.spec.ts` walks all tips at 900 × 600 in both themes and checks that each picture loads.
+- **Found:** B-193, a hard-to-read failed assertion in the light theme.
+- **Not done:** not tried in the running app; the owner has not reviewed the wording; the website, course and release notes.
+
+### 2026-12-01 — B-193: pale text in the light theme
+
+- **Cause:** `index.css` gives Tailwind's 400 text shades darker colors in the light theme, not the 300 shades, which are paler still. Measured before: the failed assertion in a scenario result was **1.56:1** (4.5:1 is the WCAG AA minimum). The same class is used in the Run Log and the step result; other 300 shades were in the response comparison, the workspace import dialog and several hover states.
+- **Fix:** a light-theme color for each 300 shade in use (six rules). Measured on a probe element: 5.75 to 7.49 as text, 8.09 to 9.88 on hover. The dark theme is unchanged.
+- **Guards:** `lightTheme.test.ts` fails for a 100 to 300 text shade in the source without a light-theme rule; `light-contrast.spec.ts` measures the failed assertion in both themes. Both failed before the fix.
+- **Limits:** only the failed assertion is measured in a real page; the guard checks that a rule exists, not its contrast. Other shades and see-through variants were not measured (B-194). Not tried in the running app.
+
+### 2026-12-01 — B-194: every text color class readable in the light theme
+
+- **Measured first,** in a browser, each of the 37 text color classes written in the app, on the page, a card, a gray row and a light tint of its own color: **19 were below 4.5:1** somewhere. Examples: sky 1.67, see-through amber 1.21, the left bar's “Collapse” (border color as text) 1.43. Four were 400 shades that already had a light color: amber, cyan and orange failed on gray rows or tints.
+- **Fix,** in the `:root.light` rules only: darker colors; the see-through variants get the solid color; hover states go darker; “Collapse” and one faded note use the muted text color. The amber 400, cyan and orange colors are slightly darker than before. The dark theme is unchanged.
+- **Two special cases,** written in the test: `text-[var(--color-background)]` is inverted tooltip text, measured on its dark background; `text-amber-500` colors folder icons only, held to 3:1.
+- **Guard:** `light-contrast.spec.ts` finds the classes in the source and measures each; CI runs it. It replaces `lightTheme.test.ts` (B-193), which only checked that a rule existed. The new test failed before the fix.
+- **Found on the way:** the screenshot of the CLI Builder sidebar was taken before the chosen command was shown (the committed one held the placeholder, a rerun held the previous command's text), the same race as B-189. It now waits for the command.
+- **Limits:** measured on probe elements on the four backgrounds, not on every place in the app. A class built from pieces at run time is not found. Opacity fading, other colors and the dark theme are not measured (B-195). Not tried in the running app.
+
+### 2026-12-01 — CI was red for nine commits; two fixes before the 0.22.0 release
+
+- **What happened:** CI failed on every push from `ac44b37` (B-190 phase 1) to `c203724` (B-194). Nobody looked: the work was checked locally only. Found when pushing the release commit.
+- **Fix 1, the left bar:** the expanded bar was a fixed 184 px. On the Linux CI machine the font is wider, and "CLI Command Builder" did not fit (the test of B-190 caught it). It was also wrong on every system for a larger font: the setting goes to 24 px. The bar is now as wide as its longest name (`max-content`, at least 184, at most 40% of the window). A new test sets the largest font size and failed with the old code. A first version capped it at 320 px, which was still too narrow for 24 px in the Linux font, as the next CI run showed.
+- **Fix 2, the bindings check:** `scripts/check_bindings.py` reads only types written over several lines; `SandboxServer` and `SandboxCLI` were one-liners.
+- **Process:** the pre-release list in `release-process.md` lacked the two script checks; added. The rule is also in the notes for working here: look at `gh run list` after a batch of pushes, not only before a release.
+- **Not known:** whether other Linux-only differences exist; CI on the fix is the check.
+
+### 2026-12-01 — Released v0.22.0
+
+- Tag `v0.22.0` on `9fb964c`, after CI (8 jobs) and the vulnerability scan passed on that exact commit. The release workflow and every post-release smoke job passed.
+- **Not in order:** CI had been red on the nine commits before the fixes (see the entry above) and was found only when the release commit was pushed. The release commit `d724ef7` itself failed CI; the tag is on the third fix on top of it.
+- Checked: 13 release files, a checksum, the Homebrew and Scoop files (bumped by the bot, `c2715b3`), both Docker tags report `v0.22.0`.
+- **Sandbox check, run after the tag, not before:** all six expectation files and 60 fuzzed specs came out as expected, with `clrsig` built from the tag, against a sandbox server already running on this computer. No CLI or core code changed since 0.21.0, so the result was expected.
+- **Not checked:** `scoop update` and the installed desktop apps on this computer; the tips window, left bar and Workspace page of the release in the running app were seen by the owner in a practice run, not by Claude. The sandbox is not yet pinned to `clrsig` 0.22.0; the website, the course and the Learn cards are not yet updated.
+
+### 2026-12-01 — CLI Command Builder, batch 1: `validate`, `impact`, `coverage quality`
+
+- **What:** three catalog entries (inputs, help, exit codes from `docs/guides/cli`), sub-command support, and headings. A command now has a `Section` (Run and check, Changes, Coverage); the page shows the chosen command's heading open and the others closed, and the sidebar lists all of them. `coverage quality` starts with the open workspace as its folder. Design: `docs/enhancements/2026-12-01-cli-builder-more-commands.md`.
+- **Core changes:** `Build` writes one argument per word of the command name (`coverage quality`). `Command` has `Sends` (only run and conform are checked for a `{{name}}` nothing defines; validate, impact and coverage send nothing, so the warning would have been wrong), `FindsProblems` (a mistake `validate` finds in a scenario is a warning, not an error that blocks building the command) and `NeedsOneOf` (validate needs a scenario or a spec). Report file names are made from the whole command (`reports/coverage-quality-openapi.html`) and `csv` has an extension.
+- **What guards it:** the parity test walks the command tree with the words of each name; a new test parses the examples of every catalog entry (required inputs only, and every input) with the real command tree; build tests for each new command (rules, quoting of a path with a space in each shell, findings versus errors); Vitest for the grouping; Playwright for the headings, the two-word command and the workspace default, at 900 × 600. Writing the tests found that `csv` had no file extension.
+- **Behaviour:** none for the CLI. The builder shows three more commands.
+- **Not done:** not released; batches 2 and 3 (`coverage list`, `coverage reset`, `bundle`, `generate`, `request`, `init`, `config show`, `import`, and notes for `mcp` and `telemetry`); several scenario files in one argument; screenshots (`13`, `14`, `19`), the tips and the course still show three commands.
+
+### 2026-12-01 — Batch 1 of the CLI builder failed CI once (my check was empty)
+
+- **What happened:** the batch 1 push was red in "Desktop — build". Three test fixtures lacked the new `section` field. I had run `npx tsc --noEmit` in the frontend folder, which uses the root `tsconfig.json`; that file only lists references, so it checks no files and always passes. CI runs `tsc -b`, which checks the app and its tests.
+- **Fix:** fixtures given a section (`8ad49a9`); CI green on that commit, all 8 jobs.
+- **Guard:** the pre-release list and README-DEVELOPER already name `npx tsc --noEmit -p tsconfig.app.json`, which does check the files. Run that (or `npx tsc -b`) before a push, never the bare form.
+- **Not done:** nothing in CI changed; the checks there were right.
+
+### 2026-12-01 — CLI Command Builder, batch 2: coverage, bundle, generate, request
+
+- **What:** eight more catalog entries: `coverage list`, `coverage reset`, `bundle validate`, `bundle run`, `bundle import`, `bundle export`, `generate` and `request` (inputs, help and exit codes from the real `--help` and `docs/guides/cli`). The page now lists 14 commands under four headings; **Files and setup** is new.
+- **Core changes:** two input roles (`bundle`, `request`) and one kind (`outputDir`, for `generate`'s folder). `Command.Warning` and `Input.Warns` / `WarnsOn` give warnings for what deletes (`coverage reset`), replaces (`generate --force`, `bundle import --on-conflict overwrite`), writes secrets (`bundle export --keep-secrets`) or sends for real (`bundle run`, `request`); they never block building the command. The service lists the workspace's `requests/` files for `request`. A report-file suggestion is no longer made for `generate`, whose `--output` is a folder; `bundle run --format github` is not suggested a file.
+- **What guards it:** the parity test now covers all 14 commands against the real command tree (it accepts a repeatable flag stored as a slice, which `bundle run --scenario` is); the examples test parses each entry; build tests for each new command, including each warning and the folder-not-file check; the service test checks every command's heading and formats.
+- **Not done:** not released; batch 3 (`init`, `init github-actions`, `config show`, `import`, notes for `mcp` and `telemetry`); the repeatable flags (`--var`, `--report`, `--scenario`) are not offered; a bundle has no workspace picker (browse only); screenshots, tips and course still show three commands.
+- **Risk:** the warnings are text, not a lock; a copied `coverage reset` still deletes.
+
+### 2026-12-02 — CLI Command Builder, batch 3: init, config show, import, and the notes
+
+- **What:** four more entries (`init`, `init github-actions`, `config show`, `import`), so the builder now covers every command except `mcp` and `telemetry`; those two are explained under **Also exists** (a goal, why there is no form, and example lines to copy), as the proposal decided. 18 commands under four headings.
+- **Core changes:** `clispec.Notes()` and a service method `GetCliNotes` (the generated binding files were extended by hand; `models.ts` is generated and ignored). `import` is the first command whose first argument is a choice (`postman` or `insomnia`), and `config show` the first with an optional choice; both work with the existing input kinds, so no new kind was needed.
+- **What guards it:** the parity test now counts optional arguments (`[folder]`, `[command]` of `config show`) and still skips `[command]` where it means sub-commands; examples of the four entries and of both notes are parsed with the real command tree; build tests for each new command (argument order, choice errors, `--output` only with `--write`); Vitest and Playwright for *Also exists*.
+- **Not done:** not released; the repeatable flags; screenshots, tips and the course still show three commands (the next step is to regenerate `13`, `14`, `19` and look at them); several scenario files in one argument.
+
+### 2026-12-02 — CLI builder screenshots from the real catalog
+
+- **What:** the builder screenshots (`13`, `14`, `19`, dark and light) were regenerated and looked at: they show the 18 commands under four headings and *Also exists*. They are made from the real catalog now: `apps/desktop/e2e/fixtures/cli-catalog.json` is written by a Go test (`TestCliCatalogFixtureIsCurrent`) and loaded by the screenshot specs, instead of from the hand-written test-double catalog with three commands.
+- **Guard:** the same test fails when the file no longer matches the catalog, with the command to refresh it. The ordinary Playwright tests still use the small test-double catalog.
+- **Not done:** the tips pictures (the one tip image of the builder shows only the command box, which did not change), the course and the website screenshots; the other gallery images are untouched.
+
+### 2026-12-02 — Tips when a workspace opens; light theme by default
+
+- **What changed (owner's request):** the Tips window no longer opens on the landing page; it opens the first time a workspace is open after the app starts, once per run, and its checkbox reads "Don't show tips when a workspace opens". The default theme is light (core `DefaultSettings`, the app's initial state, the user guide). A saved choice is kept; **Reset** in Settings now returns to light.
+- **What guards it:** Vitest: no Tips on the landing page, Tips when a workspace opens and not again once switched off, light defaults; the Tips Playwright spec; the domain default test.
+- **Not done:** the page's first paint is still styled dark before settings load, so a first launch may flash dark for a moment (not measured); the tips pictures follow the theme setting and were not recaptured; the course and website still describe tips at start.
+- **Sandbox, same day (release check for 0.23.0):** `conform-fail` shows one mismatch, `seeded-jitter-repeats`, with clrsig built from `main` (three runs, a different pattern each time) and also with clrsig built from the `v0.22.0` tag (one run), on this Windows computer. The other expectation files and the 60 fuzzed specs came out as expected. So the mismatch is not caused by this release; why it did not appear for 0.22.0 is not known (timing is the likely cause, not proven).
+
+### 2026-12-02 — Released v0.23.0
+
+- Tag `v0.23.0` on `c2e56fd`, after CI (8 jobs) and the vulnerability scan passed on that exact commit. The release workflow (15 jobs) and every post-release smoke job passed. The commit has the same code as `b872d76`, which CI had also passed, plus the README fix and the Linux packages proposal.
+- **In the release:** the CLI Command Builder for every command (batches 1 to 3), tips when a workspace opens instead of on the landing page, a light first-run theme, the README's Linux download fix. No `clrsig` command or file format changed.
+- Checked after publishing: 13 release files, not a draft, not a pre-release; the bot bumped the Homebrew formula and the Scoop manifest to 0.23.0 (`734d39c`); the Docker image `v0.23.0` and, after a forced pull, `latest` report `v0.23.0`.
+- **Before the tag (this time in the right order):** the whole pre-release list on `8fee6d3` (gofmt, Go tests in four modules, CLI build, bindings and script checks, both type checks, 1,772 Vitest tests, 199 Playwright tests, 40 screenshot tests with the changed gallery images restored as rendering noise), then the focused tests for the last two changes on `b872d76`. The sandbox ran against `main` before the tag.
+- **Sandbox result, not fully explained:** `ok`, `ok-31`, `ok-features`, `contract-fail`, `diff` and 60 fuzzed specs came out as expected. `conform-fail` had one mismatch, `seeded-jitter-repeats`, in three runs with `clrsig` built from `main` and in one complete run with `clrsig` built from the `v0.22.0` tag, all on this Windows computer, with a different pattern each time. The sandbox's own notes say timing expectations are verified in the Docker container, not on a Windows host, so timing is the likely cause; that was not proven. One earlier `v0.22.0` attempt was killed by a `timeout` of mine (exit 143) and counts for nothing. The sandbox repository is pinned to `v0.23.0` in a local commit; its Linux CI run with the released binary is the check, and is not yet seen.
+- **Not checked:** the installers and desktop downloads of the release on Windows, macOS and Linux; `scoop update` and `brew install` here; the released app in a real window (light first run, Tips when a workspace opens); a first-launch flash of the dark theme.
+- **Not done:** the website and the course still describe tips at start and three builder commands; older course screenshots (20 to 40) and the Tips window picture; Linux packages (proposed, B-207).
+- **Follow-up, same day:** the sandbox's CI run on Linux with the released `clrsig` v0.23.0 passed (`pytest` and `expectations (clrsig released)`, run `46837899085`), `conform-fail` included. So the one mismatch seen on the Windows computer did not come from the release. That it is a Windows timing effect is now the explanation that fits, not a proven cause.
+
+### 2026-12-02 — Linux packages (phase 2 of the Linux packages proposal)
+
+- **What:** `scripts/package-linux.sh` builds `clear-signal_<version>_amd64.deb` and `clear-signal-linux-amd64.tar.gz` from the Linux desktop app and the Linux CLI. The `.deb` installs the app as `clear-signal` (`/opt/clear-signal`, a link in `/usr/bin`), the CLI as `clrsig`, a launcher entry and the 256-pixel icon, depends on GTK 3 and WebKitGTK 4.1, and has no maintainer scripts. The `.tar.gz` holds the app, icon, launcher entry and `install.sh` / `uninstall.sh`, which install for one user under `~/.local` and remove exactly that. Source files are in `packaging/linux/`. `release.yml` has a `package-linux` job and `publish` attaches both files with `.sha256` files; `smoke.yml` installs the published packages in clean Ubuntu 22.04 and 24.04 containers; `ci.yml` has a `Linux packages` job that runs `scripts/test-package-linux.sh` with stand-in programs on every push.
+- **Tested by hand, in containers, with the released v0.23.0 binaries:** the `.deb` installs with its dependencies on Ubuntu 22.04 and 24.04 (on 24.04 the GTK package is `libgtk-3-0t64`, which the `libgtk-3-0 | libgtk-3-0t64` dependency covers); `clrsig --version` says v0.23.0; the app is still running after 12 seconds under a virtual display; removal leaves `/opt/clear-signal` and the launcher entry gone. On Ubuntu 20.04 `apt` refuses the install because `libwebkit2gtk-4.1-0` is not available: the minimum is Ubuntu 22.04. The smoke job's own scripts were run against a local server in both containers; with a wrong checksum the step fails.
+- **A defect found by the test:** `install.sh` ran `update-desktop-database`, which wrote a `mimeinfo.cache` file that `uninstall.sh` left behind. Neither script runs it now: the launcher entry names no MIME type, so the cache does not need it.
+- **Not done:** not released; the README and the user guide do not mention the packages yet (they will at release, so they do not point at files that do not exist); not tried on a real Ubuntu desktop (launcher entry, icon, window-to-icon matching); Wayland not tried; the packages are not signed and there is no APT repository; the `Maintainer` field uses a placeholder address `noreply@clrsig.com` (set `MAINTAINER` to change it); AppImage and Flatpak not built; other distributions not tried for the `.tar.gz`.
+- **Risk:** the release workflow cannot be run without a tag, so the new `package-linux` job and the changed `publish` step are tested only by their YAML parsing and by running the script on the released binaries. The first release with packages is therefore to be a pre-release tag.
+
+### 2026-12-02 — Pre-release tags made safe; release candidate 0.24.0-rc.1 prepared
+
+- **Found while preparing the rc:** a tag with a hyphen would have been treated like a release by the workflow. The Docker image would have been pushed as `latest`, `update-tap` would have pointed Homebrew and Scoop at it (so `brew upgrade` and `scoop update` would have installed it), and the Homebrew smoke check would have passed on it. The app's version parser (`changelog.ts`) and three document tests also accepted only `x.y.z`, so an `-rc.1` heading would have been skipped and its notes attached to the release before it.
+- **Changed:** `release.yml` pushes `latest` only for a tag without a hyphen, skips `update-tap` for one, and `smoke` still runs when `update-tap` is skipped; `smoke.yml` skips the Homebrew check for one. The app reads `0.24.0-rc.1`-style headings. The documents' Action references must name the newest **stable** release, and the user guide's version must equal the newest entry, whatever its label. `docs/process/release-process.md` has a "Pre-releases" section.
+- **What guards it:** `TestAPreReleaseDoesNotReachLatestOrTheTaps` fails if the conditions on `update-tap`, the `latest` tag step, `smoke` or the Homebrew smoke check are removed; a Vitest case reads a pre-release heading, and the ordering test knows that a pre-release comes before its release.
+- **The rc itself:** release notes `## 0.24.0-rc.1 — 2026-12-02` and the user guide version are set; the content is the Linux packages only. The README and the user guide do not mention the packages yet: `releases/latest` does not point at a pre-release, so they would point at files that are not there. They get the text with the final 0.24.0.
+- **Not done:** the workflow changes cannot run without a tag, so they are tested only by the YAML guard test and by reading; the first rc tag is their first real run (watch the `docker`, `update-tap` and `smoke` jobs, and confirm after it that Docker `latest` still reports 0.23.0 and the tap files still name 0.23.0). The rc is not tagged.
+
+### 2026-12-02 — Pre-release 0.24.0-rc.1: what the first run found; 0.24.0-rc.2 prepared
+
+- **The run, in order:** tag `v0.24.0-rc.1` on `d70a724` (CI on that commit had seven of eight jobs green; the eighth, a macOS job, was waiting for a runner and was cancelled at 15 minutes). In the release run the macOS desktop job was cancelled the same way, before running a step, so `publish` was skipped; re-running the failed jobs (attempt 3, after one attempt I cancelled by mistake about a minute after it queued) got a runner and everything built.
+- **What worked:** the Docker image for the tag was pushed and **`latest` still reports v0.23.0**; `update-tap` and the Homebrew smoke check were skipped, so the tap files still name 0.23.0; the release is marked pre-release and has 17 files; the Docker and Action smoke checks passed; the published `.deb` and `.tar.gz` match their `.sha256` files. Run against the published rc.1 files, in clean Ubuntu 22.04 and 24.04 containers, the smoke scripts pass (install, `clrsig` v0.24.0-rc.1, the app starts, removal leaves nothing, the tarball installs and uninstalls).
+- **What failed, and why:** the new Linux packages smoke job failed on both Ubuntu versions. GitHub renamed the published file from `clear-signal_0.24.0~rc.1_amd64.deb` to `clear-signal_0.24.0.rc.1_amd64.deb` (a `~` is not allowed in a release file name), so the job's download got a 404. I had flagged the risk before tagging and had not tested it, because it could only show on a real release. The package was not at fault.
+- **Fix forward (0.24.0-rc.2):** the file name keeps the tag's hyphen (`clear-signal_0.24.0-rc.2_amd64.deb`); the version inside the package stays `0.24.0~rc.2`. `TestTheSmokeJobAsksForTheDebTheScriptNames` fails if the script and the smoke job name the file differently, or if the smoke job uses a `~` in a file name. rc.1 stays published as it is, a pre-release whose `.deb` is named with dots; its release notes in the app name the file with a `~`, which is wrong for that release, and the rc.2 notes say so.
+- **Not done:** rc.2 is prepared and not tagged. The website is not updated. The release page of rc.1 was not edited to say it is superseded.
+- **Process lesson:** a file name or path that a later job constructs by itself is a contract with the job that creates the file, and a test of that contract was missing. Also: a re-run of a queued job cannot be restarted in place; I cancelled attempt 2 without looking at the clock first.
+
+### 2026-12-02 — Small UI fixes from the 2026-12-01 check (B-198)
+
+- **Changed:** the request tree shows the method as `DEL`, `PATCH` or `OPT` where it showed `DELE`, `PATC` and `OPTI` (`methodLabel`, shared); Check Conformance's lit rail icon is orange, where it had the same sky blue as Requests (my slip when I moved it in B-190); the per-request timeout box is `w-20` instead of `w-16`.
+- **What guards it:** Vitest for the labels and for the rail (no two lit icons share a colour; it fails if they do, checked by putting the sky blue back); the light-theme contrast spec already covers the orange (it has a light-theme rule).
+- **Not reproduced:** the cut-off word "default" in the timeout box. Measured here, the old box had 46 px of room for 40 px of text. The report saw it in screenshots from another machine (fonts differ); the wider box is a precaution, not a proven fix. A test I wrote for it passed with the old width too, so it was removed rather than kept as a test that cannot fail.
+- **Not done:** the status bar's pencil without a label (U12); the larger consistency pass over method labels, headers and accents (B-199, after the new-user test): the tabs still abbreviate `POST` as `PST`, the tree writes `POST`.
+- **No release:** the changes wait for the next release (0.24.0).
+
+### 2026-12-02 — Small backlog items: B-197, B-195 (part), B-198, B-204 (part)
+
+- **The real-desktop check of the Linux package (owner, Ubuntu):** installed fine, launcher entry and icon present, and the icon matches the window. From the running app under a virtual display: the window class is `clear-signal` (the name of the launcher file), which is what desktops match on; `StartupWMClass=clear-signal` is now in the entry as well, and the package test checks it. The Ubuntu version and Wayland versus X11 were not recorded.
+- **B-197 (the CLI's words for a missing file):** `readNamedFile` says `scenario file not found: x.yaml` (also spec, environment, request, bundle, export, baseline and `--setup` files) instead of the operating system's text, which differs between systems. Exit code 2 as before. Two tests; an older `import` test and the troubleshooting guide were updated for the new wording. `mcp` keeps its own wording.
+- **B-195 part 1 (dark theme):** the "every text color class" check, which only ran for the light theme, runs for both. In the dark theme it found 26 failures; fixed by raising the dark secondary text (`--color-muted-foreground`), using the muted color instead of the border color for the left bar's Collapse label, replacing the faded `/60` texts, and one violet badge. The light-theme rules for the removed classes were dropped or renamed. **Left, and recorded:** red text on a hovered row, 4.40:1, because the same red fills buttons with white text (4.4:1 as well) and needs its own text color; the check carries an exception of 4.4 with that reason. Part 2 (opacity fading, non-class colors) is not done. The visible effect: secondary text in the dark theme is a little lighter.
+- **B-198 rest and B-204 part:** the status bar says "Environment", the pencil has an accessible name, the workspace name has a folder icon; the Requests panel header shows the word "Import" next to its icon and every icon button has an accessible name. A first version of the status bar change broke a rail test whose selector matched any labelled button (it counted nine rail names); the selector is now scoped to the left bar.
+- **Not done:** the response bar's icons, the empty Contracts text; the gallery screenshots are not regenerated (the dark theme and the status bar changed slightly); the other items of B-195 part 2.
+- **Backlog housekeeping:** the stale statuses of B-015 (released in 0.23.0) and B-207 (pre-releases, real-desktop check, accepted) were corrected.
+
+### 2026-12-02 — Release 0.24.0 prepared
+
+- **What it is:** the Linux packages (a `.deb` and a `.tar.gz`, first released as the pre-releases 0.24.0-rc.1 and rc.2), the pre-release safeguards of the workflow, and the small items of this day: the CLI's words for a missing file, the dark theme's contrast, the status bar and Import labels, method labels, the Check Conformance colour, `StartupWMClass` in the launcher entry. No file format changed.
+- **Prepared:** release notes `## 0.24.0 — 2026-12-02` above the two rc entries, the user guide version and a new part "The app on Linux", the README's Linux download rows and note, the Action references in the current documents (`@v0.24.0`).
+- **Checked before the tag:** see the release record that follows the tag. The real-desktop check by the owner on Ubuntu (installs, launcher entry and icon, icon matches the window) is in the notes; the Ubuntu version and Wayland versus X11 were not recorded.
+- **First time on the stable path:** this is the first stable release whose workflow runs `package-linux` and `publish` with the packages, then `update-tap` (Homebrew and Scoop move to 0.24.0) and the full smoke job including the Linux package checks. Watch those jobs, and afterwards check Docker `latest`, the tap files and the 17 release files.
+- **The sandbox, before the tag:** with `clrsig` built from this code, `ok-31`, `ok-features`, `contract-fail`, `diff` and 60 fuzzed specs came out as expected; `ok` had **one mismatch** and `conform-fail` would have had two, because three expectations quote the old file-error wording (`PARSE ERROR: reading file`, `reading spec: open `, `reading baseline`). That is the intended change of B-197, but visible to anyone who matches on that text, and the release notes say so. The three expectations are edited in the sandbox's working tree and **not committed**: the sandbox CI runs the released v0.23.0, so they go in together with the pin to 0.24.0, after the tag. With them, `ok` and `conform-fail` came out as expected on this Windows computer (the timing sequence that was flaky there passed this time).
+- **Not done:** the gallery screenshots are not regenerated (the dark theme, the status bar and the Requests panel changed slightly); the website and the course are not yet updated; the sandbox is not yet pinned to 0.24.0.
+
+### 2026-12-02 — Two test-speed items: a changed-files test runner and a gate for the macOS Action self-test
+
+- **Measured first:** a green CI run takes about 3 minutes (the longest job 169 s) because the jobs run in parallel. The delay that cost us was the **macOS Action self-test waiting for a runner**: 29 s of work, but 15 minutes of queue in one run and a cancellation (which turned green changes red) in two. Locally, the slow part was my habit of running everything with `-count=1` (no Go test cache) after every change.
+- **`scripts/test_changed.py`:** maps the changed files (since `origin/main`, plus edited and new) to the tests that read them and runs those: Go modules with the test cache (correct by construction), `tsc -b`, `vitest --changed`, the browser tests only for frontend or browser-test changes, document and script tests, the package test where its tools exist. A path it does not know is reported, never ignored. `--list` shows the plan, `--all` runs everything, and the document says it is the fast loop, not the gate. 13 unit tests of the mapping (they run in CI with the other script tests).
+- **CI: the macOS leg of the Action self-test is gated:** a `changes` job decides whether `action.yml`, `clrsig-action/action.yml`, `examples/` or `ci.yml` changed since the push's base commit; only then does the matrix include `macos-latest`. Anything undecidable (a new branch, an unknown base commit) runs everything. Checked by running the job's script for six base commits, and by `TestTheMacOSActionSelfTestRunsOnlyWhenTheActionChangesAndOtherwiseWhenUnsure` (it fails if the default is narrowed; checked by doing that).
+- **Deliberately not done:** path filtering of the other CI jobs (they take 20 to 170 s; skipping them is how nine red commits went unnoticed, and a hand-made selection once passed everything with a type check that checked no file).
+- **Not verified yet:** the dynamic matrix has not run on GitHub; the first push after this is its first real run (watch the `What changed` job and the self-test legs). The tag-time release workflow is unchanged: it still builds on macOS, and the post-release smoke job still runs the Action on all three systems.
+
+### 2026-12-02 — Show in the left bar (rail only), and two bugs it showed
+
+- **What:** Settings has a section **Show in the left bar**: five checkboxes (Requests, Scenarios, Check Conformance, Contracts, CLI Command Builder) and four presets that only tick them (Everything, Requests only, Contract Validation, Spec Conformance). Design and the owner's agreement: `docs/enhancements/2026-12-02-show-in-the-left-bar.md`. The setting is `hiddenSections` in the app settings; `domain.CleanHiddenSections` keeps known names, once each, in the bar's order, when settings are saved and when they are read (a file from a newer version, or a name that cannot be hidden, is dropped). The rail takes a `hidden` prop; **a hidden section is still drawn while it is the active page**, so a link that opens it never dead-ends. Workspace, Settings and Help cannot be hidden. The Workspace page and the empty states are unchanged; the left bar changes on Save, not as a preview.
+- **What guards it:** Go tests for the cleaning and for the service (saved, restarted, a foreign file, reset); Vitest for the rail (hidden, the always-shown three, active-but-hidden, nothing hidden), for the section and the presets (ticking, saving, Cancel saves nothing); a browser test at 900 x 600 that hides the CLI Command Builder and brings it back with Everything.
+- **Bug 1, mine, from the light-theme change:** the Settings dialog's own copy of the defaults still said `theme: 'dark'`, so a light theme was shown as "modified from default". Fixed; the three tests that encoded the old default now say light.
+- **Bug 2, mine, found by the browser test:** with the new section the dialog was taller than a 600 px window and its footer (Save, Cancel) was off screen. The dialog is capped at 90% of the window height and its body scrolls. The browser test fails without the cap (checked by removing it).
+- **A side effect to know:** `domain.Settings` holds a slice now, so it can no longer be compared with `==`; four tests use `reflect.DeepEqual`.
+- **Not done:** the Workspace page's "What do you want to do?" cards and the empty states still mention every section; the tips, the course and the website do not mention the setting; no live preview of the bar while the dialog is open. To revisit after the new-user test (decision 4 of the proposal).
+
+### 2026-12-02 — Automatic GitHub Actions turned off (owner's request); releases still start from a tag
+
+- **Why:** there are no users yet, and waiting for a macOS runner (a job was cancelled after 15 minutes, three times that day) turned green changes red and stalled two releases. The owner asked to switch off macOS, Linux and other Actions "for some time". I checked what that would mean: every CI job, the release's publishing, the Docker image and the checksums run on Linux, and CI has no Windows job, so switching off everything but Windows would leave no CI and no way to release. The owner chose **automatic runs off, on demand only**.
+- **What changed:** `ci.yml`, `vuln.yml` (push, pull request and the weekly schedule), `demo.yml` (push) and the sandbox's `ci.yml` (push, pull request, nightly) now have only `workflow_dispatch`. `release.yml` still starts from a `v*` tag; `smoke.yml` is still called by the release and can be started by hand. Nothing was deleted. Start one with `gh workflow run CI --ref main`.
+- **The process now:** `release-process.md` and the developer README say to run `python scripts/test_changed.py --all` locally, start CI and the vulnerability scan by hand on the commit to tag, and tag that commit. The `changes` job of CI works on a manual start: with no base commit it runs every system.
+- **What is given up, said plainly:** nothing checks a push unless someone runs it, so a break can sit on `main` until the next full run (the lesson of the nine red commits); the demo GIF is no longer regenerated by itself; the weekly vulnerability scan and the sandbox's nightly check against `main` no longer run. The local full check (`--all`) is the replacement, and it is as good as it is remembered.
+- **Not changed:** the release workflow still builds the macOS app on a macOS runner, so a release can still wait for one; the v0.24.0 run is stuck in that state at the time of writing. Switching the macOS app build off would need a decision about the macOS downloads on the README and the website.
+- **Backlog:** B-210 turns automatic runs back on.
+
+### 2026-12-02 — Released v0.24.0
+
+- **The tag, twice:** the first tag on `61e88d1` started a release run whose macOS app build waited 15 minutes for a runner and was cancelled, so `publish` was skipped. A re-run was accepted, but GitHub never created the new attempt: the run stayed `queued` with no jobs for over 20 minutes, `cancel` said it was completed and `rerun` said it was running, so it could be neither cancelled nor re-run from here (it still shows as queued). With the owner's go-ahead, the tag was deleted and created again on the same commit (no release page existed, so nothing was lost); the new run succeeded on its first attempt, all 18 jobs, including the macOS build.
+- **Checked after publishing:** the release is not a pre-release and holds the Latest badge; 17 files, with `clear-signal_0.24.0_amd64.deb` (the name keeps no `~`); Docker `latest` and `v0.24.0` report `v0.24.0` (forced pull); the bot bumped Homebrew and Scoop to 0.24.0 (`1485bd8`); the `.deb`, the Linux CLI and the Windows CLI match their published checksums; the post-release smoke jobs passed, including the new Linux package checks on Ubuntu 22.04 and 24.04.
+- **Before the tag:** the whole pre-release list on the release commit (gofmt, four Go modules, the CLI build, the bindings and script checks, both type checks, all Vitest tests, all browser tests), CI (9 jobs, macOS leg included) and the vulnerability scan green on `61e88d1` (started automatically, just before automatic runs were switched off). The sandbox, with `clrsig` built from that code, found **three expectations that quoted the old file-error wording**; they were changed with the pin, not before, because the sandbox CI runs the released binary.
+- **After:** the sandbox with the **released Windows `clrsig` v0.24.0**: `ok`, `ok-31`, `ok-features`, `contract-fail`, `diff`, `conform-fail` and 60 fuzzed specs as expected (the timing sequence that was flaky on this computer passed). The pin and the three expectations are committed in the sandbox, not yet pushed; its Linux run with the released binary has to be started by hand and was not yet seen.
+- **Not checked:** installing the Windows and macOS apps from the release; `scoop update` and `brew install` here; the released desktop app in a real window (the owner installed the `.deb` on Ubuntu: installs, launcher entry and icon, icon matches the window); the gallery screenshots, which are not recaptured (the dark theme's lighter secondary text and the status bar labels are in 0.24.0 and not in the pictures).
+- **Not in 0.24.0 (committed after the tag, not released):** the left-bar setting (B-208), the changed-files test runner and the macOS gate in CI, the on-demand switch for automatic Actions, and two proposals (Settings in groups, B-209).
+- **Lessons:** the release workflow still needs a macOS runner for the macOS app, so a release can stall on a queue; the first attempt and the stuck re-run cost most of an hour. `gh run list --commit <sha>` returned nothing for a commit that had runs, so runs are found by listing the branch. A re-run is cheap, a cancel is not undoable: look at the clock first.
+- **Follow-up, same day:** the sandbox's Linux run with the released `clrsig` v0.24.0, started by hand after the push (run `46935396915`), passed, so the pin and the three changed expectations hold on Linux too.
+
+### 2026-12-02 — Settings in groups, and 0.25.0 prepared
+
+- **What:** Settings is a list of five groups on the left (Appearance, Left bar, Network, Dev servers, Privacy) and one group at a time on the right; a fixed height (the smaller of 520 px and 90% of the window), one Save and one Cancel for all, the last group remembered (`ui.settingsGroup`), a dot on a group whose settings differ from the defaults, and the arrow keys, Home and End move between groups (a vertical tab list). The panels of the groups that are not shown stay in the page, so typed values and errors are kept; Save opens the group that has a problem. Proposal and the owner's agreement: `docs/enhancements/2026-12-02-settings-in-groups.md`. Frontend only: no Go, no stored setting, no format changed.
+- **What guards it:** 8 new Vitest tests for the groups and 6 existing ones rewritten to show their group first; checked by removing the error switch and the panel hiding (each is caught). A browser test at 900 x 600 goes through every group and fails if one scrolls or Save, Cancel or Reset leave the window; checked by shrinking the dialog to 260 px. The left-bar browser test opens its group first.
+- **Pictures:** `09-settings` and `09-settings-light` were regenerated and looked at; they show the Network group (the group with most controls). The dark picture shows a dot beside Theme because the screenshot runs in the dark theme and the default is light, which is correct.
+- **Prepared for 0.25.0:** release notes `## 0.25.0` (the Left bar section, the groups, the fix of the light-theme default mark, one line for people who work on the project), the user guide (a paragraph on the groups; version), the Action references (`@v0.25.0`). What is in it: everything committed after the 0.24.0 tag: the left-bar setting (B-208), Settings in groups (B-209), the changed-files test runner and the macOS gate in CI, and the switch of automatic Actions to on demand.
+- **Before the tag:** `python scripts/test_changed.py --all` on the release commit; CI and the vulnerability scan started by hand on it (they no longer start by themselves); the sandbox's expectation files with a build of this code (no `clrsig` command changed since 0.24.0); tag that commit. The release still needs a macOS runner for the macOS app: if its job is cancelled while it waits, re-run the failed jobs and look at the clock first.
+- **Not done:** the website, the course and the sandbox do not mention 0.25.0 yet; the gallery screenshots other than `09` are not recaptured.
+
+### 2026-12-02 — Released v0.25.0, and a mistake of mine that turned the release into a draft
+
+- **The tag and the run:** `v0.25.0` was tagged on `85643b3` (manual CI of 10 jobs and the vulnerability scan green on it, and the full local check). GitHub **created the release run 16 minutes late** (19:06 for a tag pushed at about 18:50), and its run list showed nothing for that whole time. The run itself was normal: all builds and packages, `publish`, `update-tap` and the smoke checks passed, except the post-release macOS Action check, which was cancelled in the macOS runner queue (so the run shows as failed).
+- **My mistake:** I read the empty run list as a lost trigger, asked to delete and re-create the tag (as for 0.24.0), and ran a command that **printed the existing release page and deleted the tag in the same step, without reading the first before doing the second**. The release was already published. Deleting its tag turned it into a **draft** (`untagged-…`), and the re-created tag started a second run, which I cancelled before any job ran. I re-published the original draft against the re-created tag (same commit `85643b3`; `published_at` is now 20:41 instead of 19:14).
+- **Checked afterwards:** one release for `v0.25.0`, not a draft, not a pre-release, Latest, 17 files from the first run; the tag on `85643b3`; Docker `latest` and `v0.25.0` report `v0.25.0`; the tap files name 0.25.0 (the bot's `184bf1f`); the `.deb`, the Linux CLI and the Windows CLI match their published checksums. The cancelled macOS smoke job was re-run on its own.
+- **Lessons:** (1) GitHub's run list can be 15 minutes or more behind; before concluding that a tag did not start a run, look at the releases page and the tag's state, and wait 20 minutes. (2) A check and a destructive step are separate commands: read the check's result first. (3) Deleting a tag orphans its release. (4) For 0.24.0 the stuck run really had no new attempt (no release page existed); that is not the same situation and the same fix was wrong here.
+- **What 0.25.0 contains:** the left-bar setting, Settings in groups, the fix of the light-theme mark in Settings, and tooling for people who work on the project. No `clrsig` command, file format or release file changed.
+- **Not done at the time of writing:** the sandbox pin, the website and the course are not updated for 0.25.0; the gallery screenshots other than `09` are not recaptured; the released apps on Windows and macOS were not installed here.
+- **Follow-up, same day:** every post-release smoke job of the first run passed after the cancelled macOS Action check was re-run on its own (attempt 2), and the sandbox's Linux run with the released `clrsig` v0.25.0, started by hand after the push (run `46968935308`), passed. The sandbox pin to v0.25.0 and its Windows check with the released binary are recorded in its task list.
+
+### 2026-12-02 — Faded text and method colors measured (B-195 part 2), the response bar and the empty Contracts text (B-204)
+
+- **Measured first:** the normal text colors faded by opacity: the muted color at 60% is 2.5:1 in the dark theme and 2.9:1 in the light one, at 80% 3.6:1 and 4.7:1 (dark, light), and even 90% fails in the dark theme; the text color itself stays above 4.5:1 from 50% (dark) and 60% (light).
+- **Changed:** about twenty texts that were faded by opacity (empty-state lines, the Contracts counts and hints, the "Ctrl+F" hint, the workspace paths on the landing page, the sticky History header, the autocomplete hints, the Contracts rows that are not covered) are now in the full color; the size and the grouping carry the hierarchy. Unchanged lines of the response diff are the text color at 60% instead of 20 and 30%. The light theme's colors of GET, POST, PUT, PATCH, DELETE and OPTIONS are one Tailwind shade darker (`#047857` to `#065f46` and so on); the dark colors and the Go report code did not change.
+- **What guards it:** a source scan (no browser) that fails on a plain `opacity-10..90` on a line that also sizes or colors text, with a short list of reasons for exceptions (icons, disabled things, two measured fades); a browser test per theme that measures every method as a badge and as text, the five JSON syntax colors and the 60% text, on the page, card and muted backgrounds. Checked: the scan fails when one faded text is put back, and the method test failed with the old light colors (16 cases).
+- **B-204:** the Copy button of the response bar says Copy (the other icon buttons keep their tooltips), "Copy all headers" and "Collapse response panel" have accessible names, the empty Contracts text is two short paragraphs, and a test pins that it says a scenario without a spec is not a problem and never calls a spec required.
+- **Not done:** a button in the empty Contracts state; the gallery screenshots (the method colors in the light theme and the faded rows changed slightly); the red text on a hovered row (4.40:1 in the dark theme) still has its documented exception. Not released: these go out with the next release.
+
+### 2026-12-02 — Gallery screenshots recaptured; the Workspace cards left as agreed
+
+- **Changed:** all screenshots were recaptured with the existing suites (`npx playwright test --grep "@screenshot"` in `apps/desktop/e2e`): `docs/images/` (both themes) and the in-app tips pictures in `apps/desktop/frontend/public/tips/`. They now show the darker light-theme method colors and the unfaded text (for example the not-covered rows in Contracts).
+- **Not done, on purpose:** the Workspace page's "What do you want to do?" cards and the empty states are not changed for hidden left-bar sections. The agreed proposal (`2026-12-02-show-in-the-left-bar.md`, decision 4) says to revisit them after the new-user test.
+- **Not done:** the website and course copies of these pictures (they use the released ones, and change with the next release); `09-settings.png` (dark) came out byte-identical.
+
+### 2026-12-02 — The main pages at 900 px with long names (B-203, part 1)
+
+- **Found by a new test:** `apps/desktop/e2e/tests/frontend/narrow-window.spec.ts` loads a spec, an environment and an operation with real-looking long names (mock data `conformContext` is now settable) at 900 x 600 and measures widths. Three faults that the short mock names had hidden: in Check Conformance the Spec and Environment lists were 56 px wide (they read "Che" and "Act"); in Contracts the spec title ran under the Export and Refresh buttons and the table lost its right columns; in the CLI Command Builder the command was 40 px wide (a letter per line), which needs no long names at all.
+- **Changed:** these three pages put their two columns side by side only when the page area is 48rem or wider (a container query, Tailwind 4, no new dependency); below that the columns stack and the page scrolls. The Contracts table keeps its column widths and scrolls sideways when narrow (the sticky header stays sticky when wide), the title is cut with a tooltip and the "(path)" hint is hidden when narrow. Wide layouts are unchanged: the screenshots at their normal size did not change.
+- **What guards it:** the three tests (Spec/Environment at least 160 px, the command at least 300 px, the title ends before Export, the path at least 150 px, no sideways page scroll); checked by taking the three fixes out: each test fails (40 px, 56 px, title not visible).
+- **Not done:** Requests, Scenarios, Workspace and Settings with long names; "Query Params" wrapping; the Last result card. B-203 stays open for them. Not released.
+
+### 2026-12-02 — Coverage per environment: proposal written (B-188 phase 3)
+
+- **Written:** `docs/enhancements/2026-12-02-coverage-per-environment.md`: store each operation's last result per environment (an additive `environments` field in the same coverage file, plus a `schemaVersion`), read "All environments" as failing if the latest result in any environment failed, and a selector on Contracts. The stored file, the CLI, MCP and three report formats are involved, so it is a proposal.
+- **Not built.** Recommendation in the proposal: wait (no users yet; the pages already say that Passing and Failing combine all environments). CS-RUN-044 stays a **gap**.
+
+### 2026-12-02 — MCP tools read only inside one root (B-167 phase 2a, CS-RUN-045)
+
+- **Changed:** `clrsig mcp` has a `--root <folder>` (default: the folder it starts in). Every file a tool is given (`scenario`, `envFile`, `specFile`, `spec`, `baseSpec`, `revisionSpec`), a request file named by a step, and the coverage `workspace` must lie inside it; otherwise nothing is read and nothing is sent, and the reply says so and names `--root`. The reply is the same whether the file exists or not, so an agent cannot map what is outside. A server started in a home folder, a folder that contains it or the top of a drive refuses to start unless `--root` names the folder. The tools have no argument that could widen the root.
+- **How:** `executor.ReadInside` and `executor.DirInside` open through `os.Root` (a link or a Windows junction that leads out is refused when opened; the first version of the folder check used `EvalSymlinks`, which does not follow a junction, and the test found it); `scenario.ResolveRequestRefsWith` reads through a given reader (the CLI and the app still use `os.ReadFile`, so they are not limited); `fetchSpecWith` and `readSpecWith` do the same for specs. The multipart attach rule (0.20.1) now uses the same root.
+- **What guards it:** `TestMCPToolsReadOnlyInsideTheirRoot` (each argument of each tool, `..`, an absolute path, a link, the same reply for an existing and a missing file, nothing reaches the test server, the private text never appears), `TestMCPServerStartsWithARootAndRefusesABroadOne`, `TestMCPToolListHasNoWayToChangeTheRoot`; checked: with the two limit functions turned off, five sub-tests fail. The CLI guide test requires `--root` in `mcp.md`.
+- **Behaviour change (risk):** an MCP user who passes files from outside the folder the server starts in now gets a refusal and must add `--root`. A server that agent apps start in a home folder will no longer start without `--root`. Documented in `mcp.md`, the user guide and CS-RUN-045; the help changelog gets a line at release.
+- **Not done:** `--allow-env` (2b), `--allow-host` and spec addresses (2c), untrusted server text (phase 3); the project file looked up beside a scenario for `readOnly` is still read from outside the root (it can only make the rules stricter); `clrsig run` and the app are not limited. Not released.
+
+### 2026-12-02 — MCP: allowed hosts and process variables (B-167 phases 2b and 2c, CS-RUN-046 and 047)
+
+- **Changed:** `clrsig mcp` connects only to this machine (`localhost`, loopback addresses) and to hosts named with `--allow-host host[:port]`, without a proxy; `${NAME}` reads only process variables named with `--allow-env`. Both closed by default, startup flags only, no off switch.
+- **How:** `executor.Destinations` checks where a connection is opened (so redirects, retries, sign-in steps and spec downloads are covered); a name that is not allowed is refused before any DNS lookup; `localhost` is connected to the loopback addresses that were checked. The limit on variables travels with the environment (`domain.Environment.AllowedProcessVars`, never saved; nil, as in `clrsig run` and the app, is no limit), and MCP always supplies an environment, so a scenario's own `variables` are covered too. A refused variable reads the same whether it is set or not.
+- **What guards it:** `TestMCPReadsOnlyAllowedProcessVariables`, `TestMCPConnectsOnlyToAllowedHosts` (a listener on a non-loopback address of the machine counts connections: step, redirect, spec address, conform base address, unlisted name, wrong port, allowed forms; it is skipped on a machine with no such address), `TestMCPServerRefusesLimitsItCannotRead`; checked: with both limits off, nine sub-tests fail.
+- **Behaviour change (risk), the largest in this release:** an MCP user who tests a server on another machine, or uses a token through `${NAME}`, must add `--allow-host` and `--allow-env` after upgrading, or the requests are not sent. Said in the help changelog, the MCP guide and the user guide.
+- **Not done:** text from a tested server is still passed to the agent as it is (phase 3); an allowed host receives whatever the agent sends; not tried with a real agent app on this version.
+
+### 2026-12-02 — The local gate said "passed" while a catalog test was failing
+
+- **What happened:** CI on the 0.26.0 preparation commit failed `TestListAndCatalogDocumentAgree`: CS-RUN-045 to 047 were not registered in the test's documentation-only list. The local gate had passed three times, and `417f3d8` was pushed with the test already failing (automatic CI is off, so nothing told us).
+- **Cause:** the test reads `what-we-check.md`, outside its module, and Go's test cache does not watch such files, so `go test ./...` answered `ok` from the cache. The changed-files runner also ran only `./doccheck` for a document change, not the other packages that read documents.
+- **Fix:** the three IDs registered; every Go step of `scripts/test_changed.py` runs with `-count=1`; a document change runs the core packages that read documents and the CLI and desktop tests. Two new script tests pin both.
+- **Cost:** a document-only change takes longer in the fast loop (about the time of the CLI tests).
+
+### 2026-12-02 — 0.26.0 released
+
+- **Released** from tag `v0.26.0` on `b1f80de` after CI and the vulnerability scan passed on that commit (started by hand; the first CI run, on `9b26fe6`, failed on the catalog test above). All release jobs passed, the post-release smoke included (Docker image, Linux packages on Ubuntu 22.04 and 24.04, the Action on three systems, Homebrew); 17 release files; `releases/latest` is `v0.26.0`; the tap and Scoop were bumped.
+- **Checked with the released Windows `clrsig`:** checksum and version; the sandbox's six expectation files and 60 fuzzed specs; four MCP calls over stdio (outside the root, an unlisted host, an unlisted variable: refused; a scenario on this machine: passed).
+- **Followed up:** sandbox pinned to `v0.26.0` and its CI started; website updated and pushed (the owner deploys it); course chapter on MCP and verification log updated.
+- **Not done:** no real agent app was tried on this version; the desktop app was not run by hand.
+
+### 2026-12-02 — `clrsig mcp` v0.26.0 tried with Claude Code; one wording fault fixed
+
+- **Tried:** the released Windows v0.26.0 from Claude Code 2.1.334 (headless, a throwaway MCP configuration, throwaway folders, a local stand-in for "another host" on the machine's own network address). Limits closed: a scenario outside the root, a step and a spec address on the other host (nothing reached it), an unlisted variable (value never in a reply), a `DELETE`, and a coverage folder outside were refused; a local scenario passed and `conform` ran read-only. With `--root`, `--allow-host`, `--allow-env`: the other host and the variable worked, the outside file stayed refused. Started in the home folder, the server did not start; Claude Code shows only "failed".
+- **Fault found and fixed (not released):** a scenario step refused for a variable that is not allowed ended with "set it, or give the value with --var or in the environment"; setting it would not help and `clrsig mcp` has no `--var`. That advice is now added only for variables that are really not set (`variables.UnsetAdvice`); the MCP test requires that the refusal does not mention `--var`.
+- **Not tried:** other agent apps, macOS and Linux, `--allow-writes`.
+
+### 2026-12-02 — Start from a spec, phase 1 (B-205)
+
+- **Added, in the app:** File > Start from a Spec… (also on the first screen and on an empty workspace's page): a spec (file or address), a server and a folder give a workspace with a copy of the spec, `clrsig.yaml` (read-only conformance), local and CI environments, a `scenarios/` folder and one request per operation using `{{baseUrl}}`. Preview before Create; nothing existing is replaced; nothing is sent to the API; the values still needed are listed. No scenarios are made (phase 2).
+- **How:** new `packages/core/startspec` builds the plan and writes through `scaffold.Apply` (never replaces, never leaves the folder). Moved into core so there is one rule: request file naming (`importer.RequestStem`, used by Import OpenAPI too) and the list of needed values (`startspec.Needed`, used by `clrsig init`). `openapi.Spec.ServerURLs` offers only full addresses (server variables take their defaults; a relative one is resolved only against the address the spec came from). Desktop: `SpecStartService` (spec at most 10 MB) and a dialog with no logic of its own. No file format changed.
+- **What guards it:** core tests (the acceptance: a made workspace passes a read-only conformance run against a test server with nothing else set up, and only `GET` is sent; preview writes nothing; existing files kept, a second run makes nothing; a password in a server address refused and a token in a spec address never written; a hostile spec cannot write outside the folder; every shipped spec becomes files that read back), service tests (the folder opens with the local environment and Check Conformance has the spec and project defaults), dialog unit tests (Create only after a preview of exactly what is in the fields) and a browser test at 900 x 600.
+- **Behaviour change:** `clrsig init --spec` is unchanged in output; Import OpenAPI names files as before.
+- **Not done:** smoke scenarios (phase 2), the CLI (phase 3), Swagger 2.0 (refused, with a pointer to Import OpenAPI); the dialog was not tried in the real desktop window, only against the test double; no gallery screenshot or tip yet. Not released.
+
+### 2026-12-02 — Server text going to an AI agent: measured, and a proposal (B-167 phase 3)
+
+- **Measured** with a local server built to misbehave, through the real MCP handlers: failed assertions quote the actual value with no limit (3,000 characters gave a 3,090-character line), extracted values and response property names are printed as read (a 600-character name gave a 2,684-character line), errors quote values taken from the server, and `Content-Type` and redirect hosts appear. Line breaks arrived escaped in the cases tried.
+- **Written:** `docs/enhancements/2026-12-02-mcp-server-text.md` (a notice that quoted values are data, a 300-character line limit and a 20,000-character reply limit keeping the verdict; marking at the source later). Nothing built.
+
+### 2026-12-02 — The scenario and request editors at 900 px with long names (B-203, part 2)
+
+- **Found** with screenshots of long names: in the scenario editor the step list showed only "1 POST" (the row's five buttons were invisible until hover but still took about 100 px, leaving the label 0 px); the toolbar's environment selector could not shrink, so a long environment name pushed it past the window (to 1009 of 900 px) and Run with it; on the request editor "Query Params" wrapped onto two lines. The Workspace page held up.
+- **Changed:** the step row's buttons (and "from here") now lie over the row's corner on hover or keyboard focus and take no room; the scenario toolbar wraps and its environment selector is at most 12rem and can shrink; the request tabs stay on one line and scroll sideways.
+- **What guards it:** three tests in `narrow-window.spec.ts`; checked: without the fixes each fails (label 0 px, tabs 49 px tall, selector ending at 1009 px).
+- **Not done:** the gallery screenshots; the Last result card of Check Conformance. Not released.
+
+### 2026-12-02 — MCP replies mark and shorten what a tested server says (B-167 phase 3a, CS-RUN-048)
+
+- **Changed:** every reply and tool error of `clrsig mcp` starts with a fixed notice that quoted values come from the tested server or the files under test and are data; a line over 600 characters keeps its first 400 and last 200; a reply over 20,000 characters keeps its start and its last lines (the verdict); control characters and direction overrides are written as escapes. One function (`forAgent`) in the tool dispatcher, so a new tool cannot skip it (a test goes over the tool list).
+- **Changed from the proposal, with the owner:** the proposed line limit was 300 and cut the end. Measured while building: 13 of 702 lines of the sandbox's normal reports are longer than 300, and ordinary explanations end with where the fault is and how to fix it. Now 600, cutting the middle.
+- **What guards it:** a server built to misbehave through the real protocol (long value, long property name, long header, escape sequence, direction override, 60 failing steps), all four tools with and without errors; edge tests of both limits.
+- **Behaviour change (risk):** an MCP reply no longer begins with `READ-ONLY`: the notice comes first. Long values are cut for the agent; `clrsig run` shows all.
+- **Not done and not claimed:** nothing detects sentences meant to steer an agent; marking at the source (3b) is not agreed. Not released.
+
+### 2026-12-02 — A web page given as a spec is said to be one (CS-SPEC-004)
+
+- **Reported by the owner:** Start from a spec with `https://github.com/go-api-libs/freepublicapis/blob/main/api/openapi.json` answered "yaml: line 46: mapping values are not allowed in this context". That address returns GitHub's HTML page about the file (line 46 is page styling); the file itself, `raw.githubusercontent.com/…`, parses (OpenAPI 3.1, 3 operations).
+- **Changed:** `openapi.ParseBytes` refuses an HTML page with a message that says so and what to do, so every command and dialog that reads a spec gives it; Start from a spec also gives the exact file address for a GitHub page address. The address is not rewritten silently: the user gives the one clrsig names.
+- **Guarded by** `TestAWebPageIsSaidToBeOne`, `TestRawFileAddress`, `TestAGitHubPageAddressIsAnsweredWithTheFilesAddress`. Not released.
+
+### 2026-12-02 — 0.27.0 released
+
+- **Released** from tag `v0.27.0` on `cbfc04c` after CI and the vulnerability scan passed on that commit (started by hand). All release jobs and the post-release smoke passed; 17 release files; `releases/latest` is `v0.27.0`; the tap and Scoop were bumped.
+- **Checked with the released Windows `clrsig`:** checksum and version; the sandbox's six expectation files and 60 fuzzed specs; four MCP calls over stdio (each reply starts with the notice); the reported GitHub page address (named as a web page).
+- **Followed up:** sandbox pinned and its CI started; website updated and pushed (the owner deploys it); course updated.
+- **Not done:** Start from a spec was not tried on the released desktop build; no agent app was tried on this version.
+
+### 2026-12-02 — Start from a spec: smoke scenarios and `init --smoke` (B-205 phases 2 and 3)
+
+- **Why:** asked by the owner, without waiting for the new-user test. Nothing created scenarios from a spec.
+- **Changed:** `openapi.SmokeOperations` and `startspec` make one scenario per tag in `scenarios/smoke/`, one step per `GET`/`HEAD` that can be sent with the values at hand: declared status plus the response against the spec (`specFile` relative to the scenario, now said in the Format Spec). Every other operation is listed with the reason. Left out too: a response that could not be matched to its operation (otherwise the step would pass unchecked), an example that reads as a variable or changes the path. The desktop dialog has a checkbox (on), the list, and "Open and run the smoke scenarios", which runs only files made just then. `clrsig init --smoke --spec` makes the same workspace; spec reading moved into the core (`startspec.Read`) so both read alike.
+- **Guarded by** `startspec/smoke_test.go` (real local servers; only reads are sent; every step is matched against the spec; a broken response fails), `TestSmokeScenariosAgainstTheShippedServers` (demo: 11 steps pass; conformance server: the five faults on reads fail), `TestStartFromASpecAndInitSmokeMakeTheSameFiles`, `init_smoke_test.go`, dialog and hook tests, the 900 x 600 browser test.
+- **Behaviour change / risk:** the dialog now makes scenarios unless unticked. `init --smoke` with a URL fetches it; `init` without the flag is unchanged. A `GET` that changes data cannot be told apart; the guide says so.
+- **Not done:** not tried in a desktop build; tips, screenshots, website and course do not mention it. Not released.
+
+### 2026-12-02 — Coverage results per environment (B-188 phase 3, CS-RUN-044)
+
+- **Why:** an operation that failed against one environment read as Passing after a run against another.
+- **Changed:** the coverage file gained `schemaVersion` and `environments` (described in the Format Spec, new section). Across all environments an operation fails if its latest result anywhere failed; worked out in `packages/core/coverage` when the file is read, so the app, `clrsig`, MCP and every report agree. One `Record` method replaces the two copies of the merge in the app and the CLI. Contracts has an Environment choice (shown when more than one has results); exports follow it; the contracts CSV gained `Environment` and `Failing In` columns at the end.
+- **Guarded by** `coverage/environments_test.go` and `TestCoveragePerEnvironmentFromTheAppAndTheCLI` (a real `clrsig` run and an app run), Contracts tab tests.
+- **Behaviour change:** numbers can show more Failing than before. A failure under a renamed or deleted environment stays until Reset data. **Risk:** an earlier release recording into a new file drops the per-environment results.
+- **Not done:** no `--env` choice on `clrsig coverage`; screenshots not remade. Not released.
+
+### 2026-12-02 — 0.28.0 prepared; 0.27.0 went out without its version and notes
+
+- **Found:** the `chore: prepare v0.27.0 release` commit changed the README and screenshots only. `help/changelog.md` and the user guide stayed at 0.26.0, so the released 0.27.0 desktop app reports 0.26.0 and the documents named the Action at `@v0.26.0`. `clrsig`, the Docker image and the packages take their version from the tag and were right. `TestDocumentedActionRefsNameThisVersion` passed because the notes and the references agreed with each other.
+- **Done:** notes for 0.28.0, and 0.27.0's added after the fact (saying so); version and Action references at 0.28.0; a line in the release checklist. The 0.27.0 files are not rebuilt.
+- **Not done:** nothing automatic compares the tag with the notes.
+
+### 2026-12-02 — 0.28.0 released
+
+- **Released** from tag `v0.28.0` on `c7f9024` after CI and the vulnerability scan passed on that commit (started by hand). All release jobs and the post-release smoke passed; 17 release files; `releases/latest` is `v0.28.0`; the tap and Scoop were bumped.
+- **Not checked:** the desktop apps and the Scoop install; smoke scenarios and coverage per environment have not been tried in a running desktop build.
+
+### 2026-12-02 — A release now checks that the tag is the version the documents name
+
+- **Why:** 0.27.0 was tagged without its notes and version, and nothing could see it.
+- **Changed:** `release.yml` starts with `check-notes` (`scripts/check_release_notes.py`): the first entry of `help/changelog.md` must be the tag's version and list a change, and the user guide must name it. Every other job waits for it.
+- **Guarded by** `scripts/test_check_release_notes.py` and `TestNothingIsReleasedBeforeTheNotesAreChecked`.
+- **Not tried** in a real release run: the first will be the next tag. It does not check that CI passed on the tagged commit.
+
+### 2026-12-02 — The sandbox with the released 0.28.0: a smoke scenario gap (CS-RUN-049, B-211)
+
+- **Checked:** the released Windows `clrsig` v0.28.0 against the sandbox container: every expectation file and 60 random specs as expected.
+- **Found:** `init --smoke` sends an array path parameter in `label` or `matrix` style as plain text, so a correct API answers 400 and the step fails. The tests of B-205 had no styled parameter. Recorded as a gap; **not fixed**.
+- **Also:** CS-RUN-048 now says "from 0.27.0" instead of "the next release".
+
+### 2026-12-03 — Smoke scenarios write path parameters in their style (B-211, CS-RUN-049); 0.28.1 prepared
+
+- **Changed:** `openapi.pathText` writes `simple`, `label` and `matrix` path values (single, array, object, exploded or not). A value holding the style's own separator, a nested or empty one, or one that would change the path leaves the operation out. A simple-style array now has literal commas.
+- **Guarded by** `TestSmokeStepsWritePathParametersInTheirStyle` (a real local server compares what arrives). Tried on the sandbox with a locally built `clrsig`: the `label` and `matrix` steps pass.
+- **Found and not fixed:** a whole number of a million or more from a spec is sent as `1e+06` (CS-RUN-050, B-212).
+- **Not done:** scenarios made by 0.28.0 are not corrected.
+
+### 2026-12-03 — Large numbers are written in full (B-212, CS-RUN-050)
+
+- **Why:** a number read as floating point was written with Go's default, `1e+06`. Found in smoke addresses; measured also in `conform` queries, generated form bodies, and assertions of JSON scenario files, where a correct response failed `eq` and passed `ne`.
+- **Changed:** one rule, `domain.ScalarText`, used for spec values (path, query, header, cookie, form), assertion expected values, found JSON values and assertion labels in reports.
+- **Guarded by** `scenario/large_numbers_test.go` (real local server) and two cases in the smoke style test.
+- **Behaviour change:** assertions with such numbers can now give the opposite result, which is the correct one. Request and scenario files already written with `1e+06` in an address are not rewritten.
+- **Not fixed:** above 2^53 digits are still lost reading a spec or a JSON scenario (CS-RUN-051, B-213). Format Spec unchanged. Not released.
+
+### 2026-12-03 — The AI prompt starts with links to its documents
+
+- **Why:** the owner asked for links first, and downloading as the fallback; the copied prompt carried the whole Format Specification and Example Scenario.
+- **Changed:** **Copy AI Prompt** gives links to the two documents at this build's release tag (from the first entry of `help/changelog.md`), what to do when they cannot be opened (stop, do not guess, ask for the file), then the instructions. **Download** gives one file with both included, as the copy did before. The tab's page shows the addresses first (as text: a link would navigate the app's window).
+- **Guarded by** `ai_prompt_test.go` (both texts, the tag, the linked files exist).
+- **Risk:** an assistant may claim to have read a page it did not; it is told to stop, which cannot be enforced. A build between releases links to the last release's documents. **Not tried** with any AI assistant. Not released.
+
+### 2026-12-03 — A published spec with harmless faults loads; a refused run no longer blanks the screen
+
+- **Why:** the owner ran an AI-made bundle against GitHub's public spec. Nothing ran (a number as the example of a string; then bad `uri` defaults; then two pairs of paths differing only in a parameter name), **Details in Setup** went blank, and the scenario page did not say why.
+- **Changed:** `openapi/tolerate.go`: a wrong example or default, and twin paths with no method in common, are accepted and reported by lint (CS-SPEC-003, new CS-SPEC-005). A layered router keeps the second twin matchable: the library's router would have passed its requests as "not in the spec". Anything else still refuses the document. A run that cannot start returns `steps: []`, also from saved results; the banner shows the reason.
+- **Reverses** the 0.9.0 rule that a wrong-typed example refuses the spec (its two tests now expect acceptance).
+- **Guarded by** `openapi/tolerate_test.go`, `scenario_refused_test.go`, a viewer test.
+- **Tried** with the owner's bundle against api.github.com: all five scenarios run; 2 pass; the failures are GitHub differing from its spec (`homepage: ""` as a uri, `pull_request.merged_at: null` not nullable) and the bundle asking `/zen` for `text/plain` (415).
+- **Behaviour change:** `validate --spec` passes such specs with warnings. Only the first wrong example or default is reported. `diff` was not tried with this spec. Not released.
+
+### 2026-12-03 — Four faults found checking Course 2 (B-216 to B-219)
+
+- **A failed `{{$function}}` in an environment value** was one error list on the resolver: `conform` gave it to whichever operation came first and sent the users of the value with the literal text. The resolver now keeps failures per variable, inherited by values built from it (as unset `${NAME}` references are). `TakeErrors` reports what the filled-in text used; `TakeAllErrors` keeps `run`, `request`, `bundle run`, `mcp` and setup scenarios sending nothing on any bad value. Negative probes that use one are skipped.
+- **A baseline from a run nothing answered** is refused (CLI exit 2, and the app), the file untouched. A run in which only some operations got no answer still records them: waiting for the owner.
+- **No answer fixes nothing** in a baseline comparison, for operations and probes (`CheckedOperations`, `WithoutUnchecked`). The other report formats list no fixed entries, so only the comparison changed.
+- **Sample password** of the Contract Validation Server changed; masking itself is unchanged.
+- **Guarded by** one new test per fault, each seen to fail without its fix.
+- **Behaviour change:** `--write-baseline` can now exit 2. Not tried by hand in the app's screens. Not released.
+
+### 2026-12-03 — No more Windows firewall prompts from this repository
+
+- **Why:** the owner kept getting them. Windows asks when a new program listens beyond this computer, and every `go run` and `go test` builds a new program.
+- **Changed:** the example server listens on `localhost:8080` instead of every address. The one test that needs a network address (`TestMCPConnectsOnlyToAllowedHosts`) is skipped on a Windows machine outside CI unless `CLRSIG_TEST_LAN=1`; CI still runs it.
+- **Behaviour change:** the example server can no longer be reached from another computer or a container.
+
+### 2026-12-03 — 0.28.2 released
+
+- Tagged `44ca704` after CI and the vulnerability scan passed; the release and every post-release smoke job passed (17 files). It is the release of B-212, B-214 to B-216, B-218, B-219, the unanswered case of B-217, and the AI prompt change; entries above that say "not released" are in it.
+- The published Windows program ran the owner's GitHub bundle: all five scenarios run.
+- Not updated: `api-workbench-sandbox` and the course notes.
+
+### 2026-12-03 — Baselines keep what was not checked; masking leaves variable names alone (B-217, B-221)
+
+- **Why:** owner decisions after 0.28.2.
+- **Baselines:** `conformance.BaselineToRecord` records a run in which only some operations or probes got no answer, keeps the earlier file's entries for them and returns a warning that `clrsig` prints and the app shows. An earlier file that cannot be read stops the recording.
+- **Found on the way:** an entry of an unanswered probe was still listed as fixed when the baseline had been read from its file, because the file does not say an entry is a probe's. `WithoutUnchecked` now matches by description.
+- **Masking:** `redact.HideValues` replaces secrets by value but leaves a variable name that contains one, when it stands as a whole word. Reports, response explanations, baselines and the scenario run log use it.
+- **Not changed:** the request-as-sent view and the quoting in response hints mask as before.
+- **Guarded by** `TestRecordingKeepsTheEntriesOfWhatGotNoAnswer`, `TestAProbeWithoutAnAnswerFixesNothingInABaselineFile`, `TestWriteBaselineKeepsWhatDidNotAnswer`, `TestHideValuesLeavesVariableNamesAlone`, `TestASecretInsideAVariableNameLeavesTheNameReadable` and one component test.
+- **Behaviour change:** text that used to show `***` inside a variable name now shows the name. A baseline entry whose wording held such a name differs from one recorded before. Not tried by hand in the app's screens. Not released.
+
+### 2026-12-03 — Spec report, phase 1 (B-220)
+
+- **Why:** a refused spec named one fault per run, and of the wrong examples only the first.
+- **Changed:** `openapi.Inspect` reports on any document; `validate --spec` prints a count (below the findings of a spec that loads: the sandbox showed that scripts match `OK` followed by the first note), every finding (20 of each check in text, all in JSON) and a line number. New ID CS-SPEC-006. Whether a spec loads is still decided by `ParseBytes`, and exit codes are unchanged.
+- **Line numbers:** the library gives no place, so the operation, path or component is read from its message and looked up in the document. The line is where that part starts.
+- **Tried:** GitHub's published spec: 3 errors and 607 warnings in about 4 seconds.
+- **Guarded by** `TestInspectListsEveryFaultOfARefusedSpec`, `TestInspectOfASpecThatLoads`, `TestInspectOfWhatCannotBeRead`, `TestValidateSpecListsEveryFaultOfARefusedSpec`.
+- **Behaviour change:** the text and JSON of `validate --spec` have more findings and fields; "why" and "fix" are printed once per check in text. Not released.
+### 2026-12-03 — Spec report, phase 2 (B-220)
+
+- **Added:** the **Spec report** dialog (Check Conformance, and a scenario that could not start), with HTML and Markdown download; `clrsig validate --spec … --format html|markdown`. The app reads a scenario’s spec from the saved scenario, as a run does, and only files of the open workspace otherwise.
+- **Guarded by** `TestSpecReportInHTMLAndMarkdown`, `TestValidateSpecWritesAPage`, `TestSpecReportInTheApp`, component tests and one browser test.
+- **Not done then:** phase 3, below.
+- **Not done:** the CLI Command Builder does not offer the two page formats (it cannot say that they exclude scenarios). Not tried by hand in the desktop app. Not released.
+
+### 2026-12-03 — Spec report, phase 3: possible problems (B-220)
+
+- **Added:** CS-SPEC-007 (component nothing refers to), 008 (success response without a schema), 009 (secured operation without 401 or 403), with severity `possible`: they may or may not be errors, are listed apart, and change neither the verdict nor an exit code, also with `--strict`. Only the spec report has them; Spec health does not.
+- **Guarded by** `TestInspectListsPossibleProblemsApart`, `TestPossibleProblemsNeverFailValidate` and the dialog test.
+- **Limit:** a schema reached only through a discriminator without a mapping is listed as unused; the text says so.
+
+### 2026-12-03 — Masked names: also a name nothing defines (B-221, before the 0.28.3 tag)
+
+- **Fixed:** `{{shopToken}}` that nothing defines was still printed `{{***Token}}`. The names now include every `{{name}}` the scenario or an environment value refers to. Found by the new sandbox case, which stopped the release before the tag.
+- **Guarded by** `TestANameNothingDefinesStaysReadableToo`.
+
+### 2026-12-03 — Spec report on any file or address (B-222)
+
+- **Why:** GitHub’s spec (about 15 MB) is not in the app’s spec list (4 MB) and the app took no address for a report. Missed when the report was built: it was tried only on the command line.
+- **Added:** **Report on another file or address…** on Check Conformance. A file outside the workspace is read only after it was chosen in the file dialog; an address is fetched as typed; up to 64 MB (`startspec.ReadUpTo`). The download renders the report on screen without reading the spec again.
+- **Guarded by** `TestSpecReportOnAPickedFileOrAnAddress`, a dialog test and a browser test.
+- **Not done:** the lists’ 4 MB and Start from a spec’s 10 MB limits (B-223). Not tried by hand in the desktop app. Not released.
+
+### 2026-12-03 — The Spec Report page (B-224)
+
+- **Why:** the owner could not find the report on another file or address: two small links under a list. [Proposal](../enhancements/2026-12-03-spec-report-page.md); the owner chose a page of its own.
+- **Changed:** **Spec Report** in the left bar, with a sidebar listing the workspace specs. The link on Check Conformance and the one beside a scenario that could not start open it. The window (`SpecReportDialog`) and the second link are gone. The left-bar section `specreport` can be hidden; the **Requests only** and **Contract Validation** buttons tick it too.
+- **Guarded by** `SpecReportTab.test.tsx`, the rail, Check Conformance and scenario tests, two browser tests and a screenshot.
+- **Behaviour change:** whoever hid sections before sees the new icon until they hide it. Not tried by hand in the desktop app. Not released.
+
+### 2026-12-03 — JSON scenarios keep large whole numbers (B-213, part of CS-RUN-051)
+
+- **Why:** an `expected` above 2^53 in a JSON scenario was rounded when read: the assertion failed on the number itself and passed on its neighbour.
+- **Changed:** `serialization.ParseScenario` reads such a whole number of a JSON file as a 64-bit integer, as YAML does. Other values are read as before.
+- **Guarded by** `TestWholeNumbersAbove2To53InJSONScenarios` (real local server; also writing the file back).
+- **Behaviour change:** such an assertion can now give the opposite result, which is the correct one.
+- **Not done:** values from a spec are still rounded (inside kin-openapi; keeping them means reading the document a second time beside the library). Numbers beyond 64 bits are unchanged. The visual editor was not measured. Not released.
+
+### 2026-12-03 — The app reads specs up to 64 MB (B-223, CS-SPEC-010)
+
+- **Why:** GitHub’s spec (15 MB) was missing from the app’s spec lists without a word, and Start from a Spec refused it.
+- **Measured first** with a raised limit: Check Conformance loads that spec in about 2 s; Start from a Spec previews and creates in about 7 s each (1288 requests); Go heap about 1 GB.
+- **Changed:** one limit, `startspec.MaxSpecBytes` (64 MB), for the lists, Start from a Spec, `clrsig init --spec` and the Spec Report. A larger spec in a workspace is named under the list on Check Conformance and Spec Report.
+- **Guarded by** `TestLargeSpecsAreListedAndRead` and two component tests.
+- **Risk:** a spec near the limit would need several GB of memory (extrapolated, not measured).
+- **Not done:** the lists still stop at 40 specs without saying so. Not released.
+
+## 2026-12-03: three desktop findings recorded, none fixed
+
+- **What:** walking the desktop steps of the course on v0.28.5 found B-225 (stopping a dev server does not reopen the previous workspace), B-226 (passed assertions show no text) and B-227 (scenario cookies: replayed in the app, not in `clrsig`; the cookie gap, closed as CS-RUN-056).
+- **Guarded by:** `TestScenarioCookies_AppReplaysThemTheCommandLineDoesNot_KnownGap` for the cookie difference.
+- **Not done:** no behaviour changed; the three wait for the owner.
+
+## 2026-12-03: B-225, B-226, B-227 fixed
+
+- **Behaviour change (B-227):** scenario runs in the app no longer keep cookies; `executor.Options.WithCookies` and the cookie jar are gone. The owner chose this over cookies in both, or a scenario setting. A scenario that logged in through an automatic cookie now needs a `Set-Cookie` extraction and a `Cookie` header.
+- **B-225:** starting a dev server closes the workspace's tabs but not the workspace, so the server's stop can reopen it. The Demo Server item is unavailable while another dev server runs, as the other two already were.
+- **B-226:** the app shows a passed assertion's label (`reporting.AssertionLabel`, credentials redacted).
+- **Guarded by** `TestRunScenario_SendsACookieOnlyWhenAStepSetsIt`, `TestSetCookieIsNotReplayed` and two app tests. Not released.
+
+
+## 2026-12-04: the landing page no longer cuts off its top in a short window
+
+- **Why:** the owner could not scroll to the app icon in a small window: the scrolling box centred its content with `items-center`, so content taller than the window overflowed above it, out of scroll reach.
+- **Changed:** `LandingPage` centres with auto margins, which fall to zero when the content does not fit.
+- **Also (owner):** each recent workspace shows its full folder path as stored, not the parent folder; a long one is cut at its start.
+- **Also (owner: one path style):** recent and opened workspace paths are cleaned to the system's own separators (also in the File menu); two spellings of one folder become one entry and keep its remembered environment. Guarded by `TestRecentWorkspacePathsUseOneSpelling`.
+- **Also (owner: avoid scrolling):** recent workspaces are in three columns, and below 760 px of height the spacing, icon and buttons are tighter.
+- **Guarded by** four tests in `narrow-window.spec.ts`: no scrolling needed at 900 x 560, 700 and 900; both ends reachable at 900 x 360. Not released.
+
+## 2026-12-07: macOS downloads are signed and notarized in the release (B-035, phase 1)
+
+- **Why:** macOS blocks unsigned downloads. Design: `docs/enhancements/2026-12-07-macos-signing.md`.
+- **Changed:** `macos-sign.yml` builds, signs, notarizes and checks both desktop apps and both macOS `clrsig` binaries; `release.yml` calls it and no longer builds for darwin itself. The bundle identifier is `com.clrsig.desktop` (`build/darwin/Info.plist`); `clrsig` is signed as `com.clrsig.cli`.
+- **Behaviour change:** a release fails if a signing secret is missing. The macOS app's identifier changes from the Wails default, so macOS treats it as a new app.
+- **Guarded by** `TestMacOSDownloadsComeOnlyFromTheSigningWorkflow`; the Wails and action version tests now also read `macos-sign.yml`.
+- **Not done:** the certificate and secrets do not exist yet, so the workflow has not run; signing, notarization and a first launch of a download are unverified. The documents keep the unsigned-binary workarounds until a signed release is out. Not released.
+
+## 2026-12-07: the landing page fits the smallest window without scrolling
+
+- **Why:** CI failed on `narrow-window.spec.ts` at 900 x 560, and so did a Mac: the content was 16 px taller than its space. It had passed where it was written (2026-12-04); a different default font is the likely reason, not confirmed.
+- **Changed:** below 760 px of height the `LandingPage` gaps, padding and demo text lines are a little tighter, which leaves about 12 px spare.
+- **Guarded by** the existing tests in `narrow-window.spec.ts`. Not released.
+
+## 2026-12-08: the first macOS signing run passed (B-035)
+
+- A hand-started `macos-sign.yml` run built, signed, notarized, stapled and checked all four macOS files; the downloads were checked again on a Mac. This closes phase 1.
+- **Seen:** the account's first notarization took over 60 minutes, and two runs got no macOS runner from GitHub.
+- **Not done:** no signed release yet, so the documents keep the unsigned-binary workarounds.
+
+## 2026-12-08: the app's file properties name its version and owner
+
+- **Why:** `wails.json` had no `info`, so macOS and Windows showed version 1.0.0 and a placeholder copyright for the app.
+- **Changed:** `wails.json` sets the product name, version and copyright. The version is now bumped in three files; a pre-release is written without its suffix there.
+- **Guarded by** `check_release_notes.py`, which refuses a tag `wails.json` does not name, and its tests, one of which reads the tree. Not released.
+
+## 2026-12-08: a missing spec under a linked folder is reported as missing
+
+- **Why:** the pre-release check failed on a Mac: `workspaceinfo.within` could not resolve a missing file, so under a linked folder (`/var`, `/tmp`) it counted as outside the workspace, an information item instead of a problem.
+- **Changed:** the nearest existing folder is resolved. **Guarded by** `TestWithin_AMissingFileUnderALinkedFolder`.
+- **Also:** `clrsig diff --against` and `conform --changed-against` failed under a linked folder, comparing git's real top folder with the linked path. They now ask git for the folder inside the repository (`rev-parse --show-prefix`). Guarded by `TestDiff_AgainstThroughALinkedFolder`.
+- **Also:** the app's `pathInside` had the same fault, so a new baseline could not be recorded under a linked folder; it now uses `workspaceinfo.Within`, which also judges a new file behind an outward link as outside. The sandbox runner now removes the real form of its temporary folder from the output too.
+
+## 2026-12-08: Windows signing workflow written, not yet used (B-035)
+
+- **Why:** the owner chose Azure Artifact Signing. Design: `docs/enhancements/2026-12-08-windows-signing.md`.
+- **Changed:** `windows-sign.yml` builds in one job and signs, packages and checks in another that alone has `id-token: write` and runs in the `signing` environment. New actions, approved by the owner and pinned to commits: `azure/login`, `azure/artifact-signing-action`.
+- **Guarded by** `TestTheWindowsSigningWorkflowIsInTheRightOrder`.
+- **Not done:** the Azure account, identity validation and settings do not exist, so the workflow has not run. `release.yml` still publishes unsigned Windows files.
+
+## 2026-12-08: Azure side of Windows signing set up (B-035)
+
+- **Done:** Pay-As-You-Go subscription (billing account Individual), `Microsoft.CodeSigning` registered, resource group `clrsig-signing`, Basic account `clrsigsigning` (West US 2; billing started), role `Artifact Signing Identity Verifier` to the owner and `Artifact Signing Certificate Profile Signer` to app `clrsig-github-signing`, whose only credential is the federated one for environment `signing`. The three IDs are secrets and the endpoint, account and profile name are variables of that environment.
+- **Not done:** identity validation (owner, in the browser), the certificate profile `clrsig-public`, the first signing run, and wiring `release.yml`.
+
+## 2026-12-09: Windows signing works on a hand-started run (B-035)
+
+- **Done:** identity validated (Individual, Public), certificate profile `clrsig-public` created, `windows-sign.yml` run 48251964389 produced an installer, a portable app and a CLI, all `Valid` with a timestamp, subject `CN=Fuat Yazar`. Downloaded files: `unsigned-windows` is also uploaded by design.
+- **Changed:** the login step uses `allow-no-subscriptions` and no subscription id (the app's role is on the account only); the `AZURE_SUBSCRIPTION_ID` secret is removed. A signing 403 was a missing role assignment, re-created.
+- **Not done:** `release.yml` still builds unsigned Windows files; check on a real Windows PC (5.9); the SmartScreen reputation builds slowly.
+
+## 2026-12-09: the release publishes only signed Windows files (B-035)
+
+- **Changed:** `release.yml` job `release-windows` now calls `windows-sign.yml` (with `id-token: write` on that job only and `secrets: inherit`); its own Windows desktop build, installer and the Windows entry of the CLI matrix are gone. `publish` still waits for it and takes the same artifact names. A signing failure fails the release; nothing unsigned can be published.
+- **Guarded by** `TestWindowsDownloadsComeOnlyFromTheSigningWorkflow`.
+- **Not proved:** a reusable workflow cannot be started by hand from a tag, so the permissions and the `signing` environment on a tag run are first exercised by the next release (the environment allows tags `v*`). Not done: documents and the check on a Windows PC (phase 3).
+
+## 2026-12-09: documents say the downloads are signed (B-035)
+
+- **Why:** macOS signing shipped in v0.28.7 and Windows signing in the pre-release v0.28.8-rc.1 (checked: the installer shows the publisher Fuat Yazar).
+- **Changed:** `README.md`, `README-DEVELOPER.md` and `docs/guides/cli/getting-started.md` no longer send readers to `xattr` or right-click; they say which releases are signed, that macOS asks once for a browser-downloaded `clrsig`, and that SmartScreen may still warn about a little-downloaded file. `docs/process/manual-steps.md`, `path-to-1.0.md`, `new-user-test.md`, the backlog and the macOS proposal's status follow.
+- **Not done:** the stable v0.28.8 (until then the latest stable Windows files are unsigned, and the README names the versions); the check of the Windows reputation over time; the website (`api-workbench-web`) was not looked at.
+
+## 2026-12-09: release 0.28.8 prepared, the first with signed Windows downloads (B-035)
+
+- **Changed:** release notes, user guide and `uses:` references name 0.28.8; the signing notes in the documents say 0.28.8 instead of the pre-release. `v0.28.8-rc.1` proved the signing on a tag; the installer shows the publisher on a Windows PC.
+
+## 2026-12-09: automatic CI is back on (B-210)
+
+- **Why:** with signed builds the next risk is a release built from an unchecked commit; the owner asked to proceed with the engineering items. The reason it was off (a macOS runner queue turning green changes red) is already handled: the macOS leg only runs when the Action's files change.
+- **Changed:** `ci.yml` runs on push to `main` and on pull requests, with a concurrency group that cancels a superseded run; `vuln.yml` on push, pull requests and weekly. `demo.yml` stays manual (it commits a file), and so does the sandbox's CI (another repository). `scripts/test_changed.py` runs its steps with the Python that runs it, since this Mac and some systems have only `python3`.
+- **Risk:** the push that changes `ci.yml` starts the macOS leg once. A run that waits long for a macOS runner can be cancelled, but a cancelled required job reads as red.
+
+## 2026-12-09: the core and CLI Go tests run on Windows in CI
+
+- **Why:** path 1.0 item 9; the released `clrsig.exe` is a Windows program that was only ever tested on Linux. Tried on a branch first (a failure would turn `main` red); all passed.
+- **Changed:** job `windows-tests` in `ci.yml` (`go test ./...` in `packages/core` and `apps/cli`, on every push and pull request).
+- **Not done:** macOS (scarce runners) and a test of the installed desktop app.
+
+## 2026-12-09: proposal for a frozen command-line surface and JSON reports
+
+- **Why:** 1.0 criteria 2, 3 and 5 are promises nothing tests. `docs/enhancements/2026-12-09-frozen-cli-surface.md`: a snapshot of the command tree and of each JSON report's shape, with `-update`, exit codes tied to the reference, and the new-check-at-warning rule.
+- **Not done:** nothing is built; waiting for the owner to accept the proposal and answer its three open decisions.

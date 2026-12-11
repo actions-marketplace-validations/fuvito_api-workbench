@@ -241,7 +241,7 @@ describe('CoverageTab — detail', () => {
       quality: { neverExercised: [], happyPathOnly: ['GET /users'], securedNeverAuthed: [], errorsNeverTriggered: [] },
     }))
     render(<CoverageTab workspacePath="/ws" specFile="api.yaml" />)
-    expect(await screen.findByText('Happy-path only')).toBeInTheDocument()
+    expect(await screen.findByText('only 2xx seen')).toBeInTheDocument()
   })
 
   it('formats relative times in days for old runs', async () => {
@@ -330,7 +330,7 @@ describe('CoverageTab — export', () => {
     await openMenu()
     fireEvent.click(screen.getByText('Export CSV'))
     await waitFor(() => expect(URL.createObjectURL).toHaveBeenCalledTimes(1))
-    expect(b.exportCoverageReport).toHaveBeenCalledWith('specs/users-api.yaml', 'csv')
+    expect(b.exportCoverageReport).toHaveBeenCalledWith('specs/users-api.yaml', 'csv', '')
     const blob = vi.mocked(URL.createObjectURL).mock.calls[0][0] as Blob
     expect(blob.type).toBe('text/csv')
     expect(await blob.text()).toBe('report:csv')
@@ -343,7 +343,7 @@ describe('CoverageTab — export', () => {
     await openMenu()
     fireEvent.click(screen.getByText('Export Markdown'))
     await waitFor(() => expect(b.saveContentToFile).toHaveBeenCalledTimes(1))
-    expect(b.exportCoverageReport).toHaveBeenCalledWith('specs/users-api.yaml', 'markdown')
+    expect(b.exportCoverageReport).toHaveBeenCalledWith('specs/users-api.yaml', 'markdown', '')
     expect(b.saveContentToFile).toHaveBeenCalledWith('report:markdown', 'users-api-contracts.md')
   })
 
@@ -351,7 +351,7 @@ describe('CoverageTab — export', () => {
     await openMenu()
     fireEvent.click(screen.getByText('Export HTML'))
     await waitFor(() => expect(b.openInSystemViewer).toHaveBeenCalledTimes(1))
-    expect(b.exportCoverageReport).toHaveBeenCalledWith('specs/users-api.yaml', 'html')
+    expect(b.exportCoverageReport).toHaveBeenCalledWith('specs/users-api.yaml', 'html', '')
     expect(b.openInSystemViewer).toHaveBeenCalledWith('report:html', 'html')
   })
 
@@ -389,5 +389,44 @@ describe('CoverageTab — export', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Export' }))
     fireEvent.click(screen.getByText('Export CSV'))
     await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+})
+
+describe('CoverageTab — environments', () => {
+  const at = new Date().toISOString()
+  const withEnvironments = () => cov({
+    operationResults: {
+      'GET /users': { lastPassed: false, lastRunAt: at, failedIn: ['environments/after.yaml'] },
+      'POST /users': { lastPassed: true, lastRunAt: at },
+    },
+    environments: [
+      { key: 'environments/after.yaml', label: 'environments/after.yaml', operationResults: { 'GET /users': { lastPassed: false, lastRunAt: at } } },
+      { key: 'environments/before.yaml', label: 'environments/before.yaml', operationResults: { 'GET /users': { lastPassed: true, lastRunAt: at }, 'POST /users': { lastPassed: true, lastRunAt: at } } },
+    ],
+  })
+
+  it('shows failing when any environment failed, and one environment on request, exporting what is shown', async () => {
+    b.getAccumulatedCoverage.mockResolvedValue(withEnvironments())
+    render(<CoverageTab workspacePath="/ws" specFile="specs/users-api.yaml" />)
+    const failing = await screen.findByRole('group', { name: 'Failing' })
+    expect(failing).toHaveTextContent('1')
+    expect(screen.getByText(/a pass in one does not clear a failure in another/)).toBeInTheDocument()
+    expect(screen.getByTitle('Failing in: environments/after.yaml')).toBeInTheDocument()
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Environment' }), { target: { value: 'environments/after.yaml' } })
+    expect(screen.getByRole('group', { name: 'Passing' })).toHaveTextContent('0')
+    expect(screen.getByText('1 covered operation was not run in this environment.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Export' }))
+    await act(async () => { fireEvent.click(screen.getByText('Export Markdown')) })
+    expect(b.exportCoverageReport).toHaveBeenCalledWith('specs/users-api.yaml', 'markdown', 'environments/after.yaml')
+  })
+
+  it('offers no choice while only one environment has results', async () => {
+    b.getAccumulatedCoverage.mockResolvedValue(cov({ environments: [withEnvironments().environments![0]] }))
+    render(<CoverageTab workspacePath="/ws" specFile="api.yaml" />)
+    await screen.findByRole('group', { name: 'Failing' })
+    expect(screen.queryByRole('combobox', { name: 'Environment' })).not.toBeInTheDocument()
+    expect(screen.queryByText(/any environment failed/)).not.toBeInTheDocument()
   })
 })

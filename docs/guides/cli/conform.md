@@ -4,7 +4,7 @@
 
 ## Purpose
 
-`conform` is **Spec Conformance Testing** with no test files to write. It reads an OpenAPI 3.0 or 3.1 spec (not Swagger 2.0, which it refuses with `invalid OpenAPI spec`), builds one request for every operation, sends it to your running API, and compares each answer with what the spec declares for it: the status, the Content-Type, the declared headers and the body.
+`conform` is **Spec Conformance** with no test files to write. It reads an OpenAPI 3.0 or 3.1 spec (not Swagger 2.0, which it refuses with `invalid OpenAPI spec`), builds one request for every operation, sends it to your running API, and compares each answer with what the spec declares for it: the status, the Content-Type, the declared headers and the body.
 
 Use something else when:
 
@@ -36,7 +36,7 @@ The spec can be left out when a `clrsig.yaml` project file names it.
 | `--tags` | Only operations with one of these OpenAPI tags (comma separated). | A filter that matches nothing is an error. |
 | `--paths` | Only operations whose path starts with one of these prefixes (comma separated), written as in the spec, `/users/{id}`. | `{{id}}` is accepted too. A filter that matches nothing is an error. |
 | `--changed-against` | Only operations that are new or changed compared with the spec at a git ref, such as `origin/main`. | Needs git and a local spec file. |
-| `--setup` | A scenario to run first, usually a login. What it extracts fills `{{name}}` in the requests. | If it fails, the check does not start (exit 2). |
+| `--setup` | A scenario to run first, usually a login. What it extracts fills `{{name}}` in the requests, exactly as the server sent it: `${NAME}` and `{{name}}` in an answer are not read (up to 0.17.0 they were). | If it fails, the check does not start (exit 2). |
 | `--negative` | Also sends **probes**: requests that are deliberately wrong, which the server should refuse. | Do not use against production. |
 | `--explain` | Under each failure in the text output, says what was expected, what came back, why it fails and how to fix it. | JSON, JUnit, HTML and Markdown always include it. |
 | `--coverage` | Adds a list of the operations that were and were not reached. | |
@@ -44,11 +44,11 @@ The spec can be left out when a `clrsig.yaml` project file names it.
 | `--fail-on` | `failure`, or `warning` to fail on warnings too. | `failure`. Today every finding of `conform` is a failure. |
 | `--request-timeout` | How long to wait for one answer, in milliseconds. | `10000` |
 | `--max-response-time` | Fails an operation that takes longer than this many milliseconds. | No limit. Leave a margin: it measures wall-clock time. |
-| `--max-response-time-for` | `/prefix=ms`: another limit for the operations under a path. Repeatable. | The longest matching path wins; `0` turns the limit off there. |
+| `--max-response-time-for` | Another limit: `/prefix=ms`, `tag:name=ms` or `"GET /path=ms"`. Repeatable. | An operation wins over a path, a path (the longest) over tags; the strictest tag holds. `0` turns it off. A rule that matches nothing changes nothing. |
 | `--format`, `-f` | What is printed: `text`, `json`, `junit`, `html`, `markdown`, or `github` (annotations on a pull request). | `text` |
 | `--output`, `-o` | Writes that output to a file instead; folders are created. | |
 | `--report` | `format=file`: **also** write another report from the same run. Repeatable. | Not `github`. |
-| `--write-baseline` | Records today's violations in a file and exits 0. | Needs a full run: refused with `--tags`, `--paths` or `--changed-against`. |
+| `--write-baseline` | Records today's violations in a file and exits 0. Exits 2, writing nothing, when no operation got an answer. When only some got none, warns, names them and keeps the file's earlier entries for them. | Needs a full run: refused with `--tags`, `--paths` or `--changed-against`. |
 | `--baseline` | Accepts the violations in that file: only **new** ones fail the run. | Not together with `--write-baseline`. |
 
 The options every command has (`--ca-cert`, `--client-cert`, `--client-key`, `--config`, `--no-config`) apply too: certificates for a private CA or mutual TLS, and which project file to use.
@@ -250,7 +250,7 @@ Exit code **2**: the command was wrong, not the API.
 
 ### 9. Check that bad requests are refused
 
-**What it does:** after the normal check, sends wrong requests: a required field left out, a wrong type, no credentials. A probe **passes** when the server refuses it.
+**What it does:** after the normal check, sends wrong requests: a required field left out, a wrong type, no credentials. A probe **passes** when the server refuses it with the status that fits the fault (for example `400` or `422` for a bad body, `401` or `403` for no credentials).
 
 <!-- run: exit=0 contains="11 probes" -->
 ```bash
@@ -269,7 +269,14 @@ Negative conformance probes — Clear Signal Example API 1.0.0
 PASSED  11 probes  ·  11 passed  ·  0 failed  ·  0 skipped  ·  0 errors  1ms
 ```
 
-**Read the status printed after each pass.** Any `4xx` passes, so a `401` or a rate limit's `429` can pass a probe whose body was never examined (CS-GAP-012). If no probe could be sent, the summary says `NOTHING CHECKED  0 probes` and why: nothing was tested. (Releases up to 0.13.3 said `PASSED  0 probes`.)
+| A probe shows | Meaning | Fails the run |
+|---|---|---|
+| `PASS` | Refused with a status that fits the fault. | No |
+| `WARN` | Refused with another `4xx`: it may never have looked at what was wrong (CS-PROBE-007). | Only with `--fail-on warning` |
+| `----` | The server answered `429`: **not checked** (CS-PROBE-008). Run again more slowly, or raise the limit for this client. | Only with `--fail-on warning` |
+| `FAIL` | The server accepted the bad request, or answered outside `4xx`. | Yes |
+
+If no probe could be judged, the summary says `NOTHING CHECKED  0 probes`: nothing was tested. Releases up to 0.14.1 showed every `4xx`, `429` included, as `PASS`.
 
 ### 10. Keep reports for CI
 
@@ -339,6 +346,19 @@ clrsig conform examples/server/openapi.yaml --env examples/environments/demo-con
 | `PASSED with N known violations` | 0 | Every failure is already in the baseline. |
 | `FAILED` | 1 | At least one operation broke the spec, got no answer or was not sent. A failed probe also gives exit 1. |
 | `NOTHING CHECKED` | 0 or 2 | Nothing was sent. Exit 0 when the spec declares nothing, `--read-only` skipped everything, or nothing changed; **2** when a filter matched nothing. |
+
+Every report format gives the same verdict. A run that judged nothing is never shown as a pass: in JUnit it has a case named `nothing checked` with an error, **even when the exit code is 0**, so a CI view that reads JUnit shows it. A pull request that changed no operation is the exception: it is not failed.
+
+**The JSON report** starts with:
+
+| Field | Meaning |
+|---|---|
+| `reportVersion` | Version of the report format, now `"1"`. It is raised when a field is removed, renamed or changes meaning; new fields do not raise it. |
+| `clrsigVersion` | The version that ran the check. Left out by exports from the desktop app. |
+| `outcome` | `passed`, `failed`, `nothing-checked` or `nothing-changed`. **Use this to gate a script.** |
+| `passed` | Kept for older scripts: `false` when an operation or probe failed, even one a baseline accepts, and when nothing was checked. It is `true` for `nothing-changed`. |
+| `filters` | `tags`, `paths` and `readOnly`, when they limited the run. |
+| `counts` | `total`, `passed`, `failed`, `notSent` and `skipped` operations. |
 
 The counts are `operations · passed · failed · not sent · skipped`; `not sent` appears only when there is one.
 

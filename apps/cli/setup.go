@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"fmt"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -22,9 +21,9 @@ import (
 // --base-url fills {{baseUrl}} for it when the environment does not define one. A failed setup
 // stops the command before the check starts, with the setup's own report.
 func runConformSetup(cmd *cobra.Command, exec *executor.Executor, file string, env *domain.Environment, baseURL string, vars []string) (*domain.Environment, error) {
-	data, err := os.ReadFile(file)
+	data, err := readNamedFile("--setup scenario file", file)
 	if err != nil {
-		return nil, fmt.Errorf("reading the --setup scenario: %w", err)
+		return nil, err
 	}
 	sc, err := serialization.ParseScenarioFile(data, file)
 	if err != nil {

@@ -5,12 +5,12 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
 	"mime/multipart"
 	"net/http"
-	"net/http/cookiejar"
 	"net/http/httptrace"
 	"net/textproto"
 	"net/url"
@@ -32,6 +32,7 @@ const (
 // Neither the desktop frontend nor the CLI may duplicate this logic.
 type Executor struct {
 	client         *http.Client
+	readFile       func(path string) ([]byte, error)
 	initErr        error // a certificate that could not be loaded; reported by every Execute
 	defaultTimeout time.Duration
 	maxBodySize    int64
@@ -42,12 +43,13 @@ type Options struct {
 	MaxBodySize    int64
 	ProxyURL       string
 	TLSSkipVerify  bool
-	// WithCookies attaches an in-memory cookie jar so Set-Cookie headers are
-	// automatically replayed on subsequent requests. Use for scenario runs;
-	// leave false for stateless single-request execution.
-	WithCookies bool
 	// TLS names client-certificate and CA files for mutual TLS (see TLSFiles).
 	TLS TLSFiles
+	// ReadFile reads the files a multipart body attaches. Nil reads any file the user can, which is
+	// right when a person starts the request; see FilesWithin for a caller that must be limited.
+	ReadFile func(path string) ([]byte, error)
+	// Destinations limits where requests may connect. Nil is no limit. With it, no proxy is used.
+	Destinations *Destinations
 }
 
 func New(opts Options) *Executor {
@@ -63,20 +65,24 @@ func New(opts Options) *Executor {
 	tlsConfig := &tls.Config{InsecureSkipVerify: opts.TLSSkipVerify} //nolint:gosec
 	initErr := opts.TLS.Apply(tlsConfig)
 	transport := &http.Transport{TLSClientConfig: tlsConfig}
-	if opts.ProxyURL != "" {
+	if opts.Destinations != nil {
+		transport.DialContext = opts.Destinations.DialContext
+	} else if opts.ProxyURL != "" {
 		if u, err := url.Parse(opts.ProxyURL); err == nil {
 			transport.Proxy = http.ProxyURL(u)
 		}
 	}
 
-	client := &http.Client{Transport: transport}
-	if opts.WithCookies {
-		jar, _ := cookiejar.New(nil)
-		client.Jar = jar
+	readFile := opts.ReadFile
+	if readFile == nil {
+		readFile = os.ReadFile
 	}
+
+	client := &http.Client{Transport: transport}
 
 	return &Executor{
 		initErr:        initErr,
+		readFile:       readFile,
 		client:         client,
 		defaultTimeout: timeout,
 		maxBodySize:    maxBody,
@@ -88,10 +94,10 @@ func New(opts Options) *Executor {
 // ctx can be used to cancel the request externally; req.Timeout further constrains it.
 func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Response, error) {
 	if e.initErr != nil {
-		return nil, e.initErr
+		return nil, &NotSentError{e.initErr}
 	}
 	if err := req.Validate(); err != nil {
-		return nil, fmt.Errorf("invalid request: %w", err)
+		return nil, &NotSentError{fmt.Errorf("invalid request: %w", err)}
 	}
 
 	timeout := e.defaultTimeout
@@ -101,9 +107,9 @@ func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Re
 	timeoutCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	httpReq, err := buildHTTPRequest(timeoutCtx, req)
+	httpReq, err := buildHTTPRequest(timeoutCtx, req, e.readFile)
 	if err != nil {
-		return nil, fmt.Errorf("building request: %w", err)
+		return nil, &NotSentError{fmt.Errorf("building request: %w", err)}
 	}
 
 	tc := &timingCollector{}
@@ -120,7 +126,13 @@ func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Re
 	}
 	httpResp, err := client.Do(httpReq)
 	if err != nil {
-		return nil, fmt.Errorf("executing request: %w", err)
+		wrapped := fmt.Errorf("executing request: %w", err)
+		var refused *RefusedDestination
+		// only when the first address was refused: after a redirect the request has been sent
+		if refusedByTransport(httpReq, err) || (errors.As(err, &refused) && refused.Address == dialAddress(httpReq.URL)) {
+			return nil, &NotSentError{wrapped}
+		}
+		return nil, wrapped
 	}
 	defer httpResp.Body.Close()
 
@@ -128,6 +140,12 @@ func (e *Executor) Execute(ctx context.Context, req *domain.Request) (*domain.Re
 	resp, err := buildResponse(httpResp, time.Since(start), e.maxBodySize)
 	if err != nil {
 		return nil, err
+	}
+	// the request that got the answer: auth settings, an address with a password and redirects all
+	// change what it carries
+	if sent := httpResp.Request; sent != nil {
+		resp.AuthorizationSent = sent.Header.Get("Authorization") != ""
+		resp.Redirected = sent.Response != nil
 	}
 	timing := tc.build(start)
 	timing.TransferMs = ms(time.Since(transferStart))
@@ -192,12 +210,12 @@ func (tc *timingCollector) build(start time.Time) domain.Timing {
 	return t
 }
 
-func buildHTTPRequest(ctx context.Context, req *domain.Request) (*http.Request, error) {
+func buildHTTPRequest(ctx context.Context, req *domain.Request, readFile func(string) ([]byte, error)) (*http.Request, error) {
 	var bodyReader io.Reader
 	var multipartContentType string
 
 	if req.Body != nil && req.Body.Type == domain.BodyMultipart {
-		r, ct, err := buildMultipartBody(req.Body.Content)
+		r, ct, err := buildMultipartBody(req.Body.Content, readFile)
 		if err != nil {
 			return nil, fmt.Errorf("building multipart body: %w", err)
 		}
@@ -246,7 +264,7 @@ type multipartField struct {
 	V string `json:"v"` // text value or absolute file path
 }
 
-func buildMultipartBody(content string) (io.Reader, string, error) {
+func buildMultipartBody(content string, readFile func(string) ([]byte, error)) (io.Reader, string, error) {
 	var buf bytes.Buffer
 	mw := multipart.NewWriter(&buf)
 
@@ -259,7 +277,7 @@ func buildMultipartBody(content string) (io.Reader, string, error) {
 			}
 			for _, f := range fields {
 				if f.T == "file" {
-					if err := addFileField(mw, f.N, f.V); err != nil {
+					if err := addFileField(mw, f.N, f.V, readFile); err != nil {
 						return nil, "", err
 					}
 				} else {
@@ -290,8 +308,8 @@ func buildMultipartBody(content string) (io.Reader, string, error) {
 	return &buf, mw.FormDataContentType(), nil
 }
 
-func addFileField(mw *multipart.Writer, fieldName, filePath string) error {
-	data, err := os.ReadFile(filePath)
+func addFileField(mw *multipart.Writer, fieldName, filePath string, readFile func(string) ([]byte, error)) error {
+	data, err := readFile(filePath)
 	if err != nil {
 		return fmt.Errorf("reading file %q for multipart field %q: %w", filePath, fieldName, err)
 	}

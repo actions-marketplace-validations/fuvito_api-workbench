@@ -268,6 +268,10 @@ func handleDemoStatus(w http.ResponseWriter, r *http.Request) {
 	if text == "" {
 		text = "Unknown Status"
 	}
+	// so that the explanation of a 429 or 503 can be seen: /status/429?retryAfter=30
+	if seconds, err := strconv.ParseUint(r.URL.Query().Get("retryAfter"), 10, 16); err == nil {
+		w.Header().Set("Retry-After", strconv.FormatUint(seconds, 10))
+	}
 	demoWriteJSON(w, code, map[string]any{
 		"code":      code,
 		"text":      text,
@@ -339,6 +343,11 @@ func handleDemoProfile(w http.ResponseWriter, r *http.Request) {
 	}
 	token := demoBearerToken(r)
 	if token != demoToken {
+		challenge := `Bearer realm="demo"`
+		if token != "" {
+			challenge += `, error="invalid_token", error_description="the token is not the one the demo login gives"`
+		}
+		w.Header().Set("WWW-Authenticate", challenge)
 		demoErrJSON(w, http.StatusUnauthorized, "missing or invalid Bearer token — login first to get a token")
 		return
 	}
@@ -683,7 +692,7 @@ func handleDemoFeed(w http.ResponseWriter, r *http.Request) {
     <updated>%s</updated>
     <summary>Learn how to import OpenAPI specs, run requests, and build multi-step scenarios.</summary>
     <category term="tutorial" scheme="http://localhost/categories"/>
-    <content type="html">&lt;p&gt;Clear Signal is an &lt;strong&gt;open-source&lt;/strong&gt; API Contract Validation platform.&lt;/p&gt;</content>
+    <content type="html">&lt;p&gt;Clear Signal is an &lt;strong&gt;open-source&lt;/strong&gt; platform for Contract Validation and Spec Conformance.&lt;/p&gt;</content>
   </entry>
   <entry>
     <id>urn:uuid:entry-002</id>

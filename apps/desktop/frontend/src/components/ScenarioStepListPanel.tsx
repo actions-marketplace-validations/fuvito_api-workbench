@@ -14,7 +14,7 @@ type Props = {
   onSelectStep: (index: number) => void
   setupSelected: boolean
   onSelectSetup: () => void
-  setupAlert?: 'error' | 'warning' | null
+  setupAlert?: 'error' | null
   variableCount?: number
   resultStale?: boolean
   result: ScenarioResult | null
@@ -64,8 +64,8 @@ export function StepListPanel({
           {setupAlert && (
             <span
               role="img"
-              aria-label={setupAlert === 'error' ? 'Setup error' : 'Setup warning'}
-              className={cn('ml-auto w-2 h-2 rounded-full', setupAlert === 'error' ? 'bg-red-400' : 'bg-amber-400')}
+              aria-label="Setup error"
+              className="ml-auto w-2 h-2 rounded-full bg-red-400"
             />
           )}
         </div>

@@ -9,111 +9,45 @@ permissions:
   contents: write
 
 jobs:
-  release-windows:
-    name: Desktop — Windows
-    runs-on: windows-latest
+  # Everything waits for this: a tag the release notes do not name builds and publishes nothing.
+  # 0.27.0 was tagged without its notes, and that desktop app reports 0.26.0.
+  check-notes:
+    name: The tag is the version the documents name
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
 
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9
+      - name: Compare the tag with the release notes, the user guide and wails.json
+        env:
+          TAG: ${{ github.ref_name }}
+        run: python3 scripts/check_release_notes.py "$TAG"
 
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.26'
-          cache: true
-          cache-dependency-path: "**/go.sum"
-
-      - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
-
-      - name: Install frontend deps
-        run: pnpm install
-        working-directory: apps/desktop/frontend
-
-      - name: Build desktop (Windows)
-        run: wails build -platform windows/amd64
-        working-directory: apps/desktop/wails
-
-      - name: Install Inno Setup
-        run: choco install innosetup --no-progress -y
-
-      - name: Build Windows installer
-        run: iscc /DMyAppVersion=${{ github.ref_name }} installer.iss
-        working-directory: apps/desktop/wails
-
-      - name: Upload Windows installer artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: clrsig-windows-amd64-installer
-          path: apps/desktop/wails/build/bin/clrsig-windows-amd64-setup.exe
-
-      - name: Upload Windows portable artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: clrsig-windows-amd64-portable
-          path: apps/desktop/wails/build/bin/clrsig.exe
+  # The Windows downloads (installer, portable app and CLI) come only from the signing workflow;
+  # a failed signing fails the release, it never publishes unsigned files. The job names the
+  # permissions the reusable workflow may ask for.
+  release-windows:
+    name: Windows — signed app, installer and CLI
+    needs: [check-notes]
+    uses: ./.github/workflows/windows-sign.yml
+    permissions:
+      contents: read
+      id-token: write
+    secrets: inherit
 
   release-macos:
-    name: Desktop — macOS
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
-
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '22'
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version: '1.26'
-          cache: true
-          cache-dependency-path: "**/go.sum"
-
-      - name: Install Wails
-        run: go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.1
-
-      - name: Install frontend deps
-        run: pnpm install
-        working-directory: apps/desktop/frontend
-
-      - name: Build desktop (macOS arm64)
-        run: wails build -platform darwin/arm64
-        working-directory: apps/desktop/wails
-
-      - name: Zip arm64 app bundle
-        run: ditto -c -k --sequesterRsrc --keepParent "apps/desktop/wails/build/bin/Clear Signal.app" clrsig-darwin-arm64.zip
-
-      - name: Build desktop (macOS amd64)
-        run: wails build -platform darwin/amd64
-        working-directory: apps/desktop/wails
-
-      - name: Zip amd64 app bundle
-        run: ditto -c -k --sequesterRsrc --keepParent "apps/desktop/wails/build/bin/Clear Signal.app" clrsig-darwin-amd64.zip
-
-      - name: Upload macOS arm64 artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: clrsig-darwin-arm64
-          path: clrsig-darwin-arm64.zip
-
-      - name: Upload macOS amd64 artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: clrsig-darwin-amd64
-          path: clrsig-darwin-amd64.zip
+    name: macOS — signed apps and CLI
+    needs: [check-notes]
+    uses: ./.github/workflows/macos-sign.yml
+    secrets:
+      APPLE_CERTIFICATE_P12: ${{ secrets.APPLE_CERTIFICATE_P12 }}
+      APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+      APPLE_API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+      APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+      APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
 
   release-linux:
     name: Desktop — Linux
+    needs: [check-notes]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -155,20 +89,12 @@ jobs:
           path: apps/desktop/wails/build/bin/clrsig
 
   cli-binaries:
-    name: CLI — all platforms
+    name: CLI — Linux
+    needs: [check-notes]
     runs-on: ubuntu-latest
     strategy:
       matrix:
         include:
-          - goos: windows
-            goarch: amd64
-            suffix: .exe
-          - goos: darwin
-            goarch: arm64
-            suffix: ''
-          - goos: darwin
-            goarch: amd64
-            suffix: ''
           - goos: linux
             goarch: amd64
             suffix: ''
@@ -194,8 +120,37 @@ jobs:
           name: clrsig-cli-${{ matrix.goos }}-${{ matrix.goarch }}
           path: apps/cli/clrsig-${{ matrix.goos }}-${{ matrix.goarch }}${{ matrix.suffix }}
 
+  package-linux:
+    name: Packages — Linux (.deb, .tar.gz)
+    runs-on: ubuntu-latest
+    needs: [release-linux, cli-binaries]
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download the Linux desktop app
+        uses: actions/download-artifact@v7
+        with:
+          name: clrsig-linux-amd64
+          path: in/desktop
+
+      - name: Download the Linux CLI
+        uses: actions/download-artifact@v7
+        with:
+          name: clrsig-cli-linux-amd64
+          path: in/cli
+
+      - name: Build the packages
+        run: sh scripts/package-linux.sh in/desktop/clrsig in/cli/clrsig-linux-amd64 "${{ github.ref_name }}" out
+
+      - name: Upload the packages
+        uses: actions/upload-artifact@v7
+        with:
+          name: clrsig-linux-packages
+          path: out/*
+
   docker:
     name: Docker — CLI image
+    needs: [check-notes]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -210,6 +165,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      # A pre-release (a tag with a hyphen, such as v1.2.3-rc.1) is not "latest": whoever pulls
+      # latest keeps getting the newest stable release.
+      - name: Choose the image tags
+        id: tags
+        env:
+          IMAGE: ghcr.io/${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          tags="$IMAGE:$TAG"
+          case "$TAG" in *-*) ;; *) tags="$tags,$IMAGE:latest" ;; esac
+          echo "tags=$tags" >> "$GITHUB_OUTPUT"
+
       - name: Build and push
         uses: docker/build-push-action@v6
         with:
@@ -217,14 +184,12 @@ jobs:
           push: true
           build-args: |
             VERSION=${{ github.ref_name }}
-          tags: |
-            ghcr.io/${{ github.repository }}:latest
-            ghcr.io/${{ github.repository }}:${{ github.ref_name }}
+          tags: ${{ steps.tags.outputs.tags }}
 
   publish:
     name: Publish GitHub Release
     runs-on: ubuntu-latest
-    needs: [release-windows, release-macos, release-linux, cli-binaries, docker]
+    needs: [release-windows, release-macos, release-linux, cli-binaries, package-linux, docker]
     steps:
       - uses: actions/checkout@v7
 
@@ -240,6 +205,9 @@ jobs:
           sha256sum dist/clrsig-cli-darwin-amd64/clrsig-darwin-amd64      | awk '{print $1}' > dist/clrsig-cli-darwin-amd64/clrsig-darwin-amd64.sha256
           sha256sum dist/clrsig-cli-linux-amd64/clrsig-linux-amd64        | awk '{print $1}' > dist/clrsig-cli-linux-amd64/clrsig-linux-amd64.sha256
           sha256sum dist/clrsig-cli-windows-amd64/clrsig-windows-amd64.exe | awk '{print $1}' > dist/clrsig-cli-windows-amd64/clrsig-windows-amd64.exe.sha256
+          for f in dist/clrsig-linux-packages/*.deb dist/clrsig-linux-packages/*.tar.gz; do
+            sha256sum "$f" | awk '{print $1}' > "$f.sha256"
+          done
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
@@ -254,6 +222,8 @@ jobs:
             dist/clrsig-darwin-arm64/clrsig-darwin-arm64.zip
             dist/clrsig-darwin-amd64/clrsig-darwin-amd64.zip
             dist/clrsig-linux-amd64/clrsig
+            dist/clrsig-linux-packages/*.deb
+            dist/clrsig-linux-packages/*.tar.gz
             dist/clrsig-cli-windows-amd64/clrsig-windows-amd64.exe
             dist/clrsig-cli-darwin-arm64/clrsig-darwin-arm64
             dist/clrsig-cli-darwin-amd64/clrsig-darwin-amd64
@@ -262,11 +232,15 @@ jobs:
             dist/clrsig-cli-darwin-amd64/clrsig-darwin-amd64.sha256
             dist/clrsig-cli-linux-amd64/clrsig-linux-amd64.sha256
             dist/clrsig-cli-windows-amd64/clrsig-windows-amd64.exe.sha256
+            dist/clrsig-linux-packages/*.deb.sha256
+            dist/clrsig-linux-packages/*.tar.gz.sha256
 
+  # Homebrew and Scoop follow stable releases only: a pre-release must not reach people who upgrade.
   update-tap:
     name: Update Homebrew formula and Scoop manifest
     runs-on: ubuntu-latest
     needs: [publish]
+    if: ${{ !contains(github.ref_name, '-') }}
     permissions:
       contents: write
     steps:
@@ -288,6 +262,8 @@ jobs:
   smoke:
     name: Post-release smoke
     needs: [publish, update-tap]
+    # update-tap is skipped for a pre-release; the smoke checks still run.
+    if: ${{ !failure() && !cancelled() && needs.publish.result == 'success' }}
     permissions:
       contents: read
     uses: ./.github/workflows/smoke.yml

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log"
 	"strings"
 	"sync"
@@ -19,16 +20,22 @@ import (
 type HeaderIO struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
+	// Extensions are the item's x- keys, which the editors carry back unread.
+	Extensions string `json:"extensions,omitempty"`
 }
 
 type QueryParamIO struct {
 	Name  string `json:"name"`
 	Value string `json:"value"`
+	// Extensions are the item's x- keys, which the editors carry back unread.
+	Extensions string `json:"extensions,omitempty"`
 }
 
 type BodyIO struct {
 	Type    string `json:"type"`
 	Content string `json:"content"`
+	// Extensions are the item's x- keys, which the editors carry back unread.
+	Extensions string `json:"extensions,omitempty"`
 }
 
 type AuthIO struct {
@@ -39,6 +46,8 @@ type AuthIO struct {
 	Key      string `json:"key"`      // apikey
 	Value    string `json:"value"`    // apikey
 	Location string `json:"location"` // apikey: header|query
+	// Extensions are the item's x- keys, which the editors carry back unread.
+	Extensions string `json:"extensions,omitempty"`
 }
 
 type RequestInput struct {
@@ -61,6 +70,23 @@ type TimingIO struct {
 	TransferMs int64 `json:"transferMs"`
 }
 
+// ExplanationIO says in plain language why a request got no response, and what to check.
+type ExplanationIO struct {
+	ID    string   `json:"id"`
+	Kind  string   `json:"kind"`
+	What  string   `json:"what"`
+	Check []string `json:"check"`
+}
+
+func explanationIO(err error) *ExplanationIO { return toExplanationIO(executor.Explain(err)) }
+
+func toExplanationIO(e *executor.Explanation) *ExplanationIO {
+	if e == nil {
+		return nil
+	}
+	return &ExplanationIO{ID: e.ID, Kind: e.Kind, What: e.What, Check: e.Check}
+}
+
 type ResponseOutput struct {
 	StatusCode int        `json:"statusCode"`
 	Status     string     `json:"status"`
@@ -70,6 +96,10 @@ type ResponseOutput struct {
 	Size       int64      `json:"size"`
 	Timing     TimingIO   `json:"timing"`
 	Error      string     `json:"error,omitempty"`
+	// ErrorKind says what sort of Error it is: not-sent (nothing went to the network), cancelled,
+	// or empty for a request that failed on the network.
+	ErrorKind   string         `json:"errorKind,omitempty"`
+	Explanation *ExplanationIO `json:"explanation,omitempty"`
 	// The request as it was sent (variables and dynamic values filled in), with credentials
 	// masked by exchangeRequest. The UI shows it; it is never written to history or the cache.
 	RequestMethod  string     `json:"requestMethod,omitempty"`
@@ -121,22 +151,13 @@ func NewRequestService(ws *WorkspaceService, ss *SettingsService) *RequestServic
 }
 
 func buildExecutor(ss *SettingsService) *executor.Executor {
-	return buildExecutorOpts(ss, false)
-}
-
-func buildExecutorWithCookies(ss *SettingsService) *executor.Executor {
-	return buildExecutorOpts(ss, true)
-}
-
-func buildExecutorOpts(ss *SettingsService, withCookies bool) *executor.Executor {
 	if ss == nil {
-		return executor.New(executor.Options{WithCookies: withCookies})
+		return executor.New(executor.Options{})
 	}
 	cfg := ss.GetSettings()
 	opts := executor.Options{
 		TLSSkipVerify: cfg.TLSSkipVerify,
 		ProxyURL:      cfg.ProxyURL,
-		WithCookies:   withCookies,
 		TLS:           executor.TLSFiles{ClientCertFile: cfg.ClientCertFile, ClientKeyFile: cfg.ClientKeyFile, CAFile: cfg.CAFile},
 	}
 	if cfg.DefaultTimeoutMs > 0 {
@@ -168,13 +189,32 @@ func (s *RequestService) close() {
 	}
 }
 
+const (
+	errorNotSent   = "not-sent"
+	errorCancelled = "cancelled"
+)
+
+func errorKind(err error) string {
+	var notSent *executor.NotSentError
+	switch {
+	case errors.As(err, &notSent):
+		return errorNotSent
+	case errors.Is(err, context.Canceled):
+		return errorCancelled
+	}
+	return ""
+}
+
+// howToGiveAValue ends the message about a request that was not sent.
+const howToGiveAValue = "add it to the environment chosen in the status bar, or choose one that has it"
+
 // Execute is the Wails-bound method called by the frontend.
 // Network errors and validation failures are returned in ResponseOutput.Error
 // rather than as Go errors, so the frontend always receives a consistent type.
 func (s *RequestService) Execute(input RequestInput) ResponseOutput {
 	req, err := inputToDomain(input)
 	if err != nil {
-		return ResponseOutput{Error: err.Error()}
+		return ResponseOutput{Error: err.Error(), ErrorKind: errorNotSent}
 	}
 
 	var env *domain.Environment
@@ -186,6 +226,10 @@ func (s *RequestService) Execute(input RequestInput) ResponseOutput {
 	sent := func(out ResponseOutput) ResponseOutput {
 		out.RequestMethod, out.RequestURL, out.RequestHeaders, out.RequestBody = exchangeRequest(resolved, variables.SecretValues(env))
 		return out
+	}
+
+	if err := variables.NotSendable(resolver, env, resolved, howToGiveAValue); err != nil {
+		return sent(ResponseOutput{Error: err.Error(), ErrorKind: errorNotSent})
 	}
 
 	// Per-request cancellable context so CancelRequest() can abort in-flight calls.
@@ -208,13 +252,18 @@ func (s *RequestService) Execute(input RequestInput) ResponseOutput {
 
 	resp, err := s.exec.Execute(ctx, resolved)
 	if err != nil {
-		out := ResponseOutput{Error: err.Error()}
-		s.recordHistory(input, out)
+		out := ResponseOutput{Error: err.Error(), ErrorKind: errorKind(err), Explanation: explanationIO(err)}
+		// A request that was not sent is not part of the history.
+		if out.ErrorKind != errorNotSent {
+			s.recordHistory(input, out)
+		}
 		return sent(out)
 	}
 
 	out := domainToOutput(resp)
 	s.recordHistory(input, out)
+	// after the history entry, which keeps only what the server sent
+	out.Explanation = toExplanationIO(executor.ExplainResponse(resolved, resp))
 	return sent(out)
 }
 
@@ -375,7 +424,7 @@ func inputToDomain(in RequestInput) (*domain.Request, error) {
 }
 
 func inputAuthToDomain(a *AuthIO) *domain.Auth {
-	auth := &domain.Auth{Type: domain.AuthType(a.Type)}
+	auth := &domain.Auth{Type: domain.AuthType(a.Type), Extensions: domain.Extensions(a.Extensions)}
 	switch auth.Type {
 	case domain.AuthBearer:
 		auth.Bearer = &domain.BearerAuth{Token: a.Token}

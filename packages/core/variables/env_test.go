@@ -56,7 +56,7 @@ func TestMissingEnv(t *testing.T) {
 		{Name: "escaped", Value: "$${C_MISSING}"},
 	}}
 	got := MissingEnv(env)
-	want := []EnvRef{{"A_MISSING", "again"}, {"A_MISSING", "url"}, {"B_MISSING", "token"}}
+	want := []EnvRef{{Name: "A_MISSING", Var: "again"}, {Name: "A_MISSING", Var: "url"}, {Name: "B_MISSING", Var: "token"}}
 	if len(got) != len(want) {
 		t.Fatalf("missing = %+v, want %+v", got, want)
 	}

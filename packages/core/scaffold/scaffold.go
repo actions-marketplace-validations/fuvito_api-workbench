@@ -37,6 +37,8 @@ type ProjectOptions struct {
 	// Needed are the values the requests built from the spec take. The new environment files list
 	// them commented out.
 	Needed []NeededValue
+	// Source is the address a copy of the spec was fetched from; the project file names it in a comment.
+	Source string
 }
 
 // NeededValue is one {{name}} the spec's requests use.
@@ -70,6 +72,9 @@ func projectFile(o ProjectOptions) string {
 	b.WriteString("# The keys are listed in the Format Spec (Help > Format Spec in the app). Keep secrets out of this\n")
 	b.WriteString("# file: put values that come from the environment in an environment file as ${NAME}.\n")
 	b.WriteString("schemaVersion: \"1\"\n\n")
+	if o.Source != "" {
+		fmt.Fprintf(&b, "# The spec is a copy, fetched from %s\n", oneLine(o.Source))
+	}
 	if o.Spec != "" {
 		fmt.Fprintf(&b, "spec: %s\n", yamlScalar(o.Spec))
 	} else {
