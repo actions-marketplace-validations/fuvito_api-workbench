@@ -246,7 +246,7 @@ func stableFieldsTable(t *testing.T) string {
 			t.Fatal(err)
 		}
 		var shape map[string][]string
-		if err := json.Unmarshal(raw, &shape); err != nil {
+		if err := json.Unmarshal([]byte(lf(raw)), &shape); err != nil {
 			t.Fatal(err)
 		}
 		var keys []string
@@ -273,7 +273,7 @@ func TestStableFieldsTableMatchesShapes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	doc := string(raw)
+	doc := lf(raw)
 	i, j := strings.Index(doc, start), strings.Index(doc, end)
 	if i < 0 || j < i {
 		t.Fatalf("%s needs the markers %q and %q around the table of frozen report fields", path, strings.TrimSpace(start), end)

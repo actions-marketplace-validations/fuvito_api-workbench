@@ -67,14 +67,18 @@ func compareSnapshot(t *testing.T, path string, live any) {
 		}
 		return
 	}
-	want, err := os.ReadFile(path)
+	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("%v (record it with go test -update, in apps/cli)", err)
 	}
-	if string(want) != string(data) {
-		t.Errorf("%s differs from the live surface; %s\n%s", path, breaksScripts, lineDiff(string(want), string(data)))
+	want := lf(raw)
+	if want != string(data) {
+		t.Errorf("%s differs from the live surface; %s\n%s", path, breaksScripts, lineDiff(want, string(data)))
 	}
 }
+
+// lf drops the carriage returns that Git for Windows may add when it checks a file out.
+func lf(b []byte) string { return strings.ReplaceAll(string(b), "\r\n", "\n") }
 
 func lineDiff(want, got string) string {
 	w := map[string]int{}
@@ -129,7 +133,7 @@ func TestExitCodeTableMatchesTheTest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	section := string(doc)
+	section := lf(doc)
 	if i := strings.Index(section, "## Exit codes"); i >= 0 {
 		section = section[i:]
 	}
